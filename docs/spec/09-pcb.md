@@ -11,7 +11,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 
 ## Placement
 
-- **PCB-001** [Decided] Switch footprints are placed at each key's stem centre (KEY-001), converted to mm only when sent to KiCad (DIM-010, DIM-011).
+- **PCB-001** [Decided] Switch footprints are placed at each key's stem centre (KEY-001), in nanometres (DIM-010).
 - **PCB-002** [Decided] Per-key modules are placed relative to the stem centre (KEY-002).
 - **PCB-003** [Decided] Connectivity of managed elements comes from the matrix (MAT-001). The PCB generator does not infer connectivity, and no netlist file is involved (PCB-016).
 - **PCB-004** [Open, deferred] Automatic placement of parts other than switches, diodes, and canvas-placed controllers (e.g. connectors). Routing is decided: optional Freerouting (PCB-029). See [Q09](../decisions/Q09-autoplacement-routing.md).
@@ -60,7 +60,7 @@ The board file is shared: it holds both elements VintageMatrix manages and the u
   - an element the design requires but the board lacks is **added**, even if the user deleted it (e.g. a deleted key's switch reappears);
   - a tagged element whose design object no longer exists is **removed**;
   - a tagged element that differs from what the design requires is **updated**.
-- **PCB-010** [Decided] Changes the user makes in KiCad to tagged elements (e.g. moving a switch) are overwritten on the next update. To change a managed element, the user changes the design, through the UI or by editing the design file. These are the same thing, since the UI edits the design file through the API (GUI-001). Every restore is reported so the user can see what was reverted.
+- **PCB-010** [Decided] Changes the user makes in KiCad to tagged elements (e.g. moving a switch) are overwritten on the next update. To change a managed element, the user changes the design, through the UI or by editing the design file. These are the same thing, since the UI edits the design file (GUI-001). Every restore is reported so the user can see what was reverted.
 - **PCB-027** [Decided] **The user's tracks are removed only when a part has to move.** When an update moves a tagged footprint (because the design changed, or to revert a user move, PCB-010), the tracks connected to it are ripped up using KiCad's own API call for this. No other routing is touched.
 - **PCB-028** [Decided] When something other than position changes (e.g. a pad's net), only the connections affected are ripped up.
 - **PCB-045** [Decided] Every footprint the generator places is **locked** in KiCad, like the outline (PCB-041), to show the user it is managed from the design.
@@ -80,7 +80,7 @@ Until schematic generation exists (KICAD-006), the matrix lives only on the boar
 ## Autorouting (optional)
 
 - **PCB-029** [Decided] The PCB can be routed automatically by calling **Freerouting** ([freerouting.app](https://www.freerouting.app/)). Autorouting is **optional**: everything else in VintageMatrix works without it. If Freerouting is unreachable, the route operation fails with a clear diagnostic and changes nothing (ARCH-006).
-- **PCB-030** [Proposed] Autorouting runs only when the user (or a script) explicitly asks for it (`route`, API-008). It never runs as part of `generate pcb`.
+- **PCB-030** [Decided] Autorouting runs only when the user (or a script) asks for it: through `route` (API-008), or by ticking **Autoroute on update**, which routes as part of Update KiCad and shows progress. The tick box is saved in the design and is **off by default**. It is not the consent PCB-033 requires.
 - **PCB-031** [Proposed] The board goes to Freerouting as a Specctra DSN file exported by KiCad, and the result comes back as a Specctra SES file imported by KiCad, both through the KiCad API (KICAD-001, KICAD-010). VintageMatrix passes these files along and never writes them itself.
 - **PCB-032** [Proposed] Autorouted tracks are treated as **the user's tracks**: they are not tagged or reconciled, and are ripped up only under PCB-027 and PCB-028. This keeps tracks out of [Q15](../decisions/Q15-tagging-untaggable-pcb-items.md).
 - **PCB-033** [Proposed] Using the public service uploads the board to a third party, so it needs the user's explicit consent. The Freerouting endpoint is configurable, so a self-hosted Freerouting can be used instead.

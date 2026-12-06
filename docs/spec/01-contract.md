@@ -5,7 +5,7 @@
 | **ID prefix** | `CON` |
 | **Owner** | Core model |
 | **Depends on** | [02-dimensions](02-dimensions.md) |
-| **Related questions** | [Q03](../decisions/Q03-config-layout.md) |
+| **Related questions** | [Q03](../decisions/Q03-config-layout.md), [Q18](../decisions/Q18-file-format-reconciliation.md) |
 
 ## Format and versioning
 
@@ -16,16 +16,17 @@
 
 ## Logical structure
 
+> **Open:** the front end writes a different layout of the same information. Don't build on either until [Q18](../decisions/Q18-file-format-reconciliation.md) is decided.
+
 - **CON-004** [Proposed] The document has these top-level sections:
 
 ```json
 {
-  "schemaVersion": "0.5.0",
+  "schemaVersion": "0.6.0",
   "design": { "name": "C64 replica", "description": "Breadbin layout, USB + PS/2" },
-  "units": {
-    "grid": { "value": "0.25", "unit": "in" },
-    "keyUnit": { "value": "0.75", "unit": "in" }
-  },
+  "units": { "grid": 6350000 },
+  "pitch": { "x": 19050000, "y": 19050000 },
+  "layout": "gb",
   "outline": {},
   "referenceImage": {},
   "matrix": {},
@@ -40,6 +41,8 @@
 |---|---|---|
 | `design` | Core | This file. Name, description, free-form metadata. |
 | `units` | Core | [02-dimensions](02-dimensions.md), [06-design-screen](06-design-screen.md) |
+| `pitch` | Core | [02-dimensions](02-dimensions.md#key-pitch) |
+| `layout` | Core | [04-keys](04-keys.md#fields) |
 | `outline` | Core / PCB | [04-keys](04-keys.md#pcb-outline) |
 | `referenceImage` | Design screen | [06-design-screen](06-design-screen.md#reference-image) |
 | `matrix` | Core | [03-matrix](03-matrix.md) |

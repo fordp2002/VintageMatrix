@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.5 (provisional) |
+| **Version** | 0.6 (provisional) |
 | **Status** | Draft. Breaking changes expected. |
 | **History** | [CHANGELOG.md](CHANGELOG.md) |
 
@@ -21,7 +21,7 @@ Always read [00-overview.md](00-overview.md) (short). Then:
 | Rows, columns, diodes, pins, scanning | [03-matrix.md](03-matrix.md) |
 | Key fields, positions, per-key modules, PCB outline | [04-keys.md](04-keys.md) |
 | Key collections / presets of vintage layouts | [05-collections.md](05-collections.md) |
-| The GUI: canvas, selection, snapping, reference image | [06-design-screen.md](06-design-screen.md) + [07-api.md](07-api.md) |
+| The GUI: canvas, selection, snapping, reference image | [06-design-screen.md](06-design-screen.md) + [frontend/AGENTS.md](../../frontend/AGENTS.md) |
 | Headless API, CLI, diagnostics | [07-api.md](07-api.md) |
 | KiCad schematic output | [08-schematic.md](08-schematic.md) + [14-kicad.md](14-kicad.md) |
 | KiCad PCB output | [09-pcb.md](09-pcb.md) + [14-kicad.md](14-kicad.md) |

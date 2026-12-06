@@ -15,6 +15,8 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`docs/spec/`](docs/spec/README.md) | The specification, one file per area. **Start at its README.** |
 | [`docs/decisions/`](docs/decisions/README.md) | Open questions and decision records, one file each. |
 | [`docs/features/`](docs/features/README.md) | Feature proposals for changes too big for a single PR. |
+| [`desktop/`](desktop/README.md) | The desktop program, the main target: Python, showing the front end in a window. |
+| [`frontend/`](frontend/README.md) | The design screen: a plain HTML/JS editor, also usable in a web browser. **Read [`frontend/AGENTS.md`](frontend/AGENTS.md) before changing it.** |
 | `schema/` | JSON Schema for the configuration contract. *(Not yet created.)* |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |
 | `controllers/` | Controller module definitions (name, MCU, QMK `development_board`, optional footprint), one file each. *(Not yet created.)* |
@@ -22,7 +24,7 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 
 ## Source of truth
 
-The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.5, provisional) is the authority on design intent.
+The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.6, provisional) is the authority on design intent.
 
 - If a request contradicts the spec, **flag the conflict before implementing**.
 - If the spec is silent, prefer the option most consistent with the guiding principles below, and **note the assumption** in your PR.
@@ -35,23 +37,23 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.5, pr
    - `hsgw/keyboard-made-by-python` (design/hardware layer, MIT)
    - `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard` (firmware/protocol layer, GPL-2.0)
    Keep changes pullable from upstream. Do not copy upstream code into this repo; extend or wrap it.
-3. **Human + AI framework**: everything the GUI can do must be callable headlessly. API-first, schema-validated, no GUI-only logic.
+3. **Human + AI framework**: the design file is the interface. Anything the GUI can put in a design can be written without it, and every check and output runs headlessly.
 4. **The matrix is the spine**: one source of truth flows to schematic, PCB, and firmware. Do not create parallel models.
 5. **Generated artifacts are disposable**: provenance-stamped, regenerable, never hand-edited.
 6. **Configuration is a single JSON contract** through which modules interact.
-7. **Physical dimensions are unit-aware and losslessly stored.**
+7. **Physical dimensions are exact**: stored as whole nanometres, entered and shown in any unit.
 
 ## Non-negotiable technical rules
 
-- **Never store physical dimensions as JSON numbers.** Use exact text values with units: `{"value": "0.75", "unit": "in"}`. Use `decimal`/`Fraction` for arithmetic; mm conversion happens at export only. (DIM-001, DIM-002, DIM-007, DIM-010)
+- **Store physical dimensions as whole nanometres** (JSON integers): 0.75 in is `19050000`. Convert typed text exactly, never through floats. (DIM-001, DIM-002, DIM-007)
 - **Key positions are the switch stem centre, not the switch body.** Module geometry is placed relative to the stem centre so modules can be swapped without moving keys. (KEY-001, KEY-002)
-- **Mixed units are permitted** within one design. Do not normalise to a single unit on load. (DIM-008)
+- **Any length field accepts any unit.** Neither imperial nor metric is the default. (DIM-006, DIM-008)
 - **Preserve unknown JSON fields** on round-trip. Never silently drop config keys you don't recognise. (CON-005)
 - **Never read or write KiCad files directly.** Use KiCad's Python API through the KiCad adapter, with scripts written as human-like steps. (KICAD-001, KICAD-003, KICAD-005)
 - **The tool only edits things that are its own.** It never modifies KiCad sheets it did not generate. On the PCB its own things are its tagged footprints and the board outline (VintageMatrix owns the board-edge layer); its only other action is ripping up tracks connected to its parts. (SCH-003, PCB-005, PCB-011, PCB-044)
-- **Everything snaps to the (user-selectable) grid** when placed by direct manipulation; the properties panel places anywhere. Snap is never enforced by the schema. (GUI-006, GUI-007, GUI-008)
+- **Direct manipulation snaps to the (user-selectable) grid**, except keys placed touching each other and Alt-drag; the properties panel places anywhere. Snap is never enforced by the schema. (GUI-006, GUI-007, GUI-008, GUI-027)
 - **Everything is placed by its footprint origin; switch footprint origins MUST be at the stem centre.** (PCB-026, KEY-009)
-- **Single selection only** in the current UI iteration. (GUI-004)
+- **Several objects can be selected and edited together.** (GUI-004)
 - **Target any QMK-supported microcontroller.** Do not hard-code RP2040 pinouts. (FW-002, MAT-006)
 
 ## Adding a feature: the workflow
@@ -73,7 +75,7 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.5, pr
 
 ## Open questions
 
-These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q17). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
+These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q19). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
 
 ## Licensing
 

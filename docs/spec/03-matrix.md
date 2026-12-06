@@ -26,7 +26,7 @@ The matrix is the spine (PRIN-004). Schematic, PCB netlist, and firmware are all
     "scheme": "key",
     "direction": "COL2ROW",
     "footprint": "Diode_SMD:D_SOD-123",
-    "keyOffset": { "x": { "value": "0", "unit": "mm" }, "y": { "value": "5", "unit": "mm" } }
+    "keyOffset": { "x": 0, "y": 5000000 }
   },
   "pins": { "r0": "GP2", "c0": "GP10" }
 }

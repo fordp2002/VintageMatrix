@@ -8,7 +8,7 @@
 
 It is an app and reusable framework, with particular attention to **8-bit and 16-bit era home computers** and **serial terminals**.
 
-It is built to be driven by **humans and AI alike**: everything the GUI can do is available programmatically, through a single versioned JSON configuration contract.
+It is built to be driven by **humans and AI alike**: the design is a single versioned JSON file that either can write.
 
 ---
 
@@ -66,11 +66,11 @@ The design screen is the human-facing heart: a canvas with the PCB outline, the 
 
 1. **Modular** — every module works standalone or in conjunction with others.
 2. **Built on, not forked from** upstream projects (see [Lineage](#lineage)).
-3. **Human + AI framework** — API-first, schema-validated, headless-capable.
+3. **Human + AI framework** — the design file is the interface; checks and outputs run headlessly.
 4. **The matrix is the spine** — one source of truth for schematic, PCB, and firmware.
 5. **Generated artifacts are disposable** — provenance-stamped, freely regenerable, never hand-edited.
 6. **Configuration is a single JSON contract** through which modules interact.
-7. **Physical dimensions are unit-aware and losslessly stored** — metric or imperial, exact values preserved.
+7. **Physical dimensions are exact** — whole nanometres, entered and shown in inches, millimetres or keys.
 
 ---
 
@@ -90,8 +90,8 @@ VintageMatrix as a whole is licensed **GPL-2.0-or-later**, mirroring QMK.
 ## Design highlights
 
 - **Positions are stored from the switch stem centre** — not the switch body — so modules can be swapped without moving keys.
-- **Coordinates are stored as exact text values with units** (`{"value": "0.75", "unit": "in"}`), never floats, so imperial-dimensioned vintage boards stay lossless.
-- **Snap-to-grid is always active for key placement**; exact or arbitrary positions are set through the key properties panel.
+- **Lengths are stored as whole nanometres**, KiCad's own unit, so inches and millimetres are both exact and can be mixed freely.
+- **Keys snap to the grid or up against their neighbours**; exact or arbitrary positions are set through the properties panel.
 - **Generated KiCad sheets carry a provenance block** (app name, version, "do not edit") and follow a naming convention, so regeneration is always safe.
 - **The tool never touches sheets it did not generate.**
 - **Key collections** — the central QWERTY block, a function-key strip, a blank numpad — are themselves saved designs, inserted with a single drag.

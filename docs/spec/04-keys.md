@@ -21,7 +21,7 @@
 - **KEY-011** [Decided] The key diode's position and rotation relative to the stem centre are **project-wide** (`matrix.diodes.keyOffset`, `matrix.diodes.keyRotation`), the same for every key, applied in the key's own rotated frame so the diode follows the key. There is no per-key placement override.
 - **KEY-018** [Decided] Each key has a **Key diode: Yes/No** setting (`diode`, boolean, default Yes), shown in the properties panel. It only applies with the `key` scheme. A key set to No gets no diode, and its switch is wired directly between its row and column.
 - **KEY-019** [Decided] A key has **no size property**. Its size and shape come from its **keycap**, chosen in the properties panel alongside its **switch**.
-- **KEY-020** [Proposed] Keycaps come from a built-in list. Each entry gives the keycap's size (in `u`, DIM-012), its shape, and whether it needs a stabiliser.
+- **KEY-020** [Proposed] Keycaps come from a built-in list. Each entry gives the keycap's size (in multiples of the key pitch, DIM-012), its shape, and whether it needs a stabiliser.
 - **KEY-021** [Decided] A key's keycap also records its **row angle** (the sculpted profile row) and whether it has a **homing mark** (e.g. the bumps on F and J). These are **for a BOM only** (ARCH-007): they change nothing on the PCB or in the firmware. They are edited in the properties panel from the start. The canvas shows homing marks.
 - **KEY-022** [Proposed] Row angle is `R1` to `R4`, or absent for a uniform (flat) profile. The homing mark is a boolean, default No.
 
@@ -45,7 +45,7 @@
 | `matrix` | `{row, col}` | Matrix address (MAT-007). |
 | `keycode` | string | QMK keycode for the base layer, e.g. `KC_A`. |
 | `layers` | array of strings | Keycodes for additional layers. |
-| `legends` | object | Legend override by position, e.g. `{ "topLeft": "£", "bottomLeft": "3" }`. Absent: the standard legend for the keycode (KEY-025, KEY-026). |
+| `legends` | object | Legend override by position, e.g. `{ "topLeft": "£", "bottomLeft": "3" }`. Absent: the standard legend for the keycode in the design's layout (KEY-025, KEY-026). |
 | `switch` | string | The key switch, e.g. MX, Alps, or a vintage-specific type (KEY-009). Chosen in the properties panel. |
 | `modules` | array of `{type, …}` | Additional per-key modules (KEY-002). |
 | `diode` | boolean | Key diode Yes/No; default Yes (KEY-018). |
@@ -54,8 +54,9 @@
 - **KEY-006** [Decided] Legends are display and BOM data only. A keycode is never derived from a legend.
 - **KEY-023** [Decided] A keycap can carry **several legends**, as is common on retro keyboards (e.g. a shifted symbol above the unshifted one, or graphics characters on the front).
 - **KEY-024** [Proposed] Legend positions are a fixed set: `topLeft`, `topRight`, `centre`, `bottomLeft`, `bottomRight`, `front`.
-- **KEY-025** [Decided] **A key shows the standard legend for its keycode** (e.g. `KC_1` gives `!` and `1`, `KC_G` gives `G`). The user can **override** it.
-- **KEY-026** [Decided] `legends` holds an override only. If it is absent, the key shows the standard legend for its keycode; if present, it replaces the standard legend. There is no per-layout auto-fill. Tools that read the design (ARCH-007) derive the standard legend from the keycode the same way.
+- **KEY-025** [Decided] **A key shows the standard legend for its keycode in the design's layout** (KEY-027): `KC_3` shows `£` and `3` with a UK layout, `#` and `3` with a US one. The user can **override** it.
+- **KEY-026** [Decided] `legends` holds overrides only. A position that is absent shows the standard legend; a position that is present replaces it, and an empty string leaves it blank. Standard legends are never written to the file. Tools that read the design (ARCH-007) derive them from the keycode and layout the same way.
+- **KEY-027** [Decided] `layout` names the one national layout the design is worked in, as an xkeyboard-config ID (`gb`, `de`, `us:dvorak`). It sets the standard legends and the shape of the presets. It never changes a keycode, because keycodes name key positions. If absent, it is `us`.
 - **KEY-008** [Decided] `keycode` and `layers` are meaningful only to firmware. A keyboard without firmware (PRIN-009, FW-010) does not need them, so they cannot be unconditionally required ([Q08](../decisions/Q08-key-field-defaults.md)).
 
 ## PCB outline
@@ -66,7 +67,7 @@
 - **KEY-016** [Decided] **Every aspect of the board outline, including cut-outs, is defined in the design**, never in KiCad. `outline` holds the outer edge plus an optional list of `cutouts`, each a rectangle or a closed path like the outline itself.
 - **KEY-017** [Proposed] On DXF import, the largest closed path becomes the outer edge, and closed paths inside it become cut-outs.
 - **KEY-014** [Decided] An outline can be imported from a DXF file. The geometry is copied into the design (a single source of truth); the DXF file is not needed afterwards.
-- **KEY-015** [Proposed] Import keeps lines, arcs, and circles. Anything else (e.g. splines, text) is rejected with a diagnostic naming it. If the DXF does not state its units, the user is asked. Coordinates become exact decimal strings at import (DIM-001); the conversion from DXF's binary floats happens once, there.
+- **KEY-015** [Proposed] Import keeps lines, arcs, and circles. Anything else (e.g. splines, text) is rejected with a diagnostic naming it. If the DXF does not state its units, the user is asked. Coordinates become whole nanometres at import (DIM-001); the conversion from DXF's binary floats happens once, there.
 
 ## Extension points
 

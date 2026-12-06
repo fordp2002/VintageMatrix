@@ -5,7 +5,7 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | # | Question | Status |
 |---|---|---|
 | [Q01](Q01-positioning.md) | One-sentence positioning of the app | **Decided** |
-| [Q02](Q02-app-stack.md) | App stack and GUI choice | **Decided**: Tauri 2 + TypeScript UI + Python engine |
+| [Q02](Q02-app-stack.md) | App stack and GUI choice | **Decided** (amended): desktop program in Python (pywebview) showing a plain HTML/JS front end |
 | [Q03](Q03-config-layout.md) | Config layout: single JSON vs. root + fragments | **Decided**: one minimal file |
 | [Q04](Q04-sheet-naming.md) | Sheet naming convention format | Deferred |
 | [Q05](Q05-provenance-contents.md) | Provenance block contents | **Decided**: + design fingerprint, no timestamp |
@@ -21,6 +21,8 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q15](Q15-tagging-untaggable-pcb-items.md) | Tagging PCB elements that can't carry fields | **Decided**: we only generate tagged things |
 | [Q16](Q16-minimum-kicad-version.md) | Minimum supported KiCad version | **Decided**: target KiCad 10; other versions TBD |
 | [Q17](Q17-connecting-other-pins.md) | Connecting controller pins beyond the matrix | Deferred |
+| [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Open** |
+| [Q19](Q19-front-end-to-back-end.md) | How the front end starts the back end | **Decided**: the desktop program calls it directly |
 
 ## Rules for contributors and AI agents
 

@@ -5,11 +5,15 @@
 | **ID prefix** | `ARCH`, `UP`, `LIC` |
 | **Owner** | Maintainers |
 | **Depends on** | [00-overview](00-overview.md) |
-| **Related questions** | [Q02](../decisions/Q02-app-stack.md) |
+| **Related questions** | [Q02](../decisions/Q02-app-stack.md), [Q19](../decisions/Q19-front-end-to-back-end.md) |
 
 ## Modules
 
 ```
+                     ┌───────────────┐
+                     │ Design screen │
+                     └───────┬───────┘
+                             ▼
             ┌──────────────────────────────────────┐
             │  Configuration contract + schema     │
             │  + shared dimension library          │
@@ -19,15 +23,11 @@
    │ Core model + │ │Schematic │ │  PCB    │ │ Firmware  │
    │ headless API │ │generator │ │generator│ │ generator │
    └──────────────┘ └──────────┘ └─────────┘ └───────────┘
-          ▲
-   ┌──────┴───────┐
-   │ Design screen│
-   └──────────────┘
 ```
 
 - **ARCH-001** [Decided] Generators depend on the contract, the schema, and the shared dimension library, never on each other or on the GUI.
-- **ARCH-002** [Decided] The GUI depends on the headless API only (GUI-001), reached through the engine protocol (API-009).
-- **ARCH-005** [Decided] Implementation stack ([Q02](../decisions/Q02-app-stack.md)): Python engine (core model, API, CLI, generators); TypeScript web UI; Rust Tauri 2 desktop shell. The shell holds no design logic.
+- **ARCH-002** [Decided] The front end depends only on the contract (GUI-001). It needs the desktop program only for file access and to run outputs, and works without it (GUI-029).
+- **ARCH-005** [Decided] Implementation stack ([Q02](../decisions/Q02-app-stack.md)): a plain HTML/CSS/JavaScript front end (`frontend/`); a Python desktop program that shows it using pywebview (`desktop/`); and a Python back end (checks, API, CLI, generators). The desktop program holds no design logic.
 - **ARCH-003** [Proposed] Each module lives in its own top-level source directory with its own README stating its purpose, the config sections it reads/writes, the requirement prefixes it implements, and its licence.
 - **ARCH-004** [Proposed] Each module can be built and tested on its own (`test` target per module), so a contributor working on one generator never needs the others installed.
 

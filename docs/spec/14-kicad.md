@@ -14,7 +14,7 @@
   1. KiCad's file formats change between releases. The Python API is expected to be more stable, so the project doesn't have to track format changes.
   2. The scripts are meant to be first-class for both humans and AI. Scripts that act the way a human would in the editor are much easier to read, review, and extend.
 - **KICAD-003** [Decided] Scripts express KiCad work as **human-like steps** ("place footprint SW1 at (x, y)", "set its VintageMatrix field", "connect pad 1 to net ROW0"), not as bulk data transforms. Prefer clarity over cleverness: a reader should be able to follow a script as if watching someone use the editor.
-- **KICAD-004** [Proposed] The API used is KiCad's **IPC API** through the official `kicad-python` binding. The older SWIG `pcbnew` bindings are deprecated by KiCad and are not used.
+- **KICAD-004** [Proposed] The API used is KiCad's **IPC API** through the official `kicad-python` binding. The older SWIG `pcbnew` bindings are deprecated by KiCad and are not used. `kicad-python` is an ordinary Python package, so VintageMatrix runs in its own Python and never needs the one KiCad was built with.
 - **KICAD-005** [Proposed] All KiCad API calls go through one **KiCad adapter** module. Its functions are the human-like steps of KICAD-003. Generators call the adapter and never call `kicad-python` directly, so a KiCad API change is fixed in one place.
 
 ## Limits of the KiCad API

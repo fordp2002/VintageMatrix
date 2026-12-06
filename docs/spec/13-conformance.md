@@ -17,11 +17,12 @@
 An implementation conforms when it passes:
 
 - **TEST-003** **Round-trip**: load → save of any valid design, including unknown and `x-` fields, gives semantically identical JSON with member order preserved (CON-005, CON-006).
-- **TEST-004** **Precision**: imperial dimensions survive load/save/move exactly, including accumulated 0.1 in steps over long runs, and export to mm within DIM-011 (DIM-001 to DIM-011).
-- **TEST-005** **Mixed units**: a design mixing `in`, `mm`, `mil`, and `u` is not normalised (DIM-008).
+- **TEST-004** **Precision**: imperial and metric lengths convert to whole nanometres exactly and survive load/save/move, including accumulated 0.1 in steps over long runs (DIM-001 to DIM-011).
+- **TEST-005** **Mixed units**: every length field accepts `in`, `mm`, `mil`, and keys (DIM-006, DIM-008).
 - **TEST-006** **Ownership**: regenerating a schematic containing user-authored sheets leaves those sheets byte-identical (SCH-003, SCH-005).
-- **TEST-007** **Headless parity**: every GUI action has a matching API operation test (API-001, GUI-001).
+- **TEST-007** **Headless parity**: every check and output can be run without the GUI (API-001).
 - **TEST-008** **Determinism**: generating twice from one design gives identical output (PROV-007).
+- **TEST-009** [Proposed] **Matching checks**: where the front end and back end both implement a design check, both are tested against the same fixtures and give the same results (PRIN-004).
 
 ## Extension points
 

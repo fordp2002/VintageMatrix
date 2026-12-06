@@ -44,11 +44,11 @@ These bind every module. Violating one requires a spec amendment, not a review e
 
 - **PRIN-001** [Decided] **Modular.** Every module works standalone *and* in conjunction with others. Modules interact only through the configuration contract ([01](01-contract.md)); no hidden cross-module dependencies.
 - **PRIN-002** [Decided] **Build on, not fork.** Upstream projects ([12](12-architecture.md#upstream-projects)) are extended or wrapped, never copied in.
-- **PRIN-003** [Decided] **Human + AI framework.** Everything the GUI can do is callable headlessly. API-first, schema-validated, no GUI-only logic.
+- **PRIN-003** [Decided] **Human + AI framework.** The design file is the interface: anything the GUI can put in a design can also be written without it, and every check and output can be run headlessly. Editing aids (modes, presets, touch placement) may exist only in the GUI, as long as what they produce is ordinary design data.
 - **PRIN-004** [Decided] **The matrix is the spine.** One model flows to schematic, PCB, and firmware. No parallel models.
 - **PRIN-005** [Decided] **Generated artifacts are disposable.** Provenance-stamped, regenerable, never hand-edited.
 - **PRIN-006** [Decided] **Configuration is a single JSON contract** through which modules interact.
-- **PRIN-007** [Decided] **Physical dimensions are unit-aware and losslessly stored.**
+- **PRIN-007** [Decided] **Physical dimensions are exact.** They are stored as whole nanometres, and entered and shown in any unit. Imperial and metric are equally first class.
 - **PRIN-008** [Decided] **PCB and/or firmware.** A design may target the PCB only, the firmware only, or both. Neither output may require the other: a firmware-only design needs no outline or footprints, and a PCB-only design needs no controller or interfaces (CON-008).
 - **PRIN-009** [Decided] **Keyboards without firmware are first-class.** A keyboard may have no microcontroller at all, e.g. a replacement keyboard whose matrix is scanned directly by the host machine through its keyboard connector (as on many 8-bit computers). Nothing in the core model, the matrix, or the PCB generator may assume a controller or firmware exists.
 - **PRIN-010** [Decided] **Manage complexity.** Prefer one simple rule over options, modes, and special cases. Insist on conventions (e.g. switch origin at stem centre, QMK pin names) rather than supporting every variation. When in doubt, leave it out.
@@ -64,7 +64,7 @@ These bind every module. Violating one requires a spec amendment, not a review e
 | **Matrix address** | A key's (row, column) in the matrix. |
 | **Module** | A self-contained unit of functionality: software (e.g. the schematic generator) or hardware (e.g. a stabiliser footprint). Context disambiguates. |
 | **Key collection** | A saved design that can be inserted into another design as a group of keys. |
-| **Dimension value** | A physical length stored as exact text plus a unit. |
+| **Dimension value** | A physical length, stored as a whole number of nanometres. |
 | **Generated artifact** | Any file or sheet produced by a generator. Carries a provenance block. |
 | **Provenance block** | Metadata embedded in a generated artifact identifying it as generated and regenerable. |
 | **Reference image** | A front-on photo or sketch of an existing device, scaled onto the canvas for tracing. |

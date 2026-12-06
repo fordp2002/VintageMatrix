@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Decided |
 | **Affects** | [06-design-screen.md](../spec/06-design-screen.md), [07-api.md](../spec/07-api.md), [12-architecture.md](../spec/12-architecture.md) |
-| **Decided** | 2026-11-19 |
+| **Decided** | 2026-11-19, amended 2026-12-06 |
 
 ## Context
 
@@ -24,7 +24,22 @@ No implementation language or GUI toolkit has been chosen. The design-side upstr
 4. Pure-Rust native UI (iced, Slint, gpui, egui) + Python engine
 5. Tauri 2 desktop shell (Rust) + TypeScript web UI + Python engine process (the ArtCraft-style stack)
 
-## Decision
+## Decision (amended 2026-12-06)
+
+**A desktop program written in Python, using pywebview to show a plain HTML, CSS and JavaScript front end.** No Tauri, Rust, TypeScript or build step. See [proposal 0001](../features/0001-adopt-front-end.md).
+
+- The desktop program is the main target. The same front end also opens in a web browser, as a secondary version for designing only (GUI-029).
+- The front end already exists, and lengths are now whole nanometres (DIM-001), which JavaScript holds exactly, so it can edit the design itself.
+- The back end is Python, for KiCad's API binding and the design-side upstream. A Python program can call it directly, where Tauri would add a second language and a separate process to bundle and talk to.
+- On Linux, pywebview uses Qt's browser engine, which is based on Chromium, the browser the front end is tested in.
+
+**Costs**
+
+- Tauri has better tools for installers and updates. Packaging for each OS is still to be worked out.
+- macOS uses the system's WebKit, in which the front end hasn't been tested. Windows hasn't been tested either.
+- PyQt6 is GPL-3.0, so a packaged Linux build that includes it has to be distributed under GPL-3.0. "Or later" in LIC-001 allows that, and the source stays GPL-2.0-or-later.
+
+## Original decision (2026-11-19, superseded)
 
 **Option 5: the ArtCraft-style stack.**
 
