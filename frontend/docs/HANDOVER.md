@@ -4,21 +4,16 @@
 
 This picks up the front end where it was left in Cowork, so work can carry on in a real repo with VS Code and Claude Code. It covers where things stand, the decisions already made and why, and what comes next.
 
+> **Updated for 0.18.0:** the front end now lives in the VintageMatrix repo as `frontend/`. Where this document and the [specification](../../docs/spec/README.md) differ, the specification wins. [Proposal 0001](../../docs/features/0001-adopt-front-end.md) records how the two were brought together.
+
 ## 1. Getting started
 
 ```sh
-unzip vintagematrix-frontend.zip
-cd vintagematrix-frontend
-git init
-git add .
-git commit -m "VintageMatrix front end 0.17.0 (from Cowork)"
+cd frontend
 npm install
 npx playwright install chromium
 npm test
-code .
 ```
-
-Then start `claude` in the folder. It reads `CLAUDE.md` automatically, and that file points here.
 
 The design canvas from the UI study (the mock-ups and the open issues sticky notes) stays on claude.ai as the "VintageMatrix UI Study" artifact. The KiCad library survey is the "KiCad keyboard footprint libraries for VintageMatrix" doc. Neither is in the repo.
 
@@ -37,21 +32,22 @@ The front end is complete for designing: it creates, opens, edits and saves a de
 | Layouts | 588 XKB layouts and variants, a filterable picker in New and in Settings, legends generated from the layout |
 | Reference image | Load, show or hide, lock, foreground opacity, two-point calibration (constrained, or free with Alt plus level or upright), dpi sizing |
 | Checks | Unconnected keys, duplicate row and column positions, spacing, outline, missing keycodes, pins |
-| Undo | Snapshot undo and redo; images are held as store assets so snapshots stay small |
+| Undo | Snapshot undo and redo; images are held outside the design so snapshots stay small |
 
 ### Code map
 
 | File | Role |
 |---|---|
 | `js/units.js` | `parseLength(text, defaultUnit, axis)`, `formatNumber`, the grids (`gridList`, `gridStep`, `snap(nm, g, origin)`), the pitch source |
-| `js/model.js` | Schema, `KEYCAPS`, `SWITCHES` (with pitch), layouts and standard legends, `normalise`, `serialise` (reference written last), `keySize`, `keyBox`, `check()` |
-| `js/store.js` | State (doc, selection, the modes, refKey), commit, undo and redo, gestures, assets, `trackReference` |
-| `js/fileio.js` | New, open, save and save as (File System Access API with a download fallback), drag and drop |
+| `js/model.js` | Schema, `KEYCAPS`, `SWITCHES` (with pitch), layouts and standard legends, `normalise`, `serialise`, `keySize`, `keyBox`, `check()` |
+| `js/store.js` | State (doc, selection, the modes, refKey), commit, undo and redo, gestures, loaded images, `trackReference` |
+| `js/desktop.js` | The link to the desktop program: `api()`, and the question asked on closing |
+| `js/fileio.js` | New, open, save and save as (through the desktop program, or downloads in a browser), drag and drop |
 | `js/ui.js` | Panel helpers: `lengthInput` with its grey swap line, `seg`, `select`, `layoutPicker`, `confirmBox`, `toast` |
 | `js/canvas.js` | The SVG board view (in mm), pointer handling for every mode, ghosts, the reference image and the calibration line |
 | `js/inspector.js` | Properties panel and property mode |
 | `js/settings.js` | Project settings dialog |
-| `js/reference.js` | Reference image: loading, the panel, calibration (`applyCalibration` scales uniformly about p1 at present) |
+| `js/reference.js` | Reference image: loading, finding it beside the design, the panel, calibration (`applyCalibration` scales uniformly about p1 at present) |
 | `js/presets.js` | Preset blocks, the preview dialog, placing |
 | `js/app.js` | Wiring, the render scheduler (`schedule` / `flush` with fast paths), `placement()` for touch placement, `gridOrigin()`, shortcuts, chips and banners |
 | `tools/build-layouts.js` | Builds `js/layouts-data.js` from xkeyboard-config with xkbcomp and keysymdef.h |
@@ -60,7 +56,7 @@ The front end is complete for designing: it creates, opens, edits and saves a de
 
 ### Testing
 
-In Cowork, each feature was checked with throwaway Playwright scripts that printed state and took screenshots. Those scripts weren't kept. `tests/smoke.js` is a first assertion-based test that covers loading, exact units, the example round trip, preset placement and undo. A good early job is to grow it into a proper suite as features are touched (touch placement, property mode, calibration and layouts are the most fiddly).
+In Cowork, each feature was checked with throwaway Playwright scripts that printed state and took screenshots. Those scripts weren't kept. `tests/smoke.js` is a first assertion-based test that covers loading, exact units, round trips, preset placement, undo and finding the reference image. A good early job is to grow it into a proper suite as features are touched (touch placement, property mode, calibration and layouts are the most fiddly).
 
 ## 3. Decisions already made, and why
 
@@ -81,9 +77,12 @@ These came from the user and shouldn't be revisited without asking.
 
 ## 4. To do
 
-### Next version (already agreed)
+### Done in 0.18
 
-- **The reference image moves out of the design file.** Store only its file name and settings. On open, look for the image in the design file's folder; if it isn't there, warn with a popup, carry on without it, and keep the settings for a later load. Proposed approach (not yet chosen by the user): ask for the folder once and remember the permission with the File System Access API, since a page opened from disk can't read neighbouring files otherwise. Update `docs/file-format.md`, and keep opening older files that embed the image.
+- The desktop program (`desktop/`) is the main target, and the web version is secondary.
+- The reference image moved out of the design file. The desktop program finds it beside the design.
+- Unknown fields are kept at every depth.
+- Autoroute is off by default.
 
 ### Proposed, awaiting the user's go-ahead
 
@@ -98,11 +97,11 @@ These came from the user and shouldn't be revisited without asking.
 ### Open questions for the user
 
 - Should arrow-key nudges also push against neighbouring keys, as dragging does?
-- How should the reference image's folder be found (see above)?
+- Which file format wins where the front end and the contract still differ? ([Q18](../../docs/decisions/Q18-file-format-reconciliation.md))
 
 ### Later
 
-- The outputs: Update KiCad through the IPC API (board-only with a warning on KiCad 10, full on KiCad 11), autoroute with progress, and firmware generation (QMK). The back end language hasn't been decided; the front end should stay free of it.
+- The outputs: Update KiCad through the IPC API (board-only with a warning on KiCad 10, full on KiCad 11), autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
 - Footprints: start with KiCad's built-in `Button_Switch_Keyboard`, then marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).
@@ -114,4 +113,4 @@ These came from the user and shouldn't be revisited without asking.
 - ISO Enter is drawn as a rectangle.
 - Vintage layouts aren't in the XKB data.
 - Whether the Raspberry Pi Pico footprints were merged into KiCad's library isn't known.
-- The reference image makes files large while it's embedded (see the next version item).
+- Saving a design into another folder doesn't copy its reference image there.

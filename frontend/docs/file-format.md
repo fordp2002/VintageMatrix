@@ -10,7 +10,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 - **Key pitch** (`pitch`) is the spacing of 1-unit keys, which can differ across (X) and down (Y). Lengths typed in keys in the editor are converted to nanometres with it, and keycap sizes (1u, 2u…) are multiples of it. The file always stores nanometres, never keys.
 - **Board coordinates:** the origin is the top-left corner of the board outline, X increases to the right and Y increases downwards, as in KiCad.
 - **Angles** are degrees, anticlockwise as drawn on screen, from 0 to under 360.
-- **Unknown top-level fields are preserved** when a file is opened and saved, so a newer tool's additions survive a round trip through this front end.
+- **Unknown fields are preserved**, at every depth, when a file is opened and saved, so a newer tool's additions survive a round trip through this front end.
 
 ## Top level
 
@@ -30,8 +30,8 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `controller` | object | The controller and its pin assignments. |
 | `outline` | object | The board outline and its cut-outs. |
 | `firmware` | object | Keymap layer names. |
-| `output` | object | Output options (currently just autoroute). |
-| `reference` | object | The reference image shown behind the board (written last). |
+| `output` | object | Output options: `autoroute` (boolean, default `false`). |
+| `reference` | object | The reference image shown behind the board. |
 | `keys` | array | The keys. |
 | `nextId` | integer | The next number to use for a new key id. |
 
@@ -83,12 +83,11 @@ These fields only affect how the design is shown and how keys snap, never what t
 
 ## `reference`
 
-The reference image: a photo or scan shown behind the board for placing keys over. It is written last in the file because the image data is long.
+The reference image: a photo or scan shown behind the board for placing keys over. The image is a separate file, kept in the same folder as the design.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `image` | string or null | The image as a `data:image/…;base64,…` URL, or `null` for none. The file stays self-contained. |
-| `name` | string | The original file name, for display only. |
+| `name` | string | The image's file name, without a path. Empty for no image. |
 | `pxW`, `pxH` | integer | The image's size in pixels (used for sizing from a scan's dpi). |
 | `x`, `y` | integer nm | Centre of the image on the board. |
 | `width`, `height` | integer nm | Size on the board. |
@@ -96,6 +95,8 @@ The reference image: a photo or scan shown behind the board for placing keys ove
 | `foreground` | number | 0.1 to 1: how solid the design (keys, outline, controller) is drawn over the image while it's shown. The image itself is always drawn solid. |
 | `visible` | boolean | Shown or hidden. |
 | `locked` | boolean | When locked, the image can't be selected or moved on the board. |
+
+Files from version 0.17 and earlier hold the image itself in `image`, as a `data:image/…;base64,…` URL. They still open. `image` is written back, with `reference` last in the file, until the user has saved the image as a separate file. New files never have it.
 
 The reference image never reaches KiCad or the firmware.
 

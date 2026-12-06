@@ -1,7 +1,7 @@
 {
 	"format": "vintagematrix",
 	"version": 1,
-	"generator": "VintageMatrix front end 0.17.0",
+	"generator": "VintageMatrix front end 0.18.0",
 	"name": "terminal-40",
 	"created": "2026-11-23T12:00:00Z",
 	"modified": "2026-11-23T12:00:00Z",
@@ -93,7 +93,20 @@
 		]
 	},
 	"output": {
-		"autoroute": true
+		"autoroute": false
+	},
+	"reference": {
+		"name": "",
+		"pxW": 0,
+		"pxH": 0,
+		"x": 0,
+		"y": 0,
+		"width": 0,
+		"height": 0,
+		"rot": 0,
+		"foreground": 0.5,
+		"visible": true,
+		"locked": true
 	},
 	"keys": [
 		{
@@ -655,19 +668,5 @@
 			"homing": false
 		}
 	],
-	"nextId": 32,
-	"reference": {
-		"image": null,
-		"name": "",
-		"pxW": 0,
-		"pxH": 0,
-		"x": 0,
-		"y": 0,
-		"width": 0,
-		"height": 0,
-		"rot": 0,
-		"foreground": 0.5,
-		"visible": true,
-		"locked": true
-	}
+	"nextId": 32
 }
