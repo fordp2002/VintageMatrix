@@ -216,6 +216,60 @@ async function testFiles(page)
 	const after = await page.evaluate(() => VM.store.state.doc.keys.length);
 	check("undo removes the preset", after === 0, after);
 
+	// Lists open inside the page, at a readable size, and keep their keystrokes to themselves
+	await page.evaluate(() =>
+	{
+		VM.store.commit("one key", d => d.keys.push(VM.model.newKey(d, 25400000, 25400000)));
+		VM.store.select([VM.store.state.doc.keys[0].id]);
+	});
+	await page.waitForTimeout(100);
+	const list = page.locator("#inspector select[aria-label='Keycap']");
+	await list.click();
+	const open = await list.evaluate(s => ({ open: s.matches(":open"), size: parseFloat(getComputedStyle(s.options[0]).fontSize), shown: s.options[1].getBoundingClientRect().height }));
+	check("list opens in the page at a readable size", open.open && open.size >= 15 && open.shown >= 30, open);
+	await page.keyboard.press("a");
+	await page.keyboard.press("Escape");
+	const esc = await page.evaluate(() => ({ add: VM.store.state.addMode, prop: !!VM.store.state.propMode, open: !!document.querySelector("select:open") }));
+	check("typing and Esc in a list stay in the list", !esc.add && esc.prop && !esc.open, esc);
+	await list.click();
+	await page.locator("#inspector select[aria-label='Keycap'] option[value='2u']").click();
+	await page.waitForTimeout(100);
+	const chosen = await page.evaluate(() => [VM.store.state.doc.keys[0].keycap, document.activeElement.getAttribute("aria-label")]);
+	check("choosing from a list sets it and keeps the focus", chosen[0] === "2u" && chosen[1] === "Keycap", chosen);
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Control+z");
+	await page.keyboard.press("Control+z");
+
+	// Parts bin: function keys touch each other, and everything else has a gap
+	await page.click("#btn-presets");
+	await page.selectOption("#dlg-presets select", "others");
+	await page.check("#dlg-presets label:has-text('F13') input");
+	await page.click("#dlg-presets .btn.primary");
+	const bin = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const p = VM.store.state.doc.pitch;
+		const keys = VM.store.state.presetMode.keys.map(k => Object.assign({ w: M.keycap(k.cap).w * p.x, h: M.keycap(k.cap).h * p.y }, k));
+		const out = { fn: 0, touching: 0, wrong: [] };
+		keys.forEach((a, i) => keys.slice(i + 1).forEach((b, j) =>
+		{
+			const gap = Math.max(Math.abs(a.dx - b.dx) - (a.w + b.w) / 2, Math.abs(a.dy - b.dy) - (a.h + b.h) / 2);
+			const both = [a, b].every(k => /^KC_F\d+$/.test(k.code));
+			if (both && j === 0 && a.dy === b.dy)
+			{
+				out.fn++;
+				out.touching += Math.abs(gap) < 2 ? 1 : 0;
+			}
+			else if (gap < p.y / 4 - 2)
+			{
+				out.wrong.push([a.code, b.code, gap]);
+			}
+		}));
+		return out;
+	});
+	check("parts bin: function keys touch, others don't", bin.fn === 22 && bin.touching === 22 && bin.wrong.length === 0, bin);
+	await page.keyboard.press("Escape");
+
 	await testFiles(page);
 
 	check("still no page errors", errors.length === 0, errors);

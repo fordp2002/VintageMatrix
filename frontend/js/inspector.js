@@ -73,6 +73,10 @@ VM.inspector = (function ()
 		});
 		root.addEventListener("keydown", function (e)
 		{
+			if (e.target.tagName === "OPTION")
+			{
+				return; // in an open list: Esc just closes the list
+			}
 			if (e.key === "Escape" && S.state.propMode)
 			{
 				// drop what was being typed (on the key too), then finish the mode

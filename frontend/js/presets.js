@@ -214,7 +214,8 @@ VM.presets = (function ()
 
 	/*
 	 * The parts bin: every other key of a full PC keyboard (plus the ISO
-	 * extras), spread out on a grid with a gap between keys so none touch.
+	 * extras), spread out with a gap between keys. The function keys touch
+	 * each other, so a box round some of them drags them out as a set.
 	 * Drop it off the board, then drag in the keys you want and delete the
 	 * rest. Keys already in the design can be left out.
 	 */
@@ -228,6 +229,11 @@ VM.presets = (function ()
 	];
 
 	const F13_24 = [["KC_F13", "1u"], ["KC_F14", "1u"], ["KC_F15", "1u"], ["KC_F16", "1u"], ["KC_F17", "1u"], ["KC_F18", "1u"], ["KC_F19", "1u"], ["KC_F20", "1u"], ["KC_F21", "1u"], ["KC_F22", "1u"], ["KC_F23", "1u"], ["KC_F24", "1u"]];
+
+	function isFunctionKey(code)
+	{
+		return /^KC_F[0-9]+$/.test(code);
+	}
 
 	function others(opt)
 	{
@@ -252,13 +258,19 @@ VM.presets = (function ()
 		{
 			let x = 0;
 			let tallest = 1;
+			let last = null;
 			r.forEach(function (k)
 			{
 				const kc = M.keycap(k[1]);
 				if (!have[k[0] + "|" + k[1]])
 				{
+					if (last && !(isFunctionKey(last) && isFunctionKey(k[0])))
+					{
+						x += gap;
+					}
 					keys.push({ code: k[0], cap: k[1], x: x + kc.w / 2, y: y + kc.h / 2 - 0.5 });
-					x += kc.w + gap;
+					x += kc.w;
+					last = k[0];
 					tallest = Math.max(tallest, kc.h);
 				}
 			});
@@ -309,7 +321,7 @@ VM.presets = (function ()
 		{
 			id: "others",
 			label: "Other keys (parts bin)",
-			description: "Every other key of a full PC keyboard, with ISO extras and spare space bars and modifiers, spread out on a grid so none touch. Drop it off the board, drag in the keys you want, then delete the rest.",
+			description: "Every other key of a full PC keyboard, with ISO extras and spare space bars and modifiers, spread out with gaps between them. The function keys touch, so you can drag a box round some and move them as a set. Drop it off the board, drag in the keys you want, then delete the rest.",
 			options:
 			[
 				{ id: "missing", label: "Leave out keys already in the design (same keycode and size)", on: true },

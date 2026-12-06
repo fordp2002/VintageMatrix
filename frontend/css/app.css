@@ -322,6 +322,75 @@ select
 	width: 100%;
 }
 
+/*
+ * Lists open inside the page rather than in a small window of their own,
+ * which the system can draw at the wrong size on a scaled screen. Browsers
+ * that can't do this use their normal list.
+ */
+@supports (appearance: base-select)
+{
+	select,
+	select::picker(select)
+	{
+		appearance: base-select;
+	}
+
+	select
+	{
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 0;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+
+	select::picker-icon
+	{
+		content: "▾";
+		color: var(--text-2);
+		margin-left: auto;
+	}
+
+	select::picker(select)
+	{
+		margin: 4px 0;
+		padding: 4px;
+		max-height: 60vh;
+		border: 1px solid var(--line-strong);
+		border-radius: 8px;
+		background: var(--panel);
+		color: var(--text);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+		font-family: var(--sans);
+		font-size: 15px;
+	}
+
+	select option
+	{
+		min-height: 32px;
+		padding: 4px 10px;
+		border-radius: 5px;
+	}
+
+	select option:hover,
+	select option:focus-visible
+	{
+		background: var(--line-strong);
+		outline: none;
+	}
+
+	select option:checked
+	{
+		color: var(--amber);
+	}
+
+	select option:disabled
+	{
+		color: var(--text-2);
+	}
+}
+
 input.mono,
 .field input
 {

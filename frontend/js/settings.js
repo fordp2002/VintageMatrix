@@ -598,7 +598,8 @@ VM.settings = (function ()
 		const old = dlg.querySelector(".pane");
 		const scroll = old ? old.scrollTop : 0;
 		const active = document.activeElement;
-		const focusLabel = active && dlg.contains(active) ? active.getAttribute("aria-label") : null;
+		const named = active && dlg.contains(active) ? active.closest("[aria-label]") : null;
+		const focusLabel = named && named !== dlg ? named.getAttribute("aria-label") : null;
 		ui.clear(dlg);
 		dlg.appendChild(el("div", { class: "settings" }, [nav, pane]));
 		pane.scrollTop = scroll;

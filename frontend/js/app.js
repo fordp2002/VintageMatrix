@@ -45,18 +45,21 @@ VM.app = (function ()
 		const p = pending;
 		pending = {};
 		const keys = Object.keys(p);
-		if (keys.every(function (k) { return k === "mode"; }))
+		if (keys.every(function (k) { return k === "mode" || k === "cursor" || k === "calib"; }))
 		{
-			renderChips(); // just the banners: don't rebuild the panel under an open list
-			return;
-		}
-		if (keys.every(function (k) { return k === "cursor" || k === "calib"; }))
-		{
+			// small updates, alone or together: don't rebuild the panel under an open list
+			if (p.mode)
+			{
+				renderChips();
+			}
 			if (p.calib)
 			{
 				VM.canvas.render();
 			}
-			renderCoords();
+			if (p.cursor || p.calib)
+			{
+				renderCoords();
+			}
 			return;
 		}
 		VM.canvas.render();
@@ -779,7 +782,7 @@ VM.app = (function ()
 
 	function typingIn(t)
 	{
-		return t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+		return t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "OPTION" || t.tagName === "TEXTAREA" || t.isContentEditable);
 	}
 
 	function onKey(e)
