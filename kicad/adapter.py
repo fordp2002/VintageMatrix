@@ -10,15 +10,20 @@ nanometres, as in the design (DIM-010), and angles are degrees.
 import os
 import re
 import shutil
+import subprocess
+import time
 from pathlib import Path
 
 from kipy import KiCad
 from kipy.annotation import AnnotationMatchMode, ForwardAnnotationSettings
-from kipy.board_types import ArcTrack, BoardLayer, Field, Footprint3DModel, Track
+from kipy.board_types import ArcTrack, BoardLayer, BoardRectangle, Field, Footprint3DModel, Track, Zone
+from kipy.common_types import CustomProperty
 from kipy.errors import ApiError
 from kipy.geometry import Angle, Vector2, Vector3D
 from kipy.proto.board import board_commands_pb2, board_jobs_pb2
+from kipy.proto.common.commands import editor_commands_pb2
 from kipy.proto.common.types import DocumentType, HorizontalAlignment, PageSize
+from kipy.proto.common.types.base_types_pb2 import PageSettings
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
 from kipy.proto.schematic.schematic_types_pb2 import SchematicLabelSpinStyle, SchematicLineType, SchematicSymbolOrientation
 from kipy.schematic_types import GlobalLabel, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
@@ -26,6 +31,7 @@ from kipy.schematic_types import GlobalLabel, SchematicField, SchematicLine, Sch
 TAG = "VintageMatrix"  # the field that marks our parts (PCB-007, PCB-008)
 SHEET = "VintageMatrix matrix"
 SHEET_FILE = "vintagematrix-matrix.kicad_sch"  # how the generated sheet is recognised (SCH-012)
+ORIGIN = "VINTAGEMATRIX_ORIGIN"  # the project text variable that says where the design's origin is on the board (PCB-052)
 MINIMUM = (10, 99)     # KiCad 11, including its nightly builds (KICAD-007)
 GRID = 1270000         # the schematic grid, 50 mil: pins only connect on it
 
@@ -41,6 +47,15 @@ def find_kicad_cli():
         if path:
             return path
     raise KiCadError("KiCad 11 isn't installed, or KICAD_CLI doesn't point to its kicad-cli.")
+
+
+def open_in_kicad(project):
+    """Open a project in KiCad's own window, which stays open after this program ends."""
+    cli = Path(find_kicad_cli())
+    program = shutil.which(cli.with_name(cli.name.replace("kicad-cli", "kicad")))
+    if not program or program == str(cli):
+        raise KiCadError(f"KiCad's main program isn't beside {cli}. Open {project} in KiCad yourself.")
+    subprocess.Popen([program, str(project)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 class Footprint:
@@ -171,7 +186,7 @@ class Project:
         self.path = Path(path).absolute().with_suffix(".kicad_pro")
         locks = list(self.path.parent.glob(f"~{self.path.stem}.kicad_*.lck"))
         if locks:
-            raise KiCadError(f"{self.path.stem} is open in KiCad. Close it there first.")
+            raise KiCadError(f"{self.path.stem} is open in KiCad. Close it there first. If it isn't open, KiCad didn't finish properly last time: delete {locks[0]} and try again.")
         cli = kicad_cli or find_kicad_cli()
         try:
             self._kicad = KiCad(headless=True, kicad_cli_path=cli, timeout_ms=60000)
@@ -183,6 +198,7 @@ class Project:
                 raise KiCadError(f"KiCad 11 is needed, and this is {version.full_version}.")
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.has_new_schematic = not self.path.with_suffix(".kicad_sch").exists()
+            self.has_new_board = not self.path.with_suffix(".kicad_pcb").exists()
             self._open(".kicad_sch", DocumentType.DOCTYPE_SCHEMATIC)
             self._open(".kicad_pcb", DocumentType.DOCTYPE_PCB)
             self._schematic = self._kicad.get_schematic()
@@ -190,14 +206,32 @@ class Project:
             self._kicad.load_all_libraries()
             self._kicad.wait_for_libraries(timeout_s=300)
         except BaseException:
-            self._kicad.close()
+            self.close()
             raise
+
+    def close(self):
+        """Stop KiCad.
+
+        Ubuntu's kicad-cli-nightly is a script that starts the real program.
+        Stopping only the script would leave KiCad running, with the project locked.
+        """
+        server = self._kicad._server
+        if server and shutil.which("pkill"):
+            ours = ["-f", server._socket_path]  # every process started for this connection, and no other
+            subprocess.run(["pkill", "-TERM", *ours], check=False)
+            end = time.monotonic() + 10
+            while subprocess.run(["pgrep", *ours], check=False, stdout=subprocess.DEVNULL).returncode == 0:
+                if time.monotonic() > end:
+                    subprocess.run(["pkill", "-KILL", *ours], check=False)
+                    break
+                time.sleep(0.05)
+        self._kicad.close()
 
     def __enter__(self):
         return self
 
     def __exit__(self, *exc):
-        self._kicad.close()
+        self.close()
 
     def _open(self, suffix, kind):
         path = self.path.with_suffix(suffix)
@@ -291,6 +325,67 @@ class Project:
             raise KiCadError("KiCad couldn't update the board:\n" + result.report)
         return result.report
 
+    def paper(self):
+        """The board's paper size, such as A4."""
+        command = editor_commands_pb2.GetPageSettings()
+        command.document.CopyFrom(self._board._doc)
+        return PageSize.Name(self._board._kicad.send(command, PageSettings).page_size).removeprefix("PS_")
+
+    def set_paper(self, size):
+        command = editor_commands_pb2.GetPageSettings()
+        command.document.CopyFrom(self._board._doc)
+        settings = self._board._kicad.send(command, PageSettings)
+        settings.page_size = PageSize.Value("PS_" + size)
+        command = editor_commands_pb2.SetPageSettings()
+        command.document.CopyFrom(self._board._doc)
+        command.page_settings.CopyFrom(settings)
+        self._board._kicad.send(command, PageSettings)
+
+    def origin(self):
+        """Where the design's origin is on the board, or None if it hasn't been decided."""
+        variables = self._schematic.get_project().get_text_variables()
+        try:
+            x, y = variables[ORIGIN].split()
+            return int(x), int(y)
+        except (KeyError, ValueError):
+            return None
+
+    def set_origin(self, x, y):
+        project = self._schematic.get_project()
+        variables = project.get_text_variables()
+        variables[ORIGIN] = f"{x} {y}"
+        project.set_text_variables(variables)
+
+    def edges(self):
+        """The board edge: (our rectangles by tag, whether there is anything else)."""
+        ours, others = {}, False
+        for shape in self._board.get_shapes():
+            if shape.layer != BoardLayer.BL_Edge_Cuts:
+                continue
+            tags = [p.value for p in shape.custom_properties if p.key == TAG]
+            if tags and isinstance(shape, BoardRectangle):
+                a, b = shape.top_left, shape.bottom_right
+                ours[tags[0]] = (min(a.x, b.x), min(a.y, b.y), abs(b.x - a.x), abs(b.y - a.y))
+            else:
+                others = True
+        return ours, others
+
+    def set_edges(self, rectangles):
+        """Replace our rectangles on the board edge with these: {tag: (left, top, width, height)}."""
+        old = [s for s in self._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts and any(p.key == TAG for p in s.custom_properties)]
+        if old:
+            self._board.remove_items(old)
+        for tag, (x, y, w, h) in rectangles.items():
+            shape = BoardRectangle()
+            shape.layer = BoardLayer.BL_Edge_Cuts
+            shape.top_left, shape.bottom_right = Vector2.from_xy(x, y), Vector2.from_xy(x + w, y + h)
+            shape.attributes.stroke.width = 50000
+            shape.locked = True
+            mark = CustomProperty()
+            mark.key, mark.value = TAG, tag
+            shape.custom_properties = [mark]
+            self._board.create_items(shape)
+
     def _tagged(self):
         """Our footprints, as (tag, footprint), those belonging to a symbol on our sheet first.
 
@@ -337,8 +432,12 @@ class Project:
             f.locked = False
             self._board.update_items([f])
             f = self._board.flip_items([f])[0]
+        # A keep-out area's outline is relative to its footprint, but the binding moves it as well
+        outlines = [(item.outline.proto, type(item.outline.proto).FromString(item.outline.proto.SerializeToString())) for item in f.definition.items if isinstance(item, Zone)]
         f.position = Vector2.from_xy(x, y)
         f.orientation = Angle.from_degrees(rot)
+        for outline, before in outlines:
+            outline.CopyFrom(before)
         f.locked = True
         self._board.update_items([f])
         return ripped
@@ -393,6 +492,26 @@ class Project:
         return len(doomed)
 
     # ---------------------------------------------------------------- autorouting
+
+    def count_tracks(self):
+        """How many pieces of track and vias are on the board."""
+        return len(self._board.get_tracks()) + len(self._board.get_vias())
+
+    def hold_tracks(self):
+        """Lock the tracks and vias, so that a router only adds to them (PCB-053). Returns those that weren't locked."""
+        return self._set_locked({i.id.value for i in (*self._board.get_tracks(), *self._board.get_vias()) if not i.locked}, True)
+
+    def release_tracks(self, held):
+        """Unlock what hold_tracks() locked."""
+        self._set_locked(held, False)
+
+    def _set_locked(self, ids, locked):
+        items = [i for i in (*self._board.get_tracks(), *self._board.get_vias()) if i.id.value in ids]
+        for item in items:
+            item.locked = locked
+        if items:
+            self._board.update_items(items)
+        return ids
 
     def export_for_router(self, path):
         """Write the board as a Specctra DSN file (PCB-031).

@@ -53,7 +53,7 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.6, pr
 - **Any length field accepts any unit.** Neither imperial nor metric is the default. (DIM-006, DIM-008)
 - **Preserve unknown JSON fields** on round-trip. Never silently drop config keys you don't recognise. (CON-005)
 - **Never read or write KiCad files directly.** Use KiCad's Python API through the KiCad adapter, with scripts written as human-like steps. (KICAD-001, KICAD-003, KICAD-005)
-- **The tool only edits things that are its own.** It never modifies KiCad sheets it did not generate. On the PCB its own things are its tagged footprints and the board outline (VintageMatrix owns the board-edge layer); its only other action is ripping up tracks connected to its parts. (SCH-003, PCB-005, PCB-011, PCB-044)
+- **The tool only edits things that are its own.** It never modifies KiCad sheets it did not generate. On the PCB its own things are its tagged footprints and the outline it drew (an outline the user draws instead is theirs); its only other action is ripping up tracks connected to its parts. (SCH-003, PCB-005, PCB-011, PCB-044)
 - **Direct manipulation snaps to the (user-selectable) grid**, except keys placed touching each other and Alt-drag; the properties panel places anywhere. Snap is never enforced by the schema. (GUI-006, GUI-007, GUI-008, GUI-027)
 - **Everything is placed by its footprint origin; switch footprint origins MUST be at the stem centre.** (PCB-026, KEY-009)
 - **Several objects can be selected and edited together.** (GUI-004)

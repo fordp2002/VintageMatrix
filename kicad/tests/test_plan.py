@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from core.design import load
-from kicad.plan import plan
+from kicad.plan import edges, plan
 
 U = 19050000
 
@@ -83,9 +83,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((parts([], controller=off_board), codes([], controller=off_board)), ({}, []))
         self.assertIn(("warning", "CONTROLLER_NOT_PLACED"), codes([], controller={"kind": "mcu", "mcu": "RP2040", "x": 0, "y": 0}))
 
-    def test_autoroute(self):
-        """Covers: PCB-030"""
-        self.assertIn(("warning", "AUTOROUTE_NOT_AVAILABLE"), codes([], output={"autoroute": True}))
+    def test_outline(self):
+        """Covers: PCB-044"""
+        self.assertEqual(edges(design([], outline={"width": 5, "height": 6})), {"outline": (0, 0, 5, 6)})
+        self.assertEqual(edges(design([])), {})
+        dxf = {"shape": "dxf", "width": 5, "height": 6}
+        self.assertEqual(edges(design([], outline=dxf)), {})
+        self.assertIn(("warning", "OUTLINE_NOT_DRAWN"), codes([], outline=dxf))
 
     def test_what_cannot_be_done(self):
         """Covers: PCB-038, KEY-013"""

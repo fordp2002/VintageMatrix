@@ -7,8 +7,7 @@
  * row/column allocation, the status bar, keyboard shortcuts, and the
  * commands (add, duplicate, rotate, delete, nudge, swap units).
  *
- * Generate firmware and the autoroute tick box are in place but don't
- * drive anything yet.
+ * Generate firmware is in place but doesn't drive anything yet.
  */
 "use strict";
 

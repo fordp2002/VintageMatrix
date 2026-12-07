@@ -4,6 +4,8 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-07 | Autorouting works. Freerouting runs on the user's computer instead of through a service, so no consent is needed (PCB-033 changed; PCB-029 and PCB-030 reworded to match), and it only adds tracks (PCB-053 proposed). |
+| 0.6 | 2026-12-07 | The design's outline is drawn in KiCad, and one the user draws instead is theirs (PCB-005, PCB-011 and PCB-044 reworded; Q20 interim rule changed). New boards are centred on paper that fits (PCB-052 proposed). |
 | 0.6 | 2026-12-07 | 3D models of switches and keycaps (PCB-051). Q17 stays deferred until the firmware works. |
 | 0.6 | 2026-12-07 | Controller modules are put on the schematic and the board (PCB-020 tag reworded; PCB-023 clarified; PCB-050 proposed). Q17 updated for generated sheets, with a fifth option. |
 | 0.6 | 2026-12-07 | The desktop program's Update KiCad button works (GUI-030 proposed). Each design has its own KiCad project folder beside it (KICAD-016 proposed). |

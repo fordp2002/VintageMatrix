@@ -4,7 +4,7 @@
 
 The editor that creates and changes a VintageMatrix design file. It's plain HTML, CSS and JavaScript, so it needs no build step and no server. It implements the design screen of the [VintageMatrix specification](../docs/spec/06-design-screen.md), and is licensed GPL-2.0-or-later like the rest of the project.
 
-**Not in this version:** Generate firmware and the autoroute tick box are in place, but they don't drive anything yet. The tick box is saved in the design.
+**Not in this version:** Generate firmware is in place, but it doesn't drive anything yet.
 
 ## Running it
 
@@ -74,7 +74,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - **Keep the image file in the same folder as the design.** The design holds only its file name and settings. The desktop program finds the image when you open the design. In a web browser you load it yourself.
   - If the image can't be found, you're told, and you can carry on without it or load it. Its position and size are kept.
 - **Checks:** the status bar counts warnings and errors. Click it, or **Validate**, for the list; clicking an item takes you to the key.
-- **Update KiCad** (desktop program only): saves the design, updates its KiCad project, and shows what changed. The project is in the folder `<name>-kicad` beside the design, and is created the first time. Close it in KiCad first. See the [KiCad back end](../kicad/README.md).
+- **Update KiCad** (desktop program only): saves the design, updates its KiCad project, and shows what changed, with a button to open the project in KiCad. The project is in the folder `<name>-kicad` beside the design, and is created the first time. Close it in KiCad before updating again. See the [KiCad back end](../kicad/README.md).
 - **Undo and redo:** every change can be undone (Ctrl+Z, Ctrl+Y). Closing the window with unsaved changes asks first.
 
 ## Files

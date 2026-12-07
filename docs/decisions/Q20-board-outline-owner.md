@@ -30,7 +30,9 @@ Not yet checked: whether geometric constraints work on the board-edge layer.
 
 ## Interim rule
 
-Do no more work on outlines: no DXF import, no cut-outs, and no drawing on the board-edge layer. What the front end already has stays until this is decided.
+Changed 2026-12-07, after the maintainer tried the first boards and missed the outline. VintageMatrix draws the design's rectangle and rectangular cut-outs, and keeps them in step with the design. If the user deletes them and draws an outline in KiCad, that one is theirs and is left alone (PCB-044). This gives what option 2 is for without taking anything away yet.
+
+Do no more than that: no DXF import. What the front end already has stays until this is decided.
 
 ## Decision
 

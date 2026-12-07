@@ -10,9 +10,11 @@ kicad/.venv/bin/python -m kicad design.json --format text
 
 This is what the desktop program's **Update KiCad** button does. Run it from the repository's top folder. The project goes in the folder `design-kicad` beside the design, unless you add the path of a `.kicad_pro` file (KICAD-016). It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
 
-**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
+**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. The design's board outline is drawn too, in the middle of the paper. To draw your own in KiCad, delete ours first: yours is then left alone (PCB-044). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
 
-**Not yet:** controller chips that aren't on a module, connecting the controller's other pins from your own schematic ([Q17](../docs/decisions/Q17-connecting-other-pins.md)), diodes for whole rows or columns, autorouting, and the board outline ([Q20](../docs/decisions/Q20-board-outline-owner.md)).
+**Autorouting:** if **Autoroute on update** is ticked in the design, [Freerouting](https://www.freerouting.app/) then adds the missing tracks. It runs on your own computer, and the board isn't sent anywhere (PCB-033). It never changes or removes tracks that are already there (PCB-053). To have it start again, delete the tracks in KiCad and save, then update. It stops after ten minutes and keeps what it has done. If the board has copper zones, refill them in KiCad afterwards (press B).
+
+**Not yet:** controller chips that aren't on a module, connecting the controller's other pins from your own schematic ([Q17](../docs/decisions/Q17-connecting-other-pins.md)), diodes for whole rows or columns, and board outlines that aren't rectangles.
 
 ## Setting up
 
@@ -24,9 +26,17 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
    sudo apt install kicad-nightly
    ```
 
-2. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet.
-3. In KiCad, open the Plugin and Content Manager and install **marbastlib**, which has the switches and stabilisers (PCB-047).
-4. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
+2. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads Freerouting into `.venv`.
+3. Open KiCad 11 once, and accept its default libraries.
+4. Install **marbastlib**, which has the switches and stabilisers (PCB-047). It isn't in KiCad's own list, so in the Plugin and Content Manager press **Manage…**, add this repository, then choose it from the drop-down list:
+
+   ```
+   https://raw.githubusercontent.com/ebastler/ebastler-KiCad-repository/main/repository.json
+   ```
+
+   Or download `KiCAD-PCM-….zip` from [its releases](https://github.com/ebastler/marbastlib/releases) and use **Install from File…**.
+5. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
+6. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
 
 ## Tests
 
@@ -43,6 +53,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
 | `models.py` | Makes the 3D models of switches and keycaps. Doesn't use KiCad |
 | `update.py` | Brings a KiCad project into line with the plan |
+| `route.py` | Autorouting: runs Freerouting |
 | `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
@@ -51,14 +62,14 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 ## Things to know about KiCad
 
 - **Diodes and the Pico use KiCad's own 3D models**, which some KiCad packages leave out. They only show if those models are installed. The Pro Micro and Elite-C have none.
-- **With Choc stabilisers and no board outline, the 3D viewer shows only bits of board.** Those footprints include cut-outs, which KiCad takes for the outline until you draw one.
 - **The project must be closed in KiCad.** The adapter refuses a project that is open.
 - **Update PCB from Schematic covers the whole board.** It also brings across the user's own schematic changes, as it does when they run it themselves. Its options to delete extra footprints and override locks would change the user's parts too, so the adapter never uses them.
 - **Changing the footprint of a locked part fails**, and can mark the part "Do not place". The adapter unlocks our parts before an update and locks them afterwards.
 - **KiCad reads a symbol back under the name of its copy in the schematic**, such as `D_1` for `Device:D`. The adapter gives the library name again on every change, or KiCad would save the wrong one.
 - **KiCad's checks say the Pico doesn't match its library.** Changing a footprint through the API resets a fill setting on its keep-out areas, which have no fill. It is harmless.
+- **The Python binding moves a footprint's keep-out areas twice.** The adapter puts them back after each move.
 - **There is no rip-up call.** KiCad can list everything joined to a pad, so the adapter deletes the tracks from that list that end on the pad.
-- **Importing a routed board deletes every track that isn't locked**, not only ours.
+- **Importing a routed board deletes every track that isn't locked**, not only ours, and Freerouting changes most of the tracks it is given. The adapter locks them all while the board is routed, then unlocks those it locked.
 
 ## Specification
 

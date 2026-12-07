@@ -83,8 +83,8 @@ def plan(design):
         else:
             what = controller["mcu"] if controller["kind"] == "mcu" else controller.get("module")
             found.append(diagnostic("warning", "CONTROLLER_NOT_PLACED", "/controller", f"There is no footprint for the controller ({what or 'not chosen'}), so it wasn't put in KiCad. Add it to your own schematic, using the row and column names as global labels.", "PCB-020"))
-    if design["output"]["autoroute"]:
-        found.append(diagnostic("warning", "AUTOROUTE_NOT_AVAILABLE", "/output/autoroute", "Autoroute isn't available yet, so no tracks were added.", "PCB-030"))
+    if design["outline"]["shape"] != "rectangle":
+        found.append(diagnostic("warning", "OUTLINE_NOT_DRAWN", "/outline", "Only a rectangular board outline can be put in KiCad. Draw or import this one there.", "PCB-044"))
     for n, key in enumerate(design["keys"]):
         if "x" not in key:
             found.append(diagnostic("error", "KEY_WITHOUT_POSITION", f"/keys/{n}", f"{key_name(key)} has no position, so it can't go on a board.", "KEY-013"))
@@ -113,6 +113,15 @@ def _controller(design, controller):
     if not re.fullmatch(r"[A-Za-z_]+[0-9]+", ref):  # KiCad needs letters, then a number
         ref = "U1"
     return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref)
+
+
+def edges(design):
+    """The board's outline and cut-outs, as {tag: (left, top, width, height)} from the design's origin."""
+    outline = design["outline"]
+    if outline["shape"] != "rectangle" or "width" not in outline or "height" not in outline:
+        return {}
+    cutouts = {f"cutout:{c.get('id', n)}": (c["x"], c["y"], c["w"], c["h"]) for n, c in enumerate(outline["cutouts"])}
+    return {"outline": (0, 0, outline["width"], outline["height"]), **cutouts}
 
 
 def _key(design, key, diodes):

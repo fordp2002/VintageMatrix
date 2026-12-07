@@ -79,6 +79,13 @@ class Api:
         project = project_for(design)
         return {"project": str(project), "diagnostics": update(design, project)}
 
+    def open_kicad(self, design):
+        """Open the design's KiCad project in KiCad."""
+        self._check(design)
+        from kicad.adapter import open_in_kicad
+        from kicad.update import project_for
+        open_in_kicad(project_for(design))
+
     def close(self):
         """The page has agreed to close."""
         self._closing = True

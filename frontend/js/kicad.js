@@ -21,7 +21,9 @@ VM.kicad = (function ()
 		["PART_MOVED", "part moved", "parts moved"],
 		["PART_CHANGED", "part changed", "parts changed"],
 		["NET_CHANGED", "part reconnected", "parts reconnected"],
-		["PART_REMOVED", "part removed", "parts removed"]
+		["PART_REMOVED", "part removed", "parts removed"],
+		["OUTLINE_CHANGED", "board outline drawn", "board outlines drawn"],
+		["BOARD_ROUTED", "board autorouted", "boards autorouted"]
 	];
 	let busy = false;
 
@@ -39,6 +41,20 @@ VM.kicad = (function ()
 	function close()
 	{
 		document.getElementById("dlg-kicad").close();
+	}
+
+	async function openInKiCad()
+	{
+		close();
+		try
+		{
+			await VM.desktop.api().open_kicad(VM.store.state.filePath);
+			ui.toast("Opening KiCad. Close the project there before the next update.");
+		}
+		catch (e)
+		{
+			ui.toast(e.message || String(e), true);
+		}
 	}
 
 	function summary(found)
@@ -87,7 +103,12 @@ VM.kicad = (function ()
 		{
 			content.push(el("details", null, [el("summary", { text: "Show details" }), messages(changes)]));
 		}
-		content.push(el("div", { class: "actions" }, [el("button", { type: "button", class: "btn primary", id: "kicad-close", text: "Close", onclick: close })]));
+		const buttons = [el("button", { type: "button", class: "btn", id: "kicad-close", text: "Close", onclick: close })];
+		if (!errors.length)
+		{
+			buttons.push(el("button", { type: "button", class: "btn primary", id: "kicad-open", text: "Open in KiCad", onclick: openInKiCad }));
+		}
+		content.push(el("div", { class: "actions" }, buttons));
 		show(errors.length ? "KiCad wasn't updated" : "KiCad updated", content);
 	}
 
@@ -110,7 +131,8 @@ VM.kicad = (function ()
 			{
 				return; // cancelled
 			}
-			show("Updating KiCad…", [el("p", { text: "This can take up to a minute." }), el("progress")]);
+			const wait = VM.store.state.doc.output.autoroute ? "With autorouting, this can take several minutes." : "This can take up to a minute.";
+			show("Updating KiCad…", [el("p", { text: wait }), el("progress")]);
 			showResult(await api.update_kicad(VM.store.state.filePath));
 		}
 		catch (e)

@@ -3,14 +3,17 @@
 """Update KiCad, start to finish, with the real KiCad 11 and marbastlib."""
 
 import json
+import shutil
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
-from kipy.board_types import BoardLayer, Track
+from kipy.board_types import BoardLayer, BoardRectangle, Track
 from kipy.geometry import Vector2
 
+from kicad import route as router
 from kicad import update as updater
 from kicad.adapter import KiCadError, Project
 from kicad.tests.test_plan import BASE, U, key
@@ -74,6 +77,35 @@ class UpdateTest(unittest.TestCase):
             self.assertEqual(len([f for f in project._board.get_footprints() if f.reference_field.text.value == "D7"]), 1)
             self.assertEqual(project.footprints()["key:k_0/switch"].nets["1"], "COL1")
 
+    def test_outline_in_the_middle_of_the_paper(self):
+        """Covers: PCB-044, PCB-052"""
+        mm = 1000000
+        outline = {"width": 300 * mm, "height": 100 * mm, "cutouts": [{"id": "c", "x": 10 * mm, "y": 20 * mm, "w": 5 * mm, "h": 6 * mm}]}
+        self.assertEqual(self.update([key(0)], outline=outline)["OUTLINE_CHANGED"], ["outline"])
+        with Project(self.path) as project:
+            left, top = project.origin()
+            self.assertEqual(project.paper(), "A3")
+            self.assertLess(abs(left - 60 * mm), 2 * mm)
+            self.assertLess(abs(top - 98.5 * mm), 2 * mm)
+            self.assertEqual(project.edges(), ({"outline": (left, top, 300 * mm, 100 * mm), "cutout:c": (left + 10 * mm, top + 20 * mm, 5 * mm, 6 * mm)}, False))
+            switch = project.footprints()["key:k_0/switch"]
+            self.assertEqual((switch.x, switch.y), (left, top + U))
+        self.assertEqual(self.update([key(0)], outline=outline), {})
+        # a new size changes the outline, and moves nothing
+        self.assertEqual(self.update([key(0)], outline={"width": 200 * mm, "height": 90 * mm}), {"OUTLINE_CHANGED": ["outline"]})
+        with Project(self.path) as project:
+            self.assertEqual(project.edges(), ({"outline": (left, top, 200 * mm, 90 * mm)}, False))
+            # the user draws their own instead
+            project.set_edges({})
+            edge = BoardRectangle()
+            edge.layer = BoardLayer.BL_Edge_Cuts
+            edge.top_left, edge.bottom_right = Vector2.from_xy(0, 0), Vector2.from_xy(50 * mm, 50 * mm)
+            project._board.create_items(edge)
+            project.save()
+        self.assertEqual(self.update([key(0)], outline=outline), {})
+        with Project(self.path) as project:
+            self.assertEqual(project.edges(), ({}, True))
+
     def test_3d_models(self):
         """Covers: PCB-051"""
         folder = self.path.parent / updater.MODELS
@@ -94,7 +126,8 @@ class UpdateTest(unittest.TestCase):
         self.assertIn("PINS_NOT_CONNECTED", found)
         with Project(self.path) as project:
             placed = project.footprints()[tag]
-            self.assertEqual((placed.x, placed.y, placed.nets), (5 * U, 2 * U, {"4": "ROW0", "31": "COL0", "20": "COL1"}))
+            left, top = project.origin()
+            self.assertEqual((placed.x - left, placed.y - top, placed.nets), (5 * U, 2 * U, {"4": "ROW0", "31": "COL0", "20": "COL1"}))
             # the user connects a pad that isn't ours, and puts a track on it and on one that is
             project.set_nets(placed, {"40": "MY_5V"})
             for pad in project.footprints()[tag]._item.definition.pads:
@@ -163,6 +196,43 @@ class UpdateTest(unittest.TestCase):
         other.write_text("something else", encoding="utf-8")
         self.assertEqual(self.update([key(0)]), {"SHEET_NOT_IN_SCHEMATIC": [""]})
         self.assertEqual(other.read_text(encoding="utf-8"), "something else")
+
+    @unittest.skipUnless(router.JAR.exists() and shutil.which("java"), "Freerouting or Java isn't installed")
+    def test_autoroute(self):
+        """Covers: PCB-029, PCB-030, PCB-031, PCB-032, PCB-053"""
+        def tracks(project):
+            ends = {t.id.value: (t.net.name, t.start.x, t.start.y, t.end.x, t.end.y, t.width, t.locked) for t in project._board.get_tracks()}
+            return ends | {v.id.value: (v.net.name, v.position.x, v.position.y, v.locked) for v in project._board.get_vias()}
+
+        more = {"outline": {"width": 6 * U, "height": 4 * U}, "output": {"autoroute": True}}
+        keys = [key(n, x=(n + 1) * U) for n in range(2)]
+        found = self.update(keys, **more)
+        self.assertIn("BOARD_ROUTED", found)
+        self.assertNotIn("CONNECTIONS_LEFT", found)
+        with Project(self.path) as project:
+            before = tracks(project)
+            self.assertFalse(any(t[-1] for t in before.values()))
+            self.assertEqual({t[0] for t in before.values()}, {"ROW0", "VM_K_k_0", "VM_K_k_1"})
+            # the user locks one piece, and deletes a connection
+            mine = project._board.get_tracks()[0]
+            mine.locked = True
+            project._board.update_items([mine])
+            gone = "VM_K_k_1" if mine.net.name != "VM_K_k_1" else "VM_K_k_0"
+            project._board.remove_items([i for i in (*project._board.get_tracks(), *project._board.get_vias()) if i.net.name == gone])
+            before = tracks(project)
+            project.save()
+        self.assertEqual(self.update(keys, **more), {"BOARD_ROUTED": ["/output/autoroute"]})
+        with Project(self.path) as project:
+            after = tracks(project)
+        self.assertEqual({i: after.get(i) for i in before}, before)
+        self.assertEqual({t[0] for i, t in after.items() if i not in before}, {gone})
+        self.assertEqual(self.update(keys, **more), {})
+
+    def test_autoroute_without_freerouting(self):
+        """Covers: PCB-029, ARCH-006"""
+        with mock.patch.object(router, "JAR", self.folder / "none.jar"):
+            found = self.update([key(0)], output={"autoroute": True})
+        self.assertEqual(found, {"PART_ADDED": ["key:k_0/diode", "key:k_0/switch"], "AUTOROUTE_FAILED": ["/output/autoroute"]})
 
     def test_errors_change_nothing(self):
         """Covers: API-006, KICAD-016"""

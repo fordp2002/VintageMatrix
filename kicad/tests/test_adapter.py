@@ -7,11 +7,15 @@ are also the checks KICAD-010 asks for, so run them again for each new KiCad.
 Set KICAD_CLI if KiCad 11's kicad-cli isn't the one on the path.
 """
 
+import os
+import subprocess
 import tempfile
+import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
-from kipy.board_types import BoardLayer, Track
+from kipy.board_types import BoardLayer, Track, Zone
 from kipy.geometry import Vector2
 
 from kicad import adapter
@@ -73,7 +77,7 @@ class AdapterTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "keyboard.kicad_pro"
         self.project = open_project(self.path)
-        self.addCleanup(lambda: self.project._kicad.close())
+        self.addCleanup(lambda: self.project.close())
         self.assertIsNone(self.project.sheet())
         self.sheet = self.project.add_sheet(50 * MM, 25 * MM)
         draw_key(self.sheet, 0)
@@ -100,12 +104,40 @@ class AdapterTest(unittest.TestCase):
         self.project.save()
         with self.assertRaisesRegex(adapter.KiCadError, "is open in KiCad"):
             adapter.Project(self.path)
-        self.project._kicad.close()
+        self.project.close()
         self.project = adapter.Project(self.path)
         self.assertIsNotNone(self.project.sheet())
         self.assertEqual(facts(self.project), before)
         self.project.update_board()
         self.assertEqual(facts(self.project), before)
+
+    def test_kicad_started_by_a_script_is_stopped(self):
+        """Covers: KICAD-015. Ubuntu's kicad-cli-nightly is a script like this one."""
+        self.project.close()
+        script = self.path.parent / "kicad-cli-script"
+        script.write_text(f'#!/bin/sh\n"{adapter.find_kicad_cli()}" "$@"\n', encoding="utf-8")
+        script.chmod(0o755)
+        for _ in range(2):
+            self.project = adapter.Project(self.path, str(script))
+            socket = self.project._kicad._server._socket_path
+            self.project.save()
+            self.project.close()
+            self.assertEqual(list(self.path.parent.glob("~*.lck")), [])
+            self.assertNotEqual(subprocess.run(["pgrep", "-f", socket], check=False, capture_output=True).returncode, 0)
+
+    def test_opening_the_window(self):
+        cli = self.path.parent / "kicad-cli-test"
+        window = self.path.parent / "kicad-test"
+        for program in (cli, window):
+            program.write_text('#!/bin/sh\necho "$1" > "$0.opened"\n', encoding="utf-8")
+            program.chmod(0o755)
+        with unittest.mock.patch.dict(os.environ, {"KICAD_CLI": str(cli)}):
+            adapter.open_in_kicad(self.path)
+        opened = Path(f"{window}.opened")
+        end = time.monotonic() + 5
+        while not (opened.exists() and opened.read_text(encoding="utf-8")) and time.monotonic() < end:
+            time.sleep(0.05)
+        self.assertEqual(opened.read_text(encoding="utf-8").strip(), str(self.path))
 
     def test_library_symbols_keep_their_names(self):
         """Covers: SCH-001"""
@@ -146,6 +178,20 @@ class AdapterTest(unittest.TestCase):
         last = track(self.project, bend2, b.position, a.net)
         self.assertEqual(self.move("key:k_0/diode", 50, 60), 1)
         self.assertEqual({t.id.value for t in self.project._board.get_tracks()}, {middle.id.value, last.id.value})
+
+    def test_keep_out_areas_move_with_their_part(self):
+        """Covers: PCB-026. Their outlines are relative to the footprint, so they mustn't change."""
+        self.sheet.place("MCU_Module:RaspberryPi_Pico", "PICO1", "Module:RaspberryPi_Pico_Common_Unspecified", "controller:pico/module", 100 * adapter.GRID, 100 * adapter.GRID)
+        self.project.update_board()
+
+        def outlines():
+            items = self.project.footprints()["controller:pico/module"]._item.definition.items
+            return sorted(item.outline.proto.SerializeToString() for item in items if isinstance(item, Zone))
+
+        before = outlines()
+        self.assertTrue(before)
+        self.move("controller:pico/module", 200, 50, 90)
+        self.assertEqual(outlines(), before)
 
     def test_missing_footprints(self):
         """Covers: PCB-047"""

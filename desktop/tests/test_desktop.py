@@ -139,7 +139,9 @@ class WindowTest(unittest.TestCase):
                 self.assertEqual(window.evaluate_js("document.getElementById('kicad-summary').textContent"), "2 parts added, 1 part moved.")
                 self.assertEqual(json.loads((root / "missing.json").read_text(encoding="utf-8"))["name"], "for KiCad")
                 self.assertEqual(updated, [(str(root / "missing.json"), root / "missing-kicad" / "missing.kicad_pro")])
-                click("#kicad-close")
+                click("#kicad-open")
+                wait("!document.getElementById('dlg-kicad').open && !document.getElementById('toast').hidden", "KiCad opened")
+                self.assertEqual(opened, [root / "missing-kicad" / "missing.kicad_pro"])
                 window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'unsaved'; })")
 
                 # closing with unsaved changes asks; Cancel keeps the window
@@ -172,7 +174,10 @@ class WindowTest(unittest.TestCase):
 
             stand_in = types.ModuleType("kicad.update")
             stand_in.update, stand_in.project_for = update, project_for
-            with unittest.mock.patch.dict(sys.modules, {"kicad.update": stand_in}):
+            opened = []
+            adapter = types.ModuleType("kicad.adapter")
+            adapter.open_in_kicad = opened.append
+            with unittest.mock.patch.dict(sys.modules, {"kicad.update": stand_in, "kicad.adapter": adapter}):
                 main.run(drive)
             self.assertTrue(api._closing)
             self.assertEqual(errors, [], "\n".join(errors))

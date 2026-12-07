@@ -12,7 +12,7 @@
 - **GUI-001** [Decided] The design screen **edits the design file** directly. It holds no design state that the contract cannot represent (PRIN-003).
 - **GUI-002** [Decided] **The main target is a desktop program** (`desktop/`): a Python program that shows the front end (`frontend/`) in a window of its own, with normal file access. The front end is plain HTML, CSS and JavaScript with no build step and no server. See [Q02](../decisions/Q02-app-stack.md).
 - **GUI-029** [Decided] **The web version is secondary and for designing only.** It is the same front end, opened in a browser. It opens a design with a file dialog, downloads a copy to save, and has no KiCad or firmware output. Nothing is added to the front end to get round browser limits.
-- **GUI-030** [Proposed] **Update KiCad** saves the design, updates its KiCad project (KICAD-016) and then shows the errors, the warnings and a count of what changed, with every change listed on request. Nothing else can be done in the window, and it can't be closed, until the update ends.
+- **GUI-030** [Proposed] **Update KiCad** saves the design, updates its KiCad project (KICAD-016) and then shows the errors, the warnings and a count of what changed, with every change listed on request, and a button that opens the project in KiCad. Nothing else can be done in the window, and it can't be closed, until the update ends.
 
 ## Canvas
 
