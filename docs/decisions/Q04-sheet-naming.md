@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Deferred |
+| **Status** | Decided |
 | **Affects** | [08-schematic.md](../spec/08-schematic.md), [11-provenance.md](../spec/11-provenance.md) |
-| **Decided** | — |
+| **Decided** | 2026-12-07 |
 
 ## Context
 
@@ -22,6 +22,12 @@ Generated KiCad sheets are recognised by name and provenance block together (SCH
 
 These candidates are not exhaustive and are not recommendations.
 
+## Discussion
+
+2026-12-07: schematic generation is now next (KICAD-006), so this needs an answer.
+
+**Recommended:** the file `vintagematrix-<module>.kicad_sch` and the sheet name `VintageMatrix <module>`, for example `vintagematrix-matrix.kicad_sch`. It is clear to someone who finds it in their project, and a KiCad project holds only one design, so no design ID is needed.
+
 ## Decision
 
-**Deferred** (2026-11-19). Only needed once schematic generation is built (Q14 future work).
+**The file is `vintagematrix-<module>.kicad_sch` and the sheet name is `VintageMatrix <module>`**, for example `vintagematrix-matrix.kicad_sch` (SCH-002).

@@ -101,7 +101,7 @@ These came from the user and shouldn't be revisited without asking.
 ### Later
 
 - The outputs: Update KiCad through the IPC API (KiCad 11 only), autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
-- Footprints: start with KiCad's built-in `Button_Switch_Keyboard`, then marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
+- Footprints ([Q21](../../docs/decisions/Q21-switch-footprints.md)): not KiCad's built-in `Button_Switch_Keyboard`, whose origins aren't at the stem centre. Look at marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).
 - Draw ISO Enter as its real shape (currently a rectangle).

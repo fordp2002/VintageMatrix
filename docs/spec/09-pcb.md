@@ -12,6 +12,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 ## Placement
 
 - **PCB-001** [Decided] Switch footprints are placed at each key's stem centre (KEY-001), in nanometres (DIM-010).
+- **PCB-047** [Decided] Switch footprints come from **marbastlib**, which the user installs through KiCad's Plugin and Content Manager ([Q21](../decisions/Q21-switch-footprints.md)). If it is missing, the update is refused with a message saying how to install it.
 - **PCB-002** [Decided] Per-key modules are placed relative to the stem centre (KEY-002).
 - **PCB-003** [Decided] Connectivity of managed elements comes from the matrix (MAT-001). The PCB generator does not infer connectivity, and no netlist file is involved (PCB-016).
 - **PCB-004** [Open, deferred] Automatic placement of parts other than switches, diodes, and canvas-placed controllers (e.g. connectors). Routing is decided: optional Freerouting (PCB-029). See [Q09](../decisions/Q09-autoplacement-routing.md).
@@ -71,16 +72,15 @@ The board file is shared: it holds both elements VintageMatrix manages and the u
 - **PCB-013** [Proposed] An update is a single API operation (`generate pcb`). It reports every added, updated, removed, and restored element, and every ripped-up connection, as diagnostics (CON-013), keyed by the tag value.
 - **PCB-014** [Proposed] Two tagged elements with the same tag value is a **warning** (e.g. the user duplicated a switch). The generator keeps one, reconciles it, and removes the duplicate.
 
-## Joining the user's schematic (interim, per Q14)
+## Joining the user's schematic
 
-> **Don't build this yet.** These rules are the fallback if KiCad 11's schematic API fails its check (KICAD-006).
+The matrix is drawn in generated schematic sheets (KICAD-006) and reaches the board through KiCad's own *Update PCB from Schematic*.
 
-Without schematic generation, the matrix lives only on the board and joins the user's schematic by net name.
-
-- **PCB-015** [Decided] Matrix footprints the generator places are marked **Not in schematic** in KiCad, so *Update PCB from Schematic* leaves them alone.
-- **PCB-016** [Decided] The generator connects each managed pad by assigning it to a net **by name**, using the row/column names from the matrix (MAT-011). It never produces or imports a netlist file.
-- **PCB-017** [Proposed] Before updating, the generator checks that every row/column net name exists on the board, i.e. the user's schematic provides it and has been synced. A missing net is a **warning** naming the row/column and the expected net name. The pads are still assigned, so the board shows the gap.
-- **PCB-018** [Decided] When schematic generation arrives, PCB-015 to PCB-017 are replaced by syncing from the generated schematic. The design file is unaffected.
+- ~~**PCB-015** Matrix footprints are marked **Not in schematic**.~~ [Removed in v0.6]: they are in the schematic (KICAD-006).
+- **PCB-016** [Decided] Rows and columns join the user's schematic **by net name**, using the names from the matrix (MAT-011) as global labels. No netlist file is produced or imported.
+- ~~**PCB-017** Check that every row/column net already exists on the board.~~ [Removed in v0.6]: KiCad's own ERC covers this once the matrix is in the schematic.
+- ~~**PCB-018** PCB-015 to PCB-017 are replaced when schematic generation arrives.~~ [Removed in v0.6]: done.
+- **PCB-046** [Proposed] *Update PCB from Schematic* covers the whole board, so it also brings across changes the user has made to their own schematic, just as when they run it themselves. VintageMatrix never uses its options to delete extra footprints or override locks, because those would change the user's parts (PCB-005). It removes its own tagged footprints itself.
 
 ## Autorouting (optional)
 

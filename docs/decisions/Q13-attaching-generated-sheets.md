@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Deferred |
+| **Status** | Decided |
 | **Affects** | [08-schematic.md](../spec/08-schematic.md) |
-| **Decided** | — |
+| **Decided** | 2026-12-07 |
 
 ## Context
 
@@ -25,6 +25,14 @@ In KiCad, a sheet is only part of a schematic if a **sheet symbol** for it is pl
 
 These candidates are not exhaustive and are not recommendations.
 
+## Discussion
+
+2026-12-07: schematic generation is now next (KICAD-006), so this needs an answer.
+
+- **Option 4 can't be done** through KiCad 11's API: it has no way to add a top-level sheet.
+- **Options 1 and 3** make the user do a step by hand in KiCad before anything works, so a first run can't be headless.
+- **Recommended: a variation of option 2.** The generator places one sheet symbol for each generated sheet on the root sheet, new or existing, and touches nothing else there. The sheet symbol is one of its own things, so this follows the same rule as the board: only edit what is ours (PCB-005). The user can move it, and it is added again only if it is missing. This amends SCH-003, SCH-008, SCH-009 and SCH-010.
+
 ## Decision
 
-**Deferred** (2026-11-19). Only needed once schematic generation is built (Q14 future work).
+**The recommended variation of option 2: the sheet symbol is an exception.** KiCad needs a sheet symbol for each generated sheet, so the generator places one on the root sheet, new or existing. It changes nothing else there (SCH-012).

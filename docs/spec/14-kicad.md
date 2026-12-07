@@ -19,24 +19,23 @@
 
 ## Limits of the KiCad API
 
-- **KICAD-006** [Decided] **Schematic generation waits for KiCad 11's schematic API to be checked** (KICAD-010, check 8). If it passes, the matrix goes into generated schematic sheets, as [Q14](../decisions/Q14-kicad-api-schematic.md) planned, and the board-only rules (PCB-015 to PCB-017) are replaced. Don't build either route before then. No netlist file is produced in either case.
+- **KICAD-006** [Decided] **The matrix goes into generated schematic sheets**, and the board is updated from the schematic with KiCad's own *Update PCB from Schematic*. KiCad 11's API can do this (KICAD-010, check 8), so the board-only route in [Q14](../decisions/Q14-kicad-api-schematic.md) is not built. No netlist file is produced.
 - **KICAD-007** [Decided] **The target is KiCad 11. KiCad 10 and earlier are not supported**, and nothing is built to work around their limits ([Q16](../decisions/Q16-minimum-kicad-version.md)). Until KiCad 11 is released, work uses its nightly builds or release candidates.
-- **KICAD-008** [Proposed] **Running KiCad.** The IPC API talks to a running KiCad instance. Whether KiCad 11 can do this without its GUI is to be checked (KICAD-010, check 9). Until then, generation steps that touch KiCad need KiCad installed and running, including in CI and for AI agents. Everything that doesn't touch KiCad (validation, firmware, the rest of the API) stays fully headless (PRIN-003).
+- **KICAD-008** [Decided] **Running KiCad.** VintageMatrix starts KiCad without its window (`kicad-cli api-server`) and stops it afterwards, so KiCad output is headless too (PRIN-003). KiCad 11 must be installed.
+- **KICAD-015** [Proposed] The project must not be open in KiCad during an update. If it is, the update is refused with a message saying so, because two programs would be changing the same files.
 - **KICAD-009** [Proposed] When KiCad is not reachable, KiCad-dependent operations fail with a clear diagnostic (CON-013) and never fall back to writing files.
-- **KICAD-010** [Decided] **Verify before building on it.** These KiCad behaviours are assumed by the PCB rules and MUST be confirmed against KiCad 11 (KICAD-007), with the results recorded here, before any KiCad output is implemented:
-  1. The IPC API can add a footprint, set a custom field on it, and set its **Not in schematic** attribute.
-  2. The IPC API can assign a pad to a net by name, including a net that already exists on the board.
-  3. *Update PCB from Schematic* leaves **Not in schematic** footprints, and their pad nets, unchanged.
-  4. A net created by the schematic sync and a pad assigned to it by the API are treated as one net by DRC.
-  5. The API provides KiCad's call for ripping up the tracks connected to a footprint, and a way to rip up only the tracks of one affected connection (PCB-027, PCB-028).
-  6. The API can export a Specctra DSN file and import a Specctra SES file (PCB-031).
-  7. A rectangle can be drawn on the board-edge layer and locked through the API, and the board-edge layer's shapes can be listed and removed through the API (PCB-041, PCB-044).
-  8. The API can create a schematic sheet, place symbols with custom fields, connect them by label, and bring the changes onto the board (SCH-001, [Q14](../decisions/Q14-kicad-api-schematic.md)).
-  9. The API can be used without KiCad's GUI running (KICAD-008).
+- **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07):
 
-  Check 7 matters only if VintageMatrix keeps drawing the outline ([Q20](../decisions/Q20-board-outline-owner.md)).
+| Check | What is assumed | Result |
+|---|---|---|
+| 1 to 4 | Board-only parts joined to the user's schematic by net name | Not needed (KICAD-006) |
+| 5 | The tracks connected to a footprint can be ripped up (PCB-027, PCB-028) | **Passes**, but there is no single call: the adapter lists what is joined to a pad and deletes the tracks that end on it |
+| 6 | Specctra DSN export and SES import (PCB-031) | **Passes.** Import deletes every unlocked track first |
+| 7 | Drawing and locking the outline | Not needed unless VintageMatrix keeps the outline ([Q20](../decisions/Q20-board-outline-owner.md)) |
+| 8 | Creating a sheet, placing symbols with custom fields, connecting them by label, and updating the board from them | **Passes** |
+| 9 | Working without KiCad's window | **Passes** |
 
-  If any check fails, raise it against [Q14](../decisions/Q14-kicad-api-schematic.md) before working around it.
+  If a check fails on a later KiCad, raise it against [Q14](../decisions/Q14-kicad-api-schematic.md) before working around it.
 
 ## Supported versions
 
@@ -47,7 +46,7 @@
 
 | Supported minimum | Determined by | Verified |
 |---|---|---|
-| **KiCad 11** | KICAD-007 | KICAD-010 checks to be run on KiCad 11 |
+| **KiCad 11** | KICAD-007 | Nightly of 2026-12-07; to be repeated on the release |
 
 ## Extension points
 

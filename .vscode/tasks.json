@@ -37,6 +37,22 @@
 			"problemMatcher": []
 		},
 		{
+			"label": "KiCad: set up",
+			"detail": "Once, and after setup.sh changes",
+			"type": "shell",
+			"command": "./setup.sh",
+			"options": { "cwd": "${workspaceFolder}/kicad" },
+			"problemMatcher": []
+		},
+		{
+			"label": "KiCad: run tests",
+			"detail": "Needs KiCad 11; set KICAD_CLI if it isn't found",
+			"type": "shell",
+			"command": ".venv/bin/python -m unittest discover tests",
+			"options": { "cwd": "${workspaceFolder}/kicad" },
+			"problemMatcher": []
+		},
+		{
 			"label": "Run all tests",
 			"detail": "The schema, the front end in a browser, then the desktop program",
 			"type": "shell",

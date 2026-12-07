@@ -29,7 +29,7 @@ These candidates are not exhaustive and are not recommendations.
 
 ## Decision
 
-> **Update 2026-12-07:** the target is now KiCad 11 ([Q16](Q16-minimum-kicad-version.md)), which adds a schematic API. Once that API has been checked (KICAD-010, check 8), the **Future work** below becomes the plan and the board-only route is not built. [Q04](Q04-sheet-naming.md) and [Q13](Q13-attaching-generated-sheets.md) then need answers.
+> **Amended 2026-12-07:** the target is now KiCad 11 ([Q16](Q16-minimum-kicad-version.md)), and its schematic API has passed its check (KICAD-010, check 8). The **Future work** below is now the plan, and the board-only route is not built. [Q04](Q04-sheet-naming.md) and [Q13](Q13-attaching-generated-sheets.md) need answers first.
 
 **Option 3, refined: no netlist; board-only matrix joined by net name. Schematic generation is future work.**
 

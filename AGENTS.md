@@ -18,6 +18,8 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`desktop/`](desktop/README.md) | The desktop program, the main target: Python, showing the front end in a window. |
 | [`frontend/`](frontend/README.md) | The design screen: a plain HTML/JS editor, also usable in a web browser. **Read [`frontend/AGENTS.md`](frontend/AGENTS.md) before changing it.** |
 | [`schema/`](schema/README.md) | JSON Schema for the design file. |
+| [`kicad/`](kicad/README.md) | The KiCad back end: schematic and board, through KiCad 11. Separate from firmware (ARCH-008). |
+| `firmware/` | The firmware back end (QMK). *(Not yet created.)* |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |
 | `controllers/` | Controller module definitions (name, MCU, QMK `development_board`, optional footprint), one file each. *(Not yet created.)* |
 | `generated/` | Generator output. Disposable; never hand-edit, never commit by default. *(Not yet created.)* |
@@ -75,7 +77,7 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.6, pr
 
 ## Open questions
 
-These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q20). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
+These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q21). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
 
 ## Licensing
 

@@ -7,7 +7,7 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q01](Q01-positioning.md) | One-sentence positioning of the app | **Decided** |
 | [Q02](Q02-app-stack.md) | App stack and GUI choice | **Decided** (amended): desktop program in Python (pywebview) showing a plain HTML/JS front end |
 | [Q03](Q03-config-layout.md) | Config layout: single JSON vs. root + fragments | **Decided**: one minimal file |
-| [Q04](Q04-sheet-naming.md) | Sheet naming convention format | Deferred |
+| [Q04](Q04-sheet-naming.md) | Sheet naming convention format | **Decided**: `vintagematrix-<module>.kicad_sch` |
 | [Q05](Q05-provenance-contents.md) | Provenance block contents | **Decided**: + design fingerprint, no timestamp |
 | [Q06](Q06-reference-image-calibration.md) | Reference-image calibration method | **Decided**: two points + known distance |
 | [Q07](Q07-rotation-z.md) | Rotation / z in the position model | **Decided**: rotation property, no z |
@@ -16,14 +16,15 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q10](Q10-qmk-board-selection.md) | QMK board selection mechanism | **Decided**: QMK board name, else MCU + bootloader |
 | [Q11](Q11-collection-matrix-addressing.md) | Matrix addressing when inserting collections | **Decided**: insert as-is; validation reports problems |
 | [Q12](Q12-unassigned-keycode.md) | Explicit "unassigned" keycode | **Decided**: no marker; prompt before firmware generation |
-| [Q13](Q13-attaching-generated-sheets.md) | How generated sheets are attached to the hierarchy | Deferred |
-| [Q14](Q14-kicad-api-schematic.md) | Schematic generation path | **Decided**: no netlist; generated schematic sheets once KiCad 11's schematic API is checked, otherwise a board-only matrix joined by net name |
+| [Q13](Q13-attaching-generated-sheets.md) | How generated sheets are attached to the hierarchy | **Decided**: the generator places the sheet symbols on the root sheet, and nothing else |
+| [Q14](Q14-kicad-api-schematic.md) | Schematic generation path | **Decided** (amended): generated schematic sheets, with KiCad 11; no netlist |
 | [Q15](Q15-tagging-untaggable-pcb-items.md) | Tagging PCB elements that can't carry fields | **Decided**: we only generate tagged things |
 | [Q16](Q16-minimum-kicad-version.md) | Minimum supported KiCad version | **Decided** (amended): KiCad 11 only |
 | [Q17](Q17-connecting-other-pins.md) | Connecting controller pins beyond the matrix | Deferred |
 | [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Decided**: the front end's format, leaving out defaults |
 | [Q19](Q19-front-end-to-back-end.md) | How the front end starts the back end | **Decided**: the desktop program calls it directly |
 | [Q20](Q20-board-outline-owner.md) | Who owns the board outline: the design or KiCad | Deferred (KiCad expected) |
+| [Q21](Q21-switch-footprints.md) | Which switch footprints to use | **Decided**: stem-centred ones, from marbastlib |
 
 ## Rules for contributors and AI agents
 

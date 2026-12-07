@@ -27,7 +27,8 @@
 
 - **ARCH-001** [Decided] Generators depend on the contract, the schema, and the shared dimension library, never on each other or on the GUI.
 - **ARCH-002** [Decided] The front end depends only on the contract (GUI-001). It needs the desktop program only for file access and to run outputs, and works without it (GUI-029).
-- **ARCH-005** [Decided] Implementation stack ([Q02](../decisions/Q02-app-stack.md)): a plain HTML/CSS/JavaScript front end (`frontend/`); a Python desktop program that shows it using pywebview (`desktop/`); and a Python back end (checks, API, CLI, generators). The desktop program holds no design logic.
+- **ARCH-005** [Decided] Implementation stack ([Q02](../decisions/Q02-app-stack.md)): a plain HTML/CSS/JavaScript front end (`frontend/`); a Python desktop program that shows it using pywebview (`desktop/`); and Python back ends (ARCH-008), with the checks, API and CLI they share. The desktop program holds no design logic.
+- **ARCH-008** [Decided] **The KiCad back end and the firmware back end are separate**, each in its own folder (`kicad/` and `firmware/`) with its own setup and tests. Neither uses the other, and each can be used without the other installed (PRIN-008). The KiCad back end covers the schematic and the PCB.
 - **ARCH-003** [Proposed] Each module lives in its own top-level source directory with its own README stating its purpose, the config sections it reads/writes, the requirement prefixes it implements, and its licence.
 - **ARCH-004** [Proposed] Each module can be built and tested on its own (`test` target per module), so a contributor working on one generator never needs the others installed.
 
