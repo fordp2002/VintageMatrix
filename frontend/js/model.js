@@ -159,12 +159,11 @@ VM.model = (function ()
 	 */
 	const DATA = window.VM.layoutData || { positions: [], layouts: [{ id: "us", label: "English (US)", shape: "ansi" }], keys: {} };
 	const LAYOUTS = DATA.layouts;
-	const LAYOUT_ALIASES = { uk: "gb" }; // ids used by version 0.16
 	const layoutCache = {};
 
 	function layout(id)
 	{
-		return findIn(LAYOUTS, LAYOUT_ALIASES[id] || id) || findIn(LAYOUTS, "us") || LAYOUTS[0];
+		return findIn(LAYOUTS, id) || findIn(LAYOUTS, "us") || LAYOUTS[0];
 	}
 
 	function currentLayout()
@@ -333,6 +332,28 @@ VM.model = (function ()
 			locked: true
 		};
 	}
+
+	/*
+	 * What a field means when it's absent from the file. Fields equal to
+	 * these are left out on saving (CON-015). They must match the defaults
+	 * in schema/design.schema.json, which the smoke test checks. The starting
+	 * values of a new design are separate: see createEmpty().
+	 */
+	const DEFAULTS =
+	{
+		units: { gridSystem: "in", gridFollowsDisplay: true, grid: { in: U.DEFAULT_GRID.in, mm: U.DEFAULT_GRID.mm, keys: U.DEFAULT_GRID.keys } },
+		layout: "us",
+		matrix: { rows: [], cols: [], diodes: "per_key", direction: "COL2ROW" },
+		diode: { footprint: "Diode_SMD:D_SOD-123", offset: { x: 0, y: U.fromMm("5"), rot: 0 } },
+		defaults: { switch: "mx", keycap: "1u" },
+		controller: { kind: "none", mcu: "", rot: 0, pins: {} },
+		outline: { shape: "rectangle", dxf: null, cutouts: [] },
+		firmware: { layers: ["Base"] },
+		output: { autoroute: false },
+		reference: emptyReference()
+	};
+
+	const KEY_DEFAULTS = { rot: 0, keycap: "1u", diode: true, row: null, col: null, keycodes: [], legends: {}, rowAngle: "", homing: false };
 
 	function createEmpty(keyType)
 	{
@@ -507,7 +528,7 @@ VM.model = (function ()
 
 	/*
 	 * Turn whatever was read from a file into a complete, valid design.
-	 * Missing fields take defaults; unknown top-level fields are kept so a
+	 * Missing fields take their defaults, and unknown fields are kept so a
 	 * newer file isn't stripped by an older front end. Throws on files
 	 * that aren't VintageMatrix designs at all.
 	 */
@@ -548,8 +569,8 @@ VM.model = (function ()
 		const rm = isObj(raw.matrix) ? raw.matrix : {};
 		out.matrix = keep(rm,
 		{
-			rows: Array.isArray(rm.rows) ? rm.rows.filter(function (s) { return typeof s === "string"; }) : d.matrix.rows,
-			cols: Array.isArray(rm.cols) ? rm.cols.filter(function (s) { return typeof s === "string"; }) : d.matrix.cols,
+			rows: Array.isArray(rm.rows) ? rm.rows.filter(function (s) { return typeof s === "string"; }) : [],
+			cols: Array.isArray(rm.cols) ? rm.cols.filter(function (s) { return typeof s === "string"; }) : [],
 			diodes: findIn(DIODE_SCHEMES, rm.diodes) ? rm.diodes : d.matrix.diodes,
 			direction: rm.direction === "ROW2COL" ? "ROW2COL" : "COL2ROW"
 		});
@@ -588,7 +609,7 @@ VM.model = (function ()
 		}
 		out.controller = keep(rc,
 		{
-			kind: ["none", "module", "mcu"].indexOf(rc.kind) >= 0 ? rc.kind : d.controller.kind,
+			kind: ["none", "module", "mcu"].indexOf(rc.kind) >= 0 ? rc.kind : DEFAULTS.controller.kind,
 			module: module(rc.module) ? rc.module : d.controller.module,
 			mcu: str(rc.mcu, ""),
 			ref: str(rc.ref, d.controller.ref),
@@ -612,7 +633,7 @@ VM.model = (function ()
 		});
 
 		const rf = isObj(raw.firmware) ? raw.firmware : {};
-		const layers = Array.isArray(rf.layers) ? rf.layers.filter(function (s) { return typeof s === "string"; }) : d.firmware.layers;
+		const layers = Array.isArray(rf.layers) ? rf.layers.filter(function (s) { return typeof s === "string"; }) : [];
 		out.firmware = keep(rf, { layers: layers.length ? layers : ["Base"] });
 
 		const rout = isObj(raw.output) ? raw.output : {};
@@ -706,10 +727,43 @@ VM.model = (function ()
 		return out;
 	}
 
-	// The text written to disk. The reference image isn't part of the design, only its file name (GUI-010).
+	// Remove the fields of obj that equal their defaults, and sections left empty by that.
+	function prune(obj, defaults)
+	{
+		Object.keys(defaults).forEach(function (k)
+		{
+			if (isObj(obj[k]) && isObj(defaults[k]))
+			{
+				prune(obj[k], defaults[k]);
+				if (!Object.keys(obj[k]).length)
+				{
+					delete obj[k];
+				}
+			}
+			else if (JSON.stringify(obj[k]) === JSON.stringify(defaults[k]))
+			{
+				delete obj[k];
+			}
+		});
+	}
+
+	/*
+	 * The text written to disk, without defaults (CON-015). The reference
+	 * image isn't part of the design, only its file name (GUI-010).
+	 */
 	function serialise(doc)
 	{
-		const copy = Object.assign({}, doc, { generator: GENERATOR, modified: nowIso() });
+		const copy = JSON.parse(JSON.stringify(Object.assign({}, doc, { generator: GENERATOR, modified: nowIso() })));
+		copy.keys.forEach(function (k)
+		{
+			// layers at the end that just pass through to the one below
+			while (k.keycodes.length && k.keycodes[k.keycodes.length - 1] === (k.keycodes.length === 1 ? "" : "KC_TRNS"))
+			{
+				k.keycodes.pop();
+			}
+			prune(k, Object.assign({ switch: doc.defaults.switch }, KEY_DEFAULTS));
+		});
+		prune(copy, Object.assign({ pitch: switchType(doc.defaults.switch).pitch }, DEFAULTS));
 		return JSON.stringify(copy, null, "\t") + "\n";
 	}
 
@@ -874,6 +928,8 @@ VM.model = (function ()
 		standardLegends: standardLegends,
 		keyLegends: keyLegends,
 		hasLegendOverride: hasLegendOverride,
+		DEFAULTS: DEFAULTS,
+		KEY_DEFAULTS: KEY_DEFAULTS,
 		createEmpty: createEmpty,
 		createExample: createExample,
 		newKey: newKey,

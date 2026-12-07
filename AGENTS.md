@@ -17,7 +17,7 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`docs/features/`](docs/features/README.md) | Feature proposals for changes too big for a single PR. |
 | [`desktop/`](desktop/README.md) | The desktop program, the main target: Python, showing the front end in a window. |
 | [`frontend/`](frontend/README.md) | The design screen: a plain HTML/JS editor, also usable in a web browser. **Read [`frontend/AGENTS.md`](frontend/AGENTS.md) before changing it.** |
-| `schema/` | JSON Schema for the configuration contract. *(Not yet created.)* |
+| [`schema/`](schema/README.md) | JSON Schema for the design file. |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |
 | `controllers/` | Controller module definitions (name, MCU, QMK `development_board`, optional footprint), one file each. *(Not yet created.)* |
 | `generated/` | Generator output. Disposable; never hand-edit, never commit by default. *(Not yet created.)* |

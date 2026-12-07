@@ -97,7 +97,6 @@ These came from the user and shouldn't be revisited without asking.
 ### Open questions for the user
 
 - Should arrow-key nudges also push against neighbouring keys, as dragging does?
-- Which file format wins where the front end and the contract still differ? ([Q18](../../docs/decisions/Q18-file-format-reconciliation.md))
 
 ### Later
 
@@ -109,6 +108,7 @@ These came from the user and shouldn't be revisited without asking.
 
 ## 5. Known limits
 
+- A key or controller with no position is valid in the file (KEY-013, PCB-021), but the front end gives it one and saves it.
 - A layout's shape (ANSI, ISO, JIS, ABNT2) is guessed from the country code.
 - ISO Enter is drawn as a rectangle.
 - Vintage layouts aren't in the XKB data.

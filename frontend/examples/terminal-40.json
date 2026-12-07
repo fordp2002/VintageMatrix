@@ -8,16 +8,9 @@
 	"units": {
 		"display": "in",
 		"gridSystem": "keys",
-		"gridFollowsDisplay": true,
 		"grid": {
-			"in": "0.25in",
-			"mm": "1mm",
 			"keys": "1k"
 		}
-	},
-	"pitch": {
-		"x": 19050000,
-		"y": 19050000
 	},
 	"matrix": {
 		"rows": [
@@ -37,31 +30,14 @@
 			"COL7",
 			"COL8",
 			"COL9"
-		],
-		"diodes": "per_key",
-		"direction": "COL2ROW"
+		]
 	},
-	"diode": {
-		"footprint": "Diode_SMD:D_SOD-123",
-		"offset": {
-			"x": 0,
-			"y": 5000000,
-			"rot": 0
-		}
-	},
-	"defaults": {
-		"switch": "mx",
-		"keycap": "1u"
-	},
-	"layout": "us",
 	"controller": {
 		"kind": "module",
 		"module": "pico",
-		"mcu": "",
 		"ref": "PICO1",
 		"x": 285750000,
 		"y": 47625000,
-		"rot": 0,
 		"pins": {
 			"ROW0": "GP2",
 			"ROW1": "GP3",
@@ -80,11 +56,8 @@
 		}
 	},
 	"outline": {
-		"shape": "rectangle",
 		"width": 317500000,
-		"height": 127000000,
-		"dxf": null,
-		"cutouts": []
+		"height": 127000000
 	},
 	"firmware": {
 		"layers": [
@@ -92,272 +65,159 @@
 			"Layer 1"
 		]
 	},
-	"output": {
-		"autoroute": false
-	},
-	"reference": {
-		"name": "",
-		"pxW": 0,
-		"pxH": 0,
-		"x": 0,
-		"y": 0,
-		"width": 0,
-		"height": 0,
-		"rot": 0,
-		"foreground": 0.5,
-		"visible": true,
-		"locked": true
-	},
 	"keys": [
 		{
 			"id": "k_1",
 			"x": 19050000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL0",
 			"keycodes": [
-				"KC_Q",
-				"KC_TRNS"
+				"KC_Q"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_2",
 			"x": 38100000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL1",
 			"keycodes": [
-				"KC_W",
-				"KC_TRNS"
+				"KC_W"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_3",
 			"x": 57150000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL2",
 			"keycodes": [
-				"KC_E",
-				"KC_TRNS"
+				"KC_E"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_4",
 			"x": 76200000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL3",
 			"keycodes": [
-				"KC_R",
-				"KC_TRNS"
+				"KC_R"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_5",
 			"x": 95250000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL4",
 			"keycodes": [
-				"KC_T",
-				"KC_TRNS"
+				"KC_T"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_6",
 			"x": 114300000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL5",
 			"keycodes": [
-				"KC_Y",
-				"KC_TRNS"
+				"KC_Y"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_7",
 			"x": 133350000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL6",
 			"keycodes": [
-				"KC_U",
-				"KC_TRNS"
+				"KC_U"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_8",
 			"x": 152400000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL7",
 			"keycodes": [
-				"KC_I",
-				"KC_TRNS"
+				"KC_I"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_9",
 			"x": 171450000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL8",
 			"keycodes": [
-				"KC_O",
-				"KC_TRNS"
+				"KC_O"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_10",
 			"x": 190500000,
 			"y": 19050000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW0",
 			"col": "COL9",
 			"keycodes": [
-				"KC_P",
-				"KC_TRNS"
+				"KC_P"
 			],
-			"legends": {},
-			"rowAngle": "R2",
-			"homing": false
+			"rowAngle": "R2"
 		},
 		{
 			"id": "k_11",
 			"x": 23812500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL0",
 			"keycodes": [
-				"KC_A",
-				"KC_TRNS"
+				"KC_A"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_12",
 			"x": 42862500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL1",
 			"keycodes": [
-				"KC_S",
-				"KC_TRNS"
+				"KC_S"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_13",
 			"x": 61912500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL2",
 			"keycodes": [
-				"KC_D",
-				"KC_TRNS"
+				"KC_D"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_14",
 			"x": 80962500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL3",
 			"keycodes": [
-				"KC_F",
-				"KC_TRNS"
+				"KC_F"
 			],
-			"legends": {},
 			"rowAngle": "R3",
 			"homing": true
 		},
@@ -365,53 +225,33 @@
 			"id": "k_15",
 			"x": 100012500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL4",
 			"keycodes": [
-				"KC_G",
-				"KC_TRNS"
+				"KC_G"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_16",
 			"x": 119062500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL5",
 			"keycodes": [
-				"KC_H",
-				"KC_TRNS"
+				"KC_H"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_17",
 			"x": 138112500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL6",
 			"keycodes": [
-				"KC_J",
-				"KC_TRNS"
+				"KC_J"
 			],
-			"legends": {},
 			"rowAngle": "R3",
 			"homing": true
 		},
@@ -419,253 +259,150 @@
 			"id": "k_18",
 			"x": 157162500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL7",
 			"keycodes": [
-				"KC_K",
-				"KC_TRNS"
+				"KC_K"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_19",
 			"x": 176212500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL8",
 			"keycodes": [
-				"KC_L",
-				"KC_TRNS"
+				"KC_L"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_20",
 			"x": 195262500,
 			"y": 38100000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW1",
 			"col": "COL9",
 			"keycodes": [
-				"KC_SCLN",
-				"KC_TRNS"
+				"KC_SCLN"
 			],
-			"legends": {},
-			"rowAngle": "R3",
-			"homing": false
+			"rowAngle": "R3"
 		},
 		{
 			"id": "k_21",
 			"x": 33337500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL0",
 			"keycodes": [
-				"KC_Z",
-				"KC_TRNS"
+				"KC_Z"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_22",
 			"x": 52387500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL1",
 			"keycodes": [
-				"KC_X",
-				"KC_TRNS"
+				"KC_X"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_23",
 			"x": 71437500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL2",
 			"keycodes": [
-				"KC_C",
-				"KC_TRNS"
+				"KC_C"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_24",
 			"x": 90487500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL3",
 			"keycodes": [
-				"KC_V",
-				"KC_TRNS"
+				"KC_V"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_25",
 			"x": 109537500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL4",
 			"keycodes": [
-				"KC_B",
-				"KC_TRNS"
+				"KC_B"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_26",
 			"x": 128587500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL5",
 			"keycodes": [
-				"KC_N",
-				"KC_TRNS"
+				"KC_N"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_27",
 			"x": 147637500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW2",
 			"col": "COL6",
 			"keycodes": [
-				"KC_M",
-				"KC_TRNS"
+				"KC_M"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_28",
 			"x": 166687500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
-			"row": null,
-			"col": null,
 			"keycodes": [
-				"KC_COMM",
-				"KC_TRNS"
+				"KC_COMM"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_29",
 			"x": 185737500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
-			"row": null,
-			"col": null,
 			"keycodes": [
-				"KC_DOT",
-				"KC_TRNS"
+				"KC_DOT"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_30",
 			"x": 204787500,
 			"y": 57150000,
-			"rot": 0,
-			"keycap": "1u",
-			"switch": "mx",
-			"diode": true,
-			"row": null,
-			"col": null,
 			"keycodes": [
-				"KC_SLSH",
-				"KC_TRNS"
+				"KC_SLSH"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		},
 		{
 			"id": "k_31",
 			"x": 104775000,
 			"y": 76200000,
-			"rot": 0,
 			"keycap": "6.25u",
-			"switch": "mx",
-			"diode": true,
 			"row": "ROW3",
 			"col": "COL4",
 			"keycodes": [
-				"KC_SPC",
-				"KC_TRNS"
+				"KC_SPC"
 			],
-			"legends": {},
-			"rowAngle": "R4",
-			"homing": false
+			"rowAngle": "R4"
 		}
 	],
 	"nextId": 32

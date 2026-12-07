@@ -10,6 +10,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 - **Key pitch** (`pitch`) is the spacing of 1-unit keys, which can differ across (X) and down (Y). Lengths typed in keys in the editor are converted to nanometres with it, and keycap sizes (1u, 2u…) are multiples of it. The file always stores nanometres, never keys.
 - **Board coordinates:** the origin is the top-left corner of the board outline, X increases to the right and Y increases downwards, as in KiCad.
 - **Angles** are degrees, anticlockwise as drawn on screen, from 0 to under 360.
+- **Defaults are left out.** A field equal to its default isn't written, and nor is a section left empty by that. The defaults are in [`schema/design.schema.json`](../../schema/design.schema.json). They aren't the starting values of a new design: a file with no `controller`, for example, has no controller.
 - **Unknown fields are preserved**, at every depth, when a file is opened and saved, so a newer tool's additions survive a round trip through this front end.
 
 ## Top level
@@ -22,7 +23,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `name` | string | Design name. |
 | `created`, `modified` | ISO 8601 UTC string | Timestamps. `modified` is set on every save. |
 | `units` | object | How the design was last viewed; see below. |
-| `layout` | string | The national layout the design is worked in, as an X11 xkeyboard-config id: `layout` or `layout:variant`, for example `us`, `gb`, `de`, `fr`, `jp`, `us:dvorak`. It sets the standard legends and the shape of the QWERTY preset (ANSI, ISO, JIS or ABNT2). Keycodes don't depend on it. Files from version 0.16 with `uk` open as `gb`. |
+| `layout` | string | The national layout the design is worked in, as an X11 xkeyboard-config id: `layout` or `layout:variant`, for example `us`, `gb`, `de`, `fr`, `jp`, `us:dvorak`. It sets the standard legends and the shape of the QWERTY preset (ANSI, ISO, JIS or ABNT2). Keycodes don't depend on it. |
 | `pitch` | object | Key pitch: `x` (across) and `y` (down) in nm. Defaults to the standard pitch of `defaults.switch`. |
 | `matrix` | object | Rows, columns and diodes. |
 | `diode` | object | The diode footprint and its placement relative to each key's stem. |
@@ -44,9 +45,6 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `gridFollowsDisplay` | boolean | If true, swapping the display units also swaps an `in` or `mm` grid. A `keys` grid is left alone. |
 | `grid.in`, `grid.mm`, `grid.keys` | grid id | The last-used grid in each system: `0.25in`, `0.125in`, `0.1in`, `0.05in`, `0.025in`; `5mm`, `2.5mm`, `2mm`, `1mm`, `0.5mm`, `0.1mm`; `1k`, `1/2k`, `1/4k`, `1/8k`, `1/16k` (fractions of the key pitch, separately across and down). |
 
-Files from version 0.1 and 0.2 of the front end that used the `1u` or `0.25u` grids open with the equivalent key-pitch grid.
-
-
 These fields only affect how the design is shown and how keys snap, never what the design contains.
 
 ## `matrix`
@@ -66,7 +64,7 @@ These fields only affect how the design is shown and how keys snap, never what t
 
 | Field | Meaning |
 |---|---|
-| `kind` | `"none"`, `"module"` or `"mcu"` |
+| `kind` | `"none"` (the default), `"module"` or `"mcu"` |
 | `module` | `"promicro"`, `"elite_c"` or `"pico"` (used when `kind` is `"module"`) |
 | `mcu` | Free text for a discrete MCU |
 | `ref` | Reference designator, such as `U1` or `PICO1` |
@@ -79,7 +77,7 @@ These fields only affect how the design is shown and how keys snap, never what t
 
 ## `firmware`
 
-`layers` is an array of layer names; index 0 is the base layer. Every key has one keycode per layer.
+`layers` is an array of layer names; index 0 is the base layer. The default is one layer, `Base`.
 
 ## `reference`
 
@@ -106,11 +104,11 @@ The reference image never reaches KiCad or the firmware.
 | `x`, `y` | integer nm | Stem centre. |
 | `rot` | number | Rotation in degrees about the stem centre. |
 | `keycap` | id | `1u`, `1.25u`, `1.5u`, `1.75u`, `2u`, `2.25u`, `2.75u`, `6.25u`, `2u-v` (vertical), `iso-enter`. |
-| `switch` | id | `mx` (pitch 19.05 × 19.05 mm), `alps` (19.05 × 19.05 mm), `choc` (Kailh Choc v1, 18 × 17 mm). |
+| `switch` | id | `mx` (pitch 19.05 × 19.05 mm), `alps` (19.05 × 19.05 mm), `choc` (Kailh Choc v1, 18 × 17 mm). If absent, `defaults.switch`. |
 | `diode` | boolean | Whether this key has its own diode; only used when `matrix.diodes` is `"per_key"`. |
 | `row` | string or null | A row net name; `"unconnected"` (deliberately not connected); or `null` (not yet connected). |
 | `col` | string or null | The same, for columns. |
-| `keycodes` | array of strings | QMK keycodes, one per layer. An empty string means not set. |
+| `keycodes` | array of strings | QMK keycodes, one per layer. An empty string means not set. Missing entries are not set on the base layer, and `KC_TRNS` on the others. |
 | `legends` | object | Overrides only, with keys `tl`, `c`, `tr`, `bl`, `br` and `front`. A position that's absent shows the standard legend for the base keycode; an empty string means deliberately blank. |
 | `rowAngle` | string | `""` (uniform), `R1`…`R4`. For the BOM only. |
 | `homing` | boolean | Homing mark. For the BOM only. |

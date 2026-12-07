@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Open |
+| **Status** | Decided |
 | **Affects** | [01-contract.md](../spec/01-contract.md), [03-matrix.md](../spec/03-matrix.md), [04-keys.md](../spec/04-keys.md), [06-design-screen.md](../spec/06-design-screen.md), [10-firmware.md](../spec/10-firmware.md) |
-| **Decided** | — |
+| **Decided** | 2026-12-07 |
 
 ## Context
 
@@ -41,10 +41,13 @@ The front end writes its own format, described in [frontend/docs/file-format.md]
 
 These candidates are not exhaustive and are not recommendations.
 
-## Interim rule
-
-The front end keeps writing format version 1. Settle this question before writing `schema/` or any generator.
-
 ## Decision
 
-*Not yet decided.* When deciding, record the choice and the reasoning here, set Status to `Decided`, update every file under **Affects** (turn `[Open]` into `[Decided]`), and add a line to the spec changelog.
+**Option 1, with one change: the contract adopts the front end's format, and the front end leaves out defaults** (CON-015).
+
+- The front end's format works today and is flatter. No designs in the contract's format are known to exist, and there is no compatibility to keep (CON-017).
+- A field equal to its default is left out, whether or not the user chose it. v0.5 kept a default the user had chosen, but that means recording who set every field, for a file that means the same either way.
+- An absent field takes the default in the schema, not the starting values of a new design. In particular, no `controller` means no firmware (FW-010).
+- Rows and columns are referred to by net name. Renaming one means updating the keys and pins that use it. The front end can't rename them yet.
+- Parts of the contract the front end doesn't edit yet (`description`, `interfaces`, `controller.bootloader`, per-key `modules` and `collection`) stay, in the same style. The front end preserves them (CON-005).
+- The outline is left to [Q20](Q20-board-outline-owner.md).

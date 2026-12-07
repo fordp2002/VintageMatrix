@@ -21,7 +21,7 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q15](Q15-tagging-untaggable-pcb-items.md) | Tagging PCB elements that can't carry fields | **Decided**: we only generate tagged things |
 | [Q16](Q16-minimum-kicad-version.md) | Minimum supported KiCad version | **Decided** (amended): KiCad 11 only |
 | [Q17](Q17-connecting-other-pins.md) | Connecting controller pins beyond the matrix | Deferred |
-| [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Open** |
+| [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Decided**: the front end's format, leaving out defaults |
 | [Q19](Q19-front-end-to-back-end.md) | How the front end starts the back end | **Decided**: the desktop program calls it directly |
 | [Q20](Q20-board-outline-owner.md) | Who owns the board outline: the design or KiCad | Deferred (KiCad expected) |
 

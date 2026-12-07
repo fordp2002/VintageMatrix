@@ -147,9 +147,50 @@ async function testFiles(page)
 			at.reduce((o, k) => o[k], raw)["x-test"] = "kept";
 		});
 		const back = JSON.parse(M.serialise(M.normalise(raw)));
-		return { n: marked.length, lost: marked.filter(at => at.reduce((o, k) => o[k], back)["x-test"] !== "kept").map(at => at.join(".")) };
+		return { n: marked.length, lost: marked.filter(at => (at.reduce((o, k) => o && o[k], back) || {})["x-test"] !== "kept").map(at => at.join(".")) };
 	});
 	check("unknown fields survive at every depth", lost.n > 12 && lost.lost.length === 0, lost);
+
+	// Defaults are left out of the file, and match the schema. Covers: CON-015, FW-010
+	const schema = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "..", "schema", "design.schema.json"), "utf8"));
+	const made = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const d = M.createEmpty("choc");
+		d.keys.push(M.newKey(d, 0, 0), M.newKey(d, 18000000, 0));
+		d.keys[1].keycodes = ["", "KC_A"];
+		d.keys[1].switch = "mx";
+		const bare = M.normalise({ format: "vintagematrix", version: 1, keys: [] });
+		return { defaults: M.DEFAULTS, key: M.KEY_DEFAULTS, saved: JSON.parse(M.serialise(d)), back: M.normalise(JSON.parse(M.serialise(d))).keys, keys: d.keys, kind: bare.controller.kind, rows: bare.matrix.rows.length };
+	});
+	const differ = [];
+	(function compare(node, defaults, at)
+	{
+		Object.keys(defaults).forEach(k =>
+		{
+			const s = node.properties[k];
+			const v = defaults[k];
+			if (s && s.properties && s.default === undefined)
+			{
+				compare(s, v, at + k + ".");
+			}
+			else if (!s || JSON.stringify(s.default) !== JSON.stringify(v))
+			{
+				differ.push(at + k);
+			}
+		});
+	})(schema, made.defaults, "");
+	Object.keys(made.key).forEach(k =>
+	{
+		if (JSON.stringify(schema.$defs.key.properties[k].default) !== JSON.stringify(made.key[k]))
+		{
+			differ.push("keys." + k);
+		}
+	});
+	check("defaults match the schema", differ.length === 0, differ);
+	check("defaults are left out of the file", JSON.stringify(made.saved.keys) === JSON.stringify([{ id: "k_1", x: 0, y: 0 }, { id: "k_2", x: 18000000, y: 0, switch: "mx", keycodes: ["", "KC_A"] }]) && !["pitch", "diode", "output", "reference", "layout"].some(k => k in made.saved), made.saved);
+	check("and come back on loading", JSON.stringify(made.back.map(k => Object.entries(k).sort())) === JSON.stringify(made.keys.map(k => Object.entries(k).sort())), made.back);
+	check("no controller or matrix unless the design has one", made.kind === "none" && made.rows === 0, made);
 
 	// Covers: PCB-030
 	const route = await page.evaluate(() => [VM.model.createEmpty().output.autoroute, VM.model.normalise({ format: "vintagematrix" }).output.autoroute, VM.model.normalise({ format: "vintagematrix", output: { autoroute: true } }).output.autoroute]);

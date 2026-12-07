@@ -29,10 +29,18 @@
 			"problemMatcher": []
 		},
 		{
-			"label": "Run all tests",
-			"detail": "The front end in a browser, then the desktop program",
+			"label": "Schema: set up tests",
+			"detail": "Once, and after requirements.txt changes",
 			"type": "shell",
-			"command": "(cd frontend && npm run check && npm test) && (cd desktop && .venv/bin/python -m unittest discover tests)",
+			"command": "python3 -m venv .venv && .venv/bin/pip install -r requirements.txt",
+			"options": { "cwd": "${workspaceFolder}/schema" },
+			"problemMatcher": []
+		},
+		{
+			"label": "Run all tests",
+			"detail": "The schema, the front end in a browser, then the desktop program",
+			"type": "shell",
+			"command": "(cd schema && .venv/bin/python -m unittest discover tests) && (cd frontend && npm run check && npm test) && (cd desktop && .venv/bin/python -m unittest discover tests)",
 			"options": { "cwd": "${workspaceFolder}" },
 			"problemMatcher": [],
 			"group": { "kind": "test", "isDefault": true }

@@ -28,20 +28,20 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 ## Controllers on the PCB
 
 - **PCB-020** [Decided] A controller placed on the canvas (GUI-014) is placed on the board by the generator as a tagged element (PCB-007), with tag `controller:<id>/<role>`, and is reconciled like any other (PCB-009). Its footprint comes from the module definition (FW-014) or, for a discrete MCU, from the controller section.
-- **PCB-021** [Proposed] A controller is on the canvas when the `controller` section has a `position`. It may also have a `rotation` (KEY-003).
+- **PCB-021** [Proposed] A controller is on the canvas when the `controller` section has `x` and `y`. It may also have `rot` (KEY-003).
 - **PCB-026** [Decided] **Everything is placed by its footprint origin.** A position in the design is where the KiCad footprint's origin goes. For switches, the origin is the stem centre (KEY-009).
 - **PCB-022** [Decided] **The generator only connects pins it knows about.** Today that is every pad of its own switches and diodes, and the matrix row/column pins of a controller (MAT-006, FW-015). It assigns no net to any other pin. More pin types may be supported in future ([Q17](../decisions/Q17-connecting-other-pins.md)).
 - **PCB-023** [Decided] On a tagged controller, the generator owns the footprint, position, orientation, and the nets of the pins it knows about. Nets on its other pads are **not** reverted (an exception to PCB-010); their handling is [Q17](../decisions/Q17-connecting-other-pins.md).
 
 ## Diodes
 
-- **PCB-034** [Decided] The generator **places and connects** every diode the design's scheme requires (MAT-005), as tagged elements: `key:<id>/diode`, `row:<id>/diode`, or `col:<id>/diode`.
+- **PCB-034** [Decided] The generator **places and connects** every diode the design's scheme requires (MAT-005), as tagged elements: `key:<id>/diode`, `row:<net name>/diode`, or `col:<net name>/diode`.
 - **PCB-035** [Decided] **Key diodes:** each key's switch and diode are wired in series between the key's row net and column net, with the diode oriented by `direction` (MAT-015). A key with Key diode set to No (KEY-018) has its switch wired directly between row and column.
 - **PCB-036** [Proposed] **Pad conventions**, insisted on as for KEY-009: switch footprints have pads `1` and `2`; diode footprints have pad `1` = cathode and pad `2` = anode, as in KiCad's standard libraries. Footprints that don't follow these conventions are not supported.
 - **PCB-037** [Proposed] The net between a key's switch and its diode is named `VM_K_<key id>`.
 - **PCB-038** [Decided] **Row/column diodes:** one diode per row (or column) line, in series between the matrix line and the controller pin or connector side, oriented by `direction`.
 - **PCB-039** [Proposed] With row/column diodes, the controller/connector side keeps the shared net name (MAT-011), so the contract with the user's schematic is unchanged. The matrix side is named `VM_<name>`.
-- **PCB-040** [Proposed] Row/column diodes are placed by the user on the canvas (GUI-017), and their position is stored on the row/column object. A row/column diode with no position is reported as a warning and is not placed.
+- **PCB-040** [Proposed] Row/column diodes are placed by the user on the canvas (GUI-017), and their position is stored in the design; the field is added when this is built. A row/column diode with no position is reported as a warning and is not placed.
 
 ## Completeness
 

@@ -5,7 +5,7 @@
 | **ID prefix** | `GUI` |
 | **Owner** | Design screen |
 | **Depends on** | [01-contract](01-contract.md), [04-keys](04-keys.md), [02-dimensions](02-dimensions.md) |
-| **Related questions** | [Q02](../decisions/Q02-app-stack.md), [Q06](../decisions/Q06-reference-image-calibration.md), [Q18](../decisions/Q18-file-format-reconciliation.md) |
+| **Related questions** | [Q02](../decisions/Q02-app-stack.md), [Q06](../decisions/Q06-reference-image-calibration.md) |
 
 ## Role
 
@@ -26,7 +26,7 @@
 - **GUI-014** [Decided] The user can place a controller (module or discrete MCU, FW-011) on the canvas, move it, and remove it. Placing it on the canvas is what makes the PCB generator place it on the board (PCB-020).
 - ~~**GUI-015** Controller placement is not snapped.~~ [Removed in 0.5]: superseded by GUI-006 (everything snaps).
 
-- **GUI-017** [Proposed] With the `row` or `column` diode scheme, the user places each line's diode on the canvas like a controller. Key diodes are not placed by hand; they follow their key (KEY-011).
+- **GUI-017** [Proposed] With the `per_row` or `per_column` diode scheme, the user places each line's diode on the canvas like a controller. Key diodes are not placed by hand; they follow their key (KEY-011).
 
 ## Connecting rows and columns
 

@@ -37,7 +37,7 @@
 | `route` | `vmx route` | Optional autorouting through Freerouting ([09-pcb](09-pcb.md#autorouting-optional)). |
 | `generate` | `vmx generate schematic|pcb|firmware` | Run generators ([08](08-schematic.md), [09](09-pcb.md), [10](10-firmware.md)). |
 
-- **API-010** [Proposed] `assignMatrix(keyId, axis, value, replace?)`: `axis` is `row` or `col`; `value` is a row/column ID, `"unconnected"`, or `null` for *not yet connected*. If that side already has a different value, the operation fails with code `MATRIX_ALREADY_ASSIGNED` unless `replace: true`. The GUI's "Are you sure?" (GUI-020) is the user's answer to that error.
+- **API-010** [Proposed] `assignMatrix(keyId, axis, value, replace?)`: `axis` is `row` or `col`; `value` is a row/column net name, `"unconnected"`, or `null` for *not yet connected*. If that side already has a different value, the operation fails with code `MATRIX_ALREADY_ASSIGNED` unless `replace: true`. The GUI's "Are you sure?" (GUI-020) is the user's answer to that error.
 
 ## Extension points
 
