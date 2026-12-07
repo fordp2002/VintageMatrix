@@ -1156,6 +1156,38 @@ input[type="range"]
 	cursor: pointer;
 }
 
+.messages
+{
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 40vh;
+	overflow-y: auto;
+	line-height: 1.45;
+	user-select: text;
+}
+
+.messages li
+{
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+}
+
+.dialog details summary
+{
+	cursor: pointer;
+	margin-bottom: 8px;
+}
+
+.dialog progress
+{
+	width: 100%;
+}
+
 .badge
 {
 	flex: 0 0 auto;

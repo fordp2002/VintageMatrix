@@ -72,6 +72,21 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((found["key:k_0/stab"].footprint, found["key:k_0/stab"].rot), ("PCM_marbastlib-mx:STAB_MX_2u", 100))
         self.assertIn(("warning", "NO_STABILISER"), codes([key(0, keycap="2u", switch="alps")]))
 
+    def test_controller(self):
+        """Covers: PCB-020, PCB-021, PCB-026, FW-016"""
+        pico = {"kind": "module", "module": "pico", "ref": "PICO1", "x": U, "y": 2 * U, "rot": 90, "pins": {"ROW0": "GP2", "COL0": "GP26", "OLD": "GP3"}}
+        part = parts([], controller=pico)["controller:pico/module"]
+        self.assertEqual((part.x, part.y, part.rot, part.ref, part.prefix), (U, 2 * U, 90, "PICO1", "PICO"))
+        self.assertEqual(part.pins, {"GP2": "ROW0", "GP26": "COL0"})
+        self.assertEqual(parts([], controller={**pico, "ref": "my pico"})["controller:pico/module"].ref, "U1")
+        off_board = {k: v for k, v in pico.items() if k not in "xy"}
+        self.assertEqual((parts([], controller=off_board), codes([], controller=off_board)), ({}, []))
+        self.assertIn(("warning", "CONTROLLER_NOT_PLACED"), codes([], controller={"kind": "mcu", "mcu": "RP2040", "x": 0, "y": 0}))
+
+    def test_autoroute(self):
+        """Covers: PCB-030"""
+        self.assertIn(("warning", "AUTOROUTE_NOT_AVAILABLE"), codes([], output={"autoroute": True}))
+
     def test_what_cannot_be_done(self):
         """Covers: PCB-038, KEY-013"""
         self.assertIn(("error", "DIODES_NOT_SUPPORTED"), codes([], matrix={**BASE["matrix"], "diodes": "per_row"}))

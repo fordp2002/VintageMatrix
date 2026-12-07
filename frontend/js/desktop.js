@@ -27,6 +27,10 @@ VM.desktop = (function ()
 		{
 			return; // there's already a question to answer
 		}
+		if (VM.kicad.busy())
+		{
+			return; // closing now could leave the KiCad project half saved
+		}
 		if (!VM.store.state.dirty)
 		{
 			api().close();

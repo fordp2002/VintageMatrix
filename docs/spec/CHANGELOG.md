@@ -4,6 +4,9 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-07 | 3D models of switches and keycaps (PCB-051). Q17 stays deferred until the firmware works. |
+| 0.6 | 2026-12-07 | Controller modules are put on the schematic and the board (PCB-020 tag reworded; PCB-023 clarified; PCB-050 proposed). Q17 updated for generated sheets, with a fifth option. |
+| 0.6 | 2026-12-07 | The desktop program's Update KiCad button works (GUI-030 proposed). Each design has its own KiCad project folder beside it (KICAD-016 proposed). |
 | 0.6 | 2026-12-07 | Designs can be turned into a KiCad schematic and board: `core/` added, and `python -m kicad`. Key diodes are surface mount, on the back (PCB-048 decided), and by default where they fit every switch type (PCB-049 proposed). Generated sheets are recognised by file name (SCH-004, SCH-005, SCH-012), and copies of our symbols on the user's sheets are theirs (PCB-014). |
 | 0.6 | 2026-12-07 | Q04, Q13 and Q21 decided: sheet names (SCH-002), sheet symbols on the root sheet as an exception (SCH-003, SCH-008, SCH-009, SCH-011, SCH-012), and switch footprints from marbastlib (PCB-047). Generated sheets connect by global label (SCH-006). |
 | 0.6 | 2026-12-07 | KiCad 11's API checked, and the KiCad back end started in `kicad/` (KICAD-006, KICAD-008, KICAD-010; KICAD-015 proposed). The matrix goes into generated schematic sheets (PCB-016 reworded; PCB-015, PCB-017, PCB-018 removed; PCB-046 proposed; Q14 amended). KiCad and firmware back ends are separate (ARCH-008). Q04 and Q13 reopened; Q21 raised: switch footprints. |

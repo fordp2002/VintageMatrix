@@ -193,6 +193,8 @@ async function testFiles(page)
 	check("no controller or matrix unless the design has one", made.kind === "none" && made.rows === 0, made);
 
 	// Covers: PCB-030
+	await page.click("#btn-kicad");
+	check("Update KiCad says it needs the desktop program (GUI-029)", (await page.textContent("#toast")).includes("needs the desktop program"));
 	const route = await page.evaluate(() => [VM.model.createEmpty().output.autoroute, VM.model.normalise({ format: "vintagematrix" }).output.autoroute, VM.model.normalise({ format: "vintagematrix", output: { autoroute: true } }).output.autoroute]);
 	check("autoroute is off unless the design says on", !route[0] && !route[1] && route[2], route);
 

@@ -21,7 +21,7 @@ class UpdateTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
-        self.path = self.folder / "keyboard.kicad_pro"
+        self.path = updater.project_for(self.folder / "design.json")
         try:
             with Project(self.folder / "check.kicad_pro") as project:
                 if project.missing_footprints({"PCM_marbastlib-mx:SW_MX_1u"}):
@@ -36,7 +36,7 @@ class UpdateTest(unittest.TestCase):
         found = {}
         for d in updater.update(design, self.path):
             found.setdefault(d["code"], []).append(d["path"])
-        found.pop("CONTROLLER_NOT_PLACED", None)
+        found.pop("NO_PIN", None)
         return {code: sorted(tags) for code, tags in found.items()}
 
     def test_update(self):
@@ -74,6 +74,57 @@ class UpdateTest(unittest.TestCase):
             self.assertEqual(len([f for f in project._board.get_footprints() if f.reference_field.text.value == "D7"]), 1)
             self.assertEqual(project.footprints()["key:k_0/switch"].nets["1"], "COL1")
 
+    def test_3d_models(self):
+        """Covers: PCB-051"""
+        folder = self.path.parent / updater.MODELS
+        self.update([key(0), key(1)])
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), ["cap-mx-1u.step", "switch-mx.step"])
+        self.assertEqual(self.update([key(0), key(1, keycap="1.5u")]), {"PART_CHANGED": ["key:k_1/switch"]})
+        with Project(self.path) as project:
+            models = project.footprints()["key:k_1/switch"].models
+        self.assertEqual(models, [f"${{KIPRJMOD}}/{updater.MODELS}/{name}" for name in ("switch-mx.step", "cap-mx-1.5u.step")])
+        self.assertTrue((folder / "cap-mx-1.5u.step").exists())
+
+    def test_controller(self):
+        """Covers: PCB-020, PCB-022, PCB-023, PCB-025, PCB-028, FW-002, FW-015"""
+        tag = "controller:pico/module"
+        pico = {"kind": "module", "module": "pico", "ref": "PICO1", "x": 5 * U, "y": 2 * U, "pins": {"ROW0": "GP2", "COL0": "GP26", "COL1": "GP15"}}
+        found = self.update([key(0)], controller=pico)
+        self.assertIn(tag, found["PART_ADDED"])
+        self.assertIn("PINS_NOT_CONNECTED", found)
+        with Project(self.path) as project:
+            placed = project.footprints()[tag]
+            self.assertEqual((placed.x, placed.y, placed.nets), (5 * U, 2 * U, {"4": "ROW0", "31": "COL0", "20": "COL1"}))
+            # the user connects a pad that isn't ours, and puts a track on it and on one that is
+            project.set_nets(placed, {"40": "MY_5V"})
+            for pad in project.footprints()[tag]._item.definition.pads:
+                if pad.number in ("40", "20"):
+                    t = Track()
+                    t.start, t.end = pad.position, Vector2.from_xy(pad.position.x, -20000000)
+                    t.net, t.width, t.layer = pad.net, 250000, BoardLayer.BL_F_Cu
+                    project._board.create_items(t)
+            project.save()
+        pico["pins"]["COL1"] = "GP14"
+        pico["ref"] = "PICO5"
+        self.assertEqual(self.update([key(0)], controller=pico), {"NET_CHANGED": [tag], "PINS_NOT_CONNECTED": ["/controller"]})
+        with Project(self.path) as project:
+            self.assertEqual(project.footprints()[tag].nets, {"4": "ROW0", "31": "COL0", "19": "COL1", "40": "MY_5V"})
+            self.assertEqual({t.net.name for t in project._board.get_tracks()}, {"MY_5V"})
+            self.assertIn("PICO5", project.references())
+        pico["pins"]["COL1"] = "GP99"
+        self.assertEqual(self.update([key(0)], controller=pico), {"KICAD": [""]})
+
+    def test_every_module(self):
+        """Covers: PCB-020, FW-015"""
+        for module, pins, pads in (
+            ("promicro", ("D3", "F4", "B6"), {"1": "ROW0", "17": "COL0", "24": "COL1"}),
+            ("elite_c", ("D2", "B7", "F0"), {"2": "ROW0", "25": "COL0", "29": "COL1"}),
+        ):
+            controller = {"kind": "module", "module": module, "ref": "U1", "x": 5 * U, "y": 2 * U, "pins": dict(zip(("ROW0", "COL0", "COL1"), pins))}
+            self.update([], controller=controller)
+            with Project(self.path) as project:
+                self.assertEqual({tag: f.nets for tag, f in project.footprints().items()}, {f"controller:{module}/module": pads})
+
     def test_copies_on_the_board_are_removed(self):
         """Covers: PCB-014"""
         self.update([key(0)])
@@ -101,21 +152,22 @@ class UpdateTest(unittest.TestCase):
         with Project(self.path) as project:
             project.add_sheet(50800000, 25400000)
             project.save()
-        before = (self.folder / updater.SHEET_FILE).read_bytes()
+        before = (self.path.parent / updater.SHEET_FILE).read_bytes()
         self.assertEqual(self.update([key(0)]), {"SHEET_NOT_OURS": [""]})
-        self.assertEqual((self.folder / updater.SHEET_FILE).read_bytes(), before)
+        self.assertEqual((self.path.parent / updater.SHEET_FILE).read_bytes(), before)
 
     def test_a_sheet_file_from_elsewhere(self):
         """Covers: SCH-005"""
-        other = self.folder / updater.SHEET_FILE
+        other = self.path.parent / updater.SHEET_FILE
+        other.parent.mkdir()
         other.write_text("something else", encoding="utf-8")
         self.assertEqual(self.update([key(0)]), {"SHEET_NOT_IN_SCHEMATIC": [""]})
         self.assertEqual(other.read_text(encoding="utf-8"), "something else")
 
     def test_errors_change_nothing(self):
-        """Covers: API-006"""
+        """Covers: API-006, KICAD-016"""
         self.assertIn("KEY_WITHOUT_POSITION", self.update([{"id": "k_0"}]))
-        self.assertFalse(self.path.exists())
+        self.assertFalse(self.path.parent.exists())
 
 
 if __name__ == "__main__":

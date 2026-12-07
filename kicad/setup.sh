@@ -6,12 +6,16 @@
 # aren't in a release yet, so this builds it from KiCad's own source at the
 # commits below (UP-002). Once kicad-python 0.10 is released, this can become
 # a line in a requirements.txt.
+#
+# To add the KiCad back end to the desktop program, give its environment:
+# kicad/setup.sh desktop/.venv
 set -e
 BINDING=224f78a1db4e5ba2dfbd3b1ff52b4e2cad145733
 KICAD=1849c92858
 GITLAB=https://gitlab.com/kicad/code
 
-cd "$(dirname "$0")"
+here=$(cd "$(dirname "$0")" && pwd)
+venv=${1:-$here/.venv}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/src/kicad"
@@ -21,6 +25,6 @@ tar xzf "$work/binding.tar.gz" --strip-components=1 -C "$work/src"
 curl -sSfL "$GITLAB/kicad/-/archive/$KICAD/api.tar.gz?path=api" -o "$work/api.tar.gz"
 tar xzf "$work/api.tar.gz" --strip-components=1 -C "$work/src/kicad"
 
-python3 -m venv .venv
-.venv/bin/pip install -q "$work/src" -r ../core/requirements.txt
-.venv/bin/python -c "from kipy import KiCad; KiCad.update_board_from_schematic; print('KiCad binding ready')"
+python3 -m venv "$venv"
+"$venv/bin/pip" install -q "$work/src" -r "$here/../core/requirements.txt"
+"$venv/bin/python" -c "from kipy import KiCad; KiCad.update_board_from_schematic; print('KiCad binding ready')"

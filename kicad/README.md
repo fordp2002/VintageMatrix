@@ -5,14 +5,14 @@
 Turns a design into a KiCad schematic and board. It needs **KiCad 11** (KICAD-007), which is run without its window. It is separate from the firmware back end: neither uses the other (ARCH-008).
 
 ```sh
-kicad/.venv/bin/python -m kicad design.json keyboard/keyboard.kicad_pro --format text
+kicad/.venv/bin/python -m kicad design.json --format text
 ```
 
-Run it from the repository's top folder. It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
+This is what the desktop program's **Update KiCad** button does. Run it from the repository's top folder. The project goes in the folder `design-kicad` beside the design, unless you add the path of a `.kicad_pro` file (KICAD-016). It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
 
-**What it does so far:** switches, a diode for each key (on the back of the board) and stabilisers, drawn on their own schematic sheet, connected, and placed on the board.
+**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
 
-**Not yet:** the controller, diodes for whole rows or columns, the board outline ([Q20](../docs/decisions/Q20-board-outline-owner.md)), and starting it from the desktop program.
+**Not yet:** controller chips that aren't on a module, connecting the controller's other pins from your own schematic ([Q17](../docs/decisions/Q17-connecting-other-pins.md)), diodes for whole rows or columns, autorouting, and the board outline ([Q20](../docs/decisions/Q20-board-outline-owner.md)).
 
 ## Setting up
 
@@ -41,6 +41,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | Path | Contents |
 |---|---|
 | `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
+| `models.py` | Makes the 3D models of switches and keycaps. Doesn't use KiCad |
 | `update.py` | Brings a KiCad project into line with the plan |
 | `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
@@ -49,10 +50,13 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 
 ## Things to know about KiCad
 
+- **Diodes and the Pico use KiCad's own 3D models**, which some KiCad packages leave out. They only show if those models are installed. The Pro Micro and Elite-C have none.
+- **With Choc stabilisers and no board outline, the 3D viewer shows only bits of board.** Those footprints include cut-outs, which KiCad takes for the outline until you draw one.
 - **The project must be closed in KiCad.** The adapter refuses a project that is open.
 - **Update PCB from Schematic covers the whole board.** It also brings across the user's own schematic changes, as it does when they run it themselves. Its options to delete extra footprints and override locks would change the user's parts too, so the adapter never uses them.
 - **Changing the footprint of a locked part fails**, and can mark the part "Do not place". The adapter unlocks our parts before an update and locks them afterwards.
 - **KiCad reads a symbol back under the name of its copy in the schematic**, such as `D_1` for `Device:D`. The adapter gives the library name again on every change, or KiCad would save the wrong one.
+- **KiCad's checks say the Pico doesn't match its library.** Changing a footprint through the API resets a fill setting on its keep-out areas, which have no fill. It is harmless.
 - **There is no rip-up call.** KiCad can list everything joined to a pad, so the adapter deletes the tracks from that list that end on the pad.
 - **Importing a routed board deletes every track that isn't locked**, not only ours.
 

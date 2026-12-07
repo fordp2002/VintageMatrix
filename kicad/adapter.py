@@ -14,9 +14,9 @@ from pathlib import Path
 
 from kipy import KiCad
 from kipy.annotation import AnnotationMatchMode, ForwardAnnotationSettings
-from kipy.board_types import ArcTrack, BoardLayer, Field, Track
+from kipy.board_types import ArcTrack, BoardLayer, Field, Footprint3DModel, Track
 from kipy.errors import ApiError
-from kipy.geometry import Angle, Vector2
+from kipy.geometry import Angle, Vector2, Vector3D
 from kipy.proto.board import board_commands_pb2, board_jobs_pb2
 from kipy.proto.common.types import DocumentType, HorizontalAlignment, PageSize
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
@@ -53,8 +53,9 @@ class Footprint:
         self.rot = item.orientation.degrees % 360
         self.back = item.layer == BoardLayer.BL_B_Cu
         self.locked = item.locked
-        # KiCad names the net of a pin that isn't connected to anything
-        self.nets = {p.number: p.net.name for p in item.definition.pads if p.number and p.net.name and not p.net.name.startswith("unconnected-(")}
+        self.models = [m.filename for m in item.definition.models]
+        # leaving out the names KiCad makes up for nets that nobody has named
+        self.nets = {p.number: p.net.name for p in item.definition.pads if p.number and p.net.name and not p.net.name.startswith(("unconnected-(", "Net-("))}
 
 
 class Sheet:
@@ -79,6 +80,10 @@ class Sheet:
         item.text.attributes.horizontal_alignment = HorizontalAlignment.HA_LEFT
         item.text.attributes.size = Vector2.from_xy(GRID, GRID)
         self._page.create_items(item)
+
+    def labels(self):
+        """The nets this sheet names."""
+        return {item.text.value for item in self._page.get_items() if isinstance(item, GlobalLabel)}
 
     def symbols(self):
         """Our symbols, by tag."""
@@ -125,14 +130,19 @@ class Sheet:
         symbol.transform.orientation = SchematicSymbolOrientation.SSO_180 if turned else SchematicSymbolOrientation.SSO_0
         return self._page.update_items([symbol])[0]
 
+    def pins(self, symbol):
+        """Where the pins of a symbol are: {number: (name, (x, y))}."""
+        sign = -1 if symbol.transform.orientation == SchematicSymbolOrientation.SSO_180 else 1
+        found = {}
+        for child in symbol.definition.items:
+            if isinstance(child.item, SchematicPin):
+                at = child.item.position
+                found[child.item.number] = (child.item.name, (symbol.position.x + sign * at.x, symbol.position.y + sign * at.y))
+        return found
+
     def pin(self, symbol, number):
         """Where a pin of a symbol is."""
-        for child in symbol.definition.items:
-            if isinstance(child.item, SchematicPin) and child.item.number == number:
-                at = child.item.position
-                sign = -1 if symbol.transform.orientation == SchematicSymbolOrientation.SSO_180 else 1
-                return symbol.position.x + sign * at.x, symbol.position.y + sign * at.y
-        raise KiCadError(f"{symbol.reference} has no pin {number}.")
+        return self.pins(symbol)[number][1]
 
     def wire(self, start, end):
         line = SchematicLine()
@@ -141,7 +151,7 @@ class Sheet:
         self._page.create_items(line)
 
     def label(self, net, at, side):
-        """A global label, so the net has the same name on every sheet (PCB-016). side: left, right or up."""
+        """A global label, so the net has the same name on every sheet (PCB-016). side: left, right, up or bottom."""
         label = GlobalLabel()
         label.position = Vector2.from_xy(*at)
         label.spin_style = SchematicLabelSpinStyle.Value("SLSS_" + side.upper())
@@ -171,6 +181,7 @@ class Project:
             version = self._kicad.get_version()
             if (version.major, version.minor) < MINIMUM:
                 raise KiCadError(f"KiCad 11 is needed, and this is {version.full_version}.")
+            self.path.parent.mkdir(parents=True, exist_ok=True)
             self.has_new_schematic = not self.path.with_suffix(".kicad_sch").exists()
             self._open(".kicad_sch", DocumentType.DOCTYPE_SCHEMATIC)
             self._open(".kicad_pcb", DocumentType.DOCTYPE_PCB)
@@ -331,6 +342,30 @@ class Project:
         f.locked = True
         self._board.update_items([f])
         return ripped
+
+    def set_models(self, footprints):
+        """Give footprints these 3D models instead of any they have: [(footprint, [file name, …]), …]."""
+        for footprint, names in footprints:
+            definition = footprint._item.definition
+            definition.items = [item for item in definition.items if not isinstance(item, Footprint3DModel)]
+            for name in names:
+                model = Footprint3DModel()
+                model.filename = name
+                model.scale = Vector3D.from_xyz(1, 1, 1)
+                model.visible = True
+                model.opacity = 1
+                definition.add_item(model)
+        if footprints:
+            self._board.update_items([footprint._item for footprint, _ in footprints])
+
+    def set_nets(self, footprint, nets):
+        """Give pads nets that aren't in the schematic: {pad number: net name}."""
+        for pad in footprint._item.definition.pads:
+            if pad.number in nets:
+                net = pad.net
+                net.name = nets[pad.number]
+                pad.net = net
+        self._board.update_items([footprint._item])
 
     def remove(self, footprint):
         """Delete a footprint and the tracks on it. Returns how many tracks."""

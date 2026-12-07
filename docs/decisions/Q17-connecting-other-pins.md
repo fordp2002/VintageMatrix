@@ -8,7 +8,7 @@
 
 ## Context
 
-The generator only connects pins it knows about, which today means the matrix rows and columns (PCB-022). A controller placed on the canvas is a board-only footprint (PCB-015), so the user's schematic cannot reach its other pins (power, USB, reset, interface pins such as PS/2 clock/data or serial TX/RX) the usual way.
+The generator only connects pins it knows about, which today means the matrix rows and columns (PCB-022). A controller placed on the canvas is drawn on a generated sheet, which the user can't edit (SCH-003), so their schematic cannot reach its other pins (power, USB, reset, interface pins such as PS/2 clock/data or serial TX/RX) the usual way.
 
 For a module that carries its own USB and power, that is often fine (PCB-024). For a **discrete MCU** it is not: its support circuitry (supply, decoupling, crystal, USB, boot/reset) has to connect to pins the generator leaves unconnected.
 
@@ -26,8 +26,10 @@ For a module that carries its own USB and power, that is often fine (PCB-024). F
 3. **New known pin types**, added one at a time with their own rules (interface pins first, e.g. PS/2, serial).
 4. **Discrete MCUs not placeable on the canvas** until one of the above exists. The user places them through their schematic instead.
 
+5. **A global label on every other pin**, named after the controller and the pin, e.g. `PICO1_GP16`. The user puts the same label on their own sheet. The design needs no new fields, and KiCad's own update keeps the connections.
+
 These candidates are not exhaustive and are not recommendations.
 
 ## Decision
 
-**Deferred** (2026-11-19). Not needed to get going. Until decided, the generator connects only rows and columns (PCB-022).
+**Deferred** (2026-11-19, confirmed 2026-12-07). Not needed to get going: a module with its own USB connector needs no power connection, and PS/2 comes after the firmware works. Until decided, the generator connects only rows and columns (PCB-022).

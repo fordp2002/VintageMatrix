@@ -7,9 +7,13 @@ recognised by its tag (PCB-008).
 """
 
 import math
+import re
 from dataclasses import dataclass, field
+from functools import cache
 
 from core.design import connected, diagnostic, key_name
+
+from . import models
 
 MX = "PCM_marbastlib-mx"
 CHOC = "PCM_marbastlib-choc"
@@ -32,6 +36,15 @@ STABILISERS = {
     ("choc", "6.25u"): (f"{CHOC_EXTRA}:STAB_choc_6.25u", 0),
 }
 STABILISER_SYMBOLS = {"mx": f"{MX}:MX_stab", "choc": f"{CHOC}:choc_stab"}
+
+# module: symbol, footprint. Every footprint's origin is at its centre, as the design has it (PCB-026)
+PROMICRO = "PCM_marbastlib-xp-promicroish"
+MODULES = {
+    "pico": ("MCU_Module:RaspberryPi_Pico", "Module:RaspberryPi_Pico_Common_Unspecified"),
+    "promicro": ("PCM_marbastlib-promicroish:Arduino_ProMicro", f"{PROMICRO}:ProMicro_USBup"),
+    "elite_c": ("PCM_marbastlib-promicroish:Elite-C", f"{PROMICRO}:Elite-C_AH_USBup"),
+}
+
 STABILISED = {cap for _, cap in STABILISERS}
 
 
@@ -46,6 +59,9 @@ class Part:
     rot: float
     back: bool = False      # on the back of the board
     nets: dict = field(default_factory=dict)  # pin number to net name; absent pins aren't connected
+    pins: dict = field(default_factory=dict)  # controllers only: QMK pin name to net name
+    models: dict = field(default_factory=dict)  # 3D model file name to its contents, for parts whose library has none
+    ref: str = ""           # controllers only: the reference the design asks for
 
 
 def turned(x, y, degrees):
@@ -60,8 +76,15 @@ def plan(design):
     scheme = design["matrix"]["diodes"]
     if scheme in ("per_row", "per_column"):
         found.append(diagnostic("error", "DIODES_NOT_SUPPORTED", "/matrix/diodes", "One diode per row or column can't be put in KiCad yet. Use one per key, or none.", "PCB-038"))
-    if design["controller"]["kind"] != "none":
-        found.append(diagnostic("warning", "CONTROLLER_NOT_PLACED", "/controller", "The controller isn't put in KiCad yet. Add it to your own schematic, using the row and column names as global labels.", "PCB-020"))
+    controller = design["controller"]
+    if controller["kind"] != "none" and "x" in controller:
+        if controller["kind"] == "module" and controller.get("module") in MODULES:
+            parts.append(_controller(design, controller))
+        else:
+            what = controller["mcu"] if controller["kind"] == "mcu" else controller.get("module")
+            found.append(diagnostic("warning", "CONTROLLER_NOT_PLACED", "/controller", f"There is no footprint for the controller ({what or 'not chosen'}), so it wasn't put in KiCad. Add it to your own schematic, using the row and column names as global labels.", "PCB-020"))
+    if design["output"]["autoroute"]:
+        found.append(diagnostic("warning", "AUTOROUTE_NOT_AVAILABLE", "/output/autoroute", "Autoroute isn't available yet, so no tracks were added.", "PCB-030"))
     for n, key in enumerate(design["keys"]):
         if "x" not in key:
             found.append(diagnostic("error", "KEY_WITHOUT_POSITION", f"/keys/{n}", f"{key_name(key)} has no position, so it can't go on a board.", "KEY-013"))
@@ -72,10 +95,31 @@ def plan(design):
     return parts, found
 
 
+@cache
+def _switch_model(kind):
+    return models.step(f"switch-{kind}", models.switch(kind))
+
+
+@cache
+def _cap_model(kind, cap, pitch_x, pitch_y):
+    return models.step(f"cap-{kind}-{cap}", models.keycap(kind, cap, (pitch_x / 1e6, pitch_y / 1e6)))
+
+
+def _controller(design, controller):
+    symbol, footprint = MODULES[controller["module"]]
+    lines = [*design["matrix"]["rows"], *design["matrix"]["cols"]]
+    pins = {controller["pins"][name]: name for name in lines if controller["pins"].get(name)}
+    ref = controller.get("ref", "")
+    if not re.fullmatch(r"[A-Za-z_]+[0-9]+", ref):  # KiCad needs letters, then a number
+        ref = "U1"
+    return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref)
+
+
 def _key(design, key, diodes):
     tag, x, y, rot = f"key:{key['id']}", key["x"], key["y"], key["rot"]
     row, col = key["row"], key["col"]
     switch = Part(f"{tag}/switch", "Switch:SW_Push", "SW", SWITCHES[key["switch"]], x, y, rot)
+    switch.models = {f"switch-{key['switch']}.step": _switch_model(key["switch"]), f"cap-{key['switch']}-{key['keycap']}.step": _cap_model(key["switch"], key["keycap"], design["pitch"]["x"], design["pitch"]["y"])}
     parts = [switch]
     if connected(col):
         switch.nets["1"] = col

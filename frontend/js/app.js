@@ -7,9 +7,8 @@
  * row/column allocation, the status bar, keyboard shortcuts, and the
  * commands (add, duplicate, rotate, delete, nudge, swap units).
  *
- * The output buttons (Generate firmware, Update KiCad) and the autoroute
- * tick box are in place but don't drive anything yet: this version
- * only creates and changes the design file.
+ * Generate firmware and the autoroute tick box are in place but don't
+ * drive anything yet.
  */
 "use strict";
 
@@ -753,7 +752,7 @@ VM.app = (function ()
 
 	function notYet()
 	{
-		ui.toast("This first version only creates and edits the design file. Outputs come later.");
+		ui.toast("Generating firmware isn't available yet.");
 	}
 
 	function showError(msg)
@@ -952,7 +951,7 @@ VM.app = (function ()
 		$("btn-validate").addEventListener("click", showWarnings);
 		$("btn-warnings").addEventListener("click", showWarnings);
 		$("btn-firmware").addEventListener("click", notYet);
-		$("btn-kicad").addEventListener("click", notYet);
+		$("btn-kicad").addEventListener("click", function () { guarded(VM.kicad.update); });
 		$("chk-autoroute").addEventListener("change", function (e)
 		{
 			const on = e.target.checked;

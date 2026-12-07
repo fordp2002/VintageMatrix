@@ -13,7 +13,8 @@ import webview
 
 import files
 
-PAGE = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+TOP = Path(__file__).resolve().parent.parent
+PAGE = TOP / "frontend" / "index.html"
 DESIGNS = ("VintageMatrix design (*.json)", "All files (*.*)")
 
 
@@ -64,6 +65,19 @@ class Api:
     def find_image(self, design, name):
         self._check(design)
         return files.image_beside(design, name)
+
+    def update_kicad(self, design):
+        """Update the design's KiCad project from the saved file (GUI-030)."""
+        self._check(design)
+        # The back end is optional (ARCH-008), so it's only looked for when it's needed
+        if str(TOP) not in sys.path:
+            sys.path.append(str(TOP))
+        try:
+            from kicad.update import project_for, update
+        except ImportError as e:
+            return {"project": None, "diagnostics": [{"severity": "error", "code": "KICAD_NOT_SET_UP", "path": "", "message": f"The KiCad back end isn't set up. Run the VS Code task \"Desktop: set up KiCad\", or kicad/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "KICAD-009"}]}
+        project = project_for(design)
+        return {"project": str(project), "diagnostics": update(design, project)}
 
     def close(self):
         """The page has agreed to close."""

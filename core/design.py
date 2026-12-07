@@ -77,6 +77,16 @@ def check(design):
     rows, cols = design["matrix"]["rows"], design["matrix"]["cols"]
     for name in sorted(set(rows) & set(cols)):
         found.append(diagnostic("error", "NET_NAME_REPEATED", "/matrix", f"{name} is both a row and a column.", "MAT-011"))
+    if design["controller"]["kind"] != "none":
+        used = {}
+        for name in [*rows, *cols]:
+            pin = design["controller"]["pins"].get(name)
+            if not pin:
+                found.append(diagnostic("warning", "NO_PIN", "/controller/pins", f"{name} has no controller pin.", "MAT-006"))
+            elif pin in used:
+                found.append(diagnostic("error", "PIN_REPEATED", f"/controller/pins/{name}", f"{name} and {used[pin]} are both on pin {pin}.", "MAT-006"))
+            else:
+                used[pin] = name
     ids, places = set(), {}
     layers = len(design["firmware"]["layers"])
     for n, key in enumerate(design["keys"]):

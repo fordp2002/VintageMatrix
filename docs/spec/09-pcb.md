@@ -13,6 +13,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 
 - **PCB-001** [Decided] Switch footprints are placed at each key's stem centre (KEY-001), in nanometres (DIM-010).
 - **PCB-047** [Decided] Switch footprints come from **marbastlib**, which the user installs through KiCad's Plugin and Content Manager ([Q21](../decisions/Q21-switch-footprints.md)). If it is missing, the update is refused with a message saying how to install it.
+- **PCB-051** [Decided] Switches and keycaps have **3D models** in KiCad. [Proposed] marbastlib has none, so VintageMatrix makes its own simple ones for every switch and keycap in the built-in lists (KEY-020), sized by the design's pitch (DIM-012). They are STEP files, so they also appear in KiCad's STEP export. They go in the project's `vintagematrix.3dshapes` folder, so the project can be moved or shared, and are generated files (PROV-001). Row angle, homing marks and legends are not shown (KEY-021).
 - **PCB-002** [Decided] Per-key modules are placed relative to the stem centre (KEY-002).
 - **PCB-003** [Decided] Connectivity of managed elements comes from the matrix (MAT-001). The PCB generator does not infer connectivity, and no netlist file is involved (PCB-016).
 - **PCB-004** [Open, deferred] Automatic placement of parts other than switches, diodes, and canvas-placed controllers (e.g. connectors). Routing is decided: optional Freerouting (PCB-029). See [Q09](../decisions/Q09-autoplacement-routing.md).
@@ -28,11 +29,12 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 
 ## Controllers on the PCB
 
-- **PCB-020** [Decided] A controller placed on the canvas (GUI-014) is placed on the board by the generator as a tagged element (PCB-007), with tag `controller:<id>/<role>`, and is reconciled like any other (PCB-009). Its footprint comes from the module definition (FW-014) or, for a discrete MCU, from the controller section.
+- **PCB-020** [Decided] A controller placed on the canvas (GUI-014) is placed on the board by the generator as a tagged element (PCB-007), with tag `controller:<module>/module`, and is reconciled like any other (PCB-009). Its footprint comes from the module definition (FW-014) or, for a discrete MCU, from the controller section.
+- **PCB-050** [Proposed] The Pico's symbol and footprint come from KiCad's own libraries, and the Pro Micro's and Elite-C's from marbastlib. Their origins are at the centre. A row or column is connected to the symbol pin whose name matches the QMK pin (`GP26` is `GPIO26_ADC0`), so VintageMatrix holds no pinout (FW-002). A discrete MCU has no footprint in the design yet, so it is reported as a warning and not placed.
 - **PCB-021** [Proposed] A controller is on the canvas when the `controller` section has `x` and `y`. It may also have `rot` (KEY-003).
 - **PCB-026** [Decided] **Everything is placed by its footprint origin.** A position in the design is where the KiCad footprint's origin goes. For switches, the origin is the stem centre (KEY-009).
 - **PCB-022** [Decided] **The generator only connects pins it knows about.** Today that is every pad of its own switches and diodes, and the matrix row/column pins of a controller (MAT-006, FW-015). It assigns no net to any other pin. More pin types may be supported in future ([Q17](../decisions/Q17-connecting-other-pins.md)).
-- **PCB-023** [Decided] On a tagged controller, the generator owns the footprint, position, orientation, and the nets of the pins it knows about. Nets on its other pads are **not** reverted (an exception to PCB-010); their handling is [Q17](../decisions/Q17-connecting-other-pins.md).
+- **PCB-023** [Decided] On a tagged controller, the generator owns the footprint, position, orientation, and the nets of the pins it knows about. Nets on its other pads are **not** reverted (an exception to PCB-010); their handling is [Q17](../decisions/Q17-connecting-other-pins.md). *Update PCB from Schematic* clears them, so the generator puts them back afterwards; if the user runs it themselves, they are lost until Q17 is decided.
 
 ## Diodes
 

@@ -21,6 +21,14 @@
 			"problemMatcher": []
 		},
 		{
+			"label": "Desktop: set up KiCad",
+			"detail": "For the Update KiCad button. Once, after Desktop: set up, and after setup.sh changes",
+			"type": "shell",
+			"command": "kicad/setup.sh desktop/.venv",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
 			"label": "Front end: set up tests",
 			"detail": "Once, and after package.json changes",
 			"type": "shell",

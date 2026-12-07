@@ -46,11 +46,18 @@ class DesignTest(unittest.TestCase):
         self.assertIsNone(d)
         self.assertEqual((found[0]["code"], found[0]["path"]), ("SCHEMA", "/keys/0/x"))
 
+    def test_controller_pins(self):
+        """Covers: MAT-006"""
+        matrix = {"rows": ["ROW0"], "cols": ["COL0", "COL1"]}
+        pins = {"ROW0": "GP2", "COL0": "GP2", "OLD": "GP2"}
+        self.assertEqual(codes(matrix=matrix, controller={"kind": "module", "module": "pico", "pins": pins}), ["PIN_REPEATED", "NO_PIN"])
+        self.assertEqual(codes(matrix=matrix, controller={"pins": pins}), [])
+
     def test_checks(self):
         """Covers: MAT-007, MAT-008, MAT-011, CON-009, CON-016"""
         matrix = {"rows": ["R"], "cols": ["C"]}
         a = {"id": "a", "row": "R", "col": "C", "keycodes": ["KC_A"]}
-        pico = {"kind": "module", "module": "pico"}
+        pico = {"kind": "module", "module": "pico", "pins": {"R": "GP0", "C": "GP1"}}
         self.assertEqual(codes(matrix=matrix, keys=[a]), [])
         self.assertEqual(codes(matrix={"rows": ["R"], "cols": ["R"]}), ["NET_NAME_REPEATED"])
         self.assertEqual(codes(matrix=matrix, keys=[a, a]), ["KEY_ID_REPEATED"])

@@ -4,7 +4,7 @@
 
 The main way to use VintageMatrix: the [front end](../frontend/README.md) in a window of its own, with normal files. **Open** and **Save** use the system's file dialogs, Save writes back to the same file, and a design's reference image is found in the design's folder.
 
-It's an early trial. It runs from source, has only been tried on Ubuntu 26.04, and has no KiCad or firmware output yet.
+It's an early trial. It runs from source, has only been tried on Ubuntu 26.04, and has no firmware output yet.
 
 ## Running it
 
@@ -17,7 +17,17 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-It uses your ordinary Python. KiCad's own Python isn't needed, now or for the KiCad output later (KICAD-004).
+It uses your ordinary Python. KiCad's own Python isn't needed (KICAD-004).
+
+## Update KiCad
+
+The **Update KiCad** button needs KiCad 11 and marbastlib, as described in the [KiCad back end](../kicad/README.md#setting-up), and the back end added to this program. Run the task **Desktop: set up KiCad** once, or from the top folder:
+
+```sh
+kicad/setup.sh desktop/.venv
+```
+
+Everything else works without it.
 
 ## Tests
 
@@ -37,6 +47,6 @@ The page's side of the link is [`frontend/js/desktop.js`](../frontend/js/desktop
 
 ## Specification
 
-Implements GUI-002, GUI-010 and GUI-028 ([06-design-screen](../docs/spec/06-design-screen.md)). It holds no design logic (ARCH-005): it passes a design's text between the page and the file without changing it.
+Implements GUI-002, GUI-010, GUI-028 and GUI-030 ([06-design-screen](../docs/spec/06-design-screen.md)). It holds no design logic (ARCH-005): it passes a design's text between the page and the file without changing it.
 
 Licensed GPL-2.0-or-later. On Linux it uses PyQt6, which is GPL-3.0, so a packaged build that includes PyQt6 has to be distributed under GPL-3.0.

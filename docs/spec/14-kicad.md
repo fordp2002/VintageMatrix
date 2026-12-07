@@ -23,6 +23,7 @@
 - **KICAD-007** [Decided] **The target is KiCad 11. KiCad 10 and earlier are not supported**, and nothing is built to work around their limits ([Q16](../decisions/Q16-minimum-kicad-version.md)). Until KiCad 11 is released, work uses its nightly builds or release candidates.
 - **KICAD-008** [Decided] **Running KiCad.** VintageMatrix starts KiCad without its window (`kicad-cli api-server`) and stops it afterwards, so KiCad output is headless too (PRIN-003). KiCad 11 must be installed.
 - **KICAD-015** [Proposed] The project must not be open in KiCad during an update. If it is, the update is refused with a message saying so, because two programs would be changing the same files.
+- **KICAD-016** [Proposed] A design's KiCad project is `<name>-kicad/<name>.kicad_pro` beside the design file, where `<name>` is the design's file name without its extension. Each design has a folder of its own, so two designs never share a generated sheet. A script may give another path.
 - **KICAD-009** [Proposed] When KiCad is not reachable, KiCad-dependent operations fail with a clear diagnostic (CON-013) and never fall back to writing files.
 - **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07):
 

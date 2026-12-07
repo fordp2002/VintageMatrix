@@ -19,7 +19,7 @@ The design canvas from the UI study (the mock-ups and the open issues sticky not
 
 ## 2. Where it stands
 
-The front end is complete for designing: it creates, opens, edits and saves a design file. The output buttons (**Generate firmware**, **Update KiCad**) and the **Autoroute** tick box are in place but do nothing yet. The tick box is saved in the file.
+The front end is complete for designing: it creates, opens, edits and saves a design file. **Update KiCad** works in the desktop program. **Generate firmware** and the **Autoroute** tick box are in place but do nothing yet. The tick box is saved in the file.
 
 | Area | State |
 |---|---|
@@ -100,7 +100,7 @@ These came from the user and shouldn't be revisited without asking.
 
 ### Later
 
-- The outputs: Update KiCad through the IPC API (KiCad 11 only), autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
+- The outputs: autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
 - Footprints ([Q21](../../docs/decisions/Q21-switch-footprints.md)): not KiCad's built-in `Button_Switch_Keyboard`, whose origins aren't at the stem centre. Look at marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).

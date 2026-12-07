@@ -124,7 +124,8 @@ class AdapterTest(unittest.TestCase):
         symbol = self.sheet.symbols()["key:k_0/switch"]
         self.sheet.change(symbol, "Switch:SW_Push", WIDE_SWITCH, symbol.position.x, symbol.position.y)
         self.project.update_board()
-        self.assertEqual(facts(self.project)["key:k_0/switch"], {**before, "name": WIDE_SWITCH})
+        after = facts(self.project)["key:k_0/switch"]
+        self.assertEqual(after, {**before, "name": WIDE_SWITCH, "models": after["models"]})
         self.assertFalse(self.project.footprints()["key:k_0/switch"]._item.attributes.do_not_populate)
 
     def test_the_users_parts_are_left_alone(self):

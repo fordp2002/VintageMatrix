@@ -11,9 +11,12 @@ import os
 import stat
 import sys
 import tempfile
+import threading
 import time
 import traceback
+import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -60,7 +63,7 @@ class FilesTest(unittest.TestCase):
 
 class WindowTest(unittest.TestCase):
     def test_open_save_image_and_close(self):
-        """Covers: GUI-002, GUI-010, GUI-028"""
+        """Covers: GUI-002, GUI-010, GUI-028, GUI-030"""
         try:
             import main
         except ImportError as e:
@@ -124,6 +127,21 @@ class WindowTest(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     api.save_design(str(root / "other.json"), "", "x")
 
+                # Update KiCad saves first, and shows what the back end says
+                window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'for KiCad'; })")
+                click("#btn-kicad")
+                wait("document.getElementById('kicad-title') && document.getElementById('kicad-title').textContent === 'Updating KiCad…'", "update shown")
+                api._on_closing()
+                time.sleep(0.3)
+                self.assertFalse(api._closing or window.evaluate_js("document.getElementById('dlg-confirm').open"))
+                finish.set()
+                wait("!!document.getElementById('kicad-close')", "result shown")
+                self.assertEqual(window.evaluate_js("document.getElementById('kicad-summary').textContent"), "2 parts added, 1 part moved.")
+                self.assertEqual(json.loads((root / "missing.json").read_text(encoding="utf-8"))["name"], "for KiCad")
+                self.assertEqual(updated, [(str(root / "missing.json"), root / "missing-kicad" / "missing.kicad_pro")])
+                click("#kicad-close")
+                window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'unsaved'; })")
+
                 # closing with unsaved changes asks; Cancel keeps the window
                 api._on_closing()
                 wait("document.getElementById('dlg-confirm').open", "asked before closing")
@@ -141,7 +159,21 @@ class WindowTest(unittest.TestCase):
                     errors.append(traceback.format_exc())
                     api.close()
 
-            main.run(drive)
+            # stands in for the KiCad back end, which has its own tests and may not be installed
+            finish, updated = threading.Event(), []
+
+            def update(design, project):
+                updated.append((design, project))
+                finish.wait(15)
+                return [{"severity": "info", "code": code, "path": "", "message": code, "requirement": ""} for code in ("PART_ADDED", "PART_ADDED", "PART_MOVED")]
+
+            def project_for(design):
+                return Path(design).parent / "missing-kicad" / "missing.kicad_pro"
+
+            stand_in = types.ModuleType("kicad.update")
+            stand_in.update, stand_in.project_for = update, project_for
+            with unittest.mock.patch.dict(sys.modules, {"kicad.update": stand_in}):
+                main.run(drive)
             self.assertTrue(api._closing)
             self.assertEqual(errors, [], "\n".join(errors))
 

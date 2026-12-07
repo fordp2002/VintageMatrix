@@ -6,12 +6,12 @@ Rules for AI tools working in `frontend/`, on top of the project's own [AGENTS.m
 
 ## What this is
 
-VintageMatrix is a keyboard matrix design tool. This folder is its **front end**, a plain HTML/CSS/JavaScript editor that creates and edits one design file (`<name>.json`, see [docs/file-format.md](docs/file-format.md)). Outputs (KiCad, firmware) come later, from a separate back end.
+VintageMatrix is a keyboard matrix design tool. This folder is its **front end**, a plain HTML/CSS/JavaScript editor that creates and edits one design file (`<name>.json`, see [docs/file-format.md](docs/file-format.md)). Outputs (KiCad now, firmware later) come from separate back ends.
 
 ## Hard rules
 
 - **Never write KiCad files directly.** VintageMatrix drives KiCad only through its IPC API. This is the project's design philosophy, not a temporary limit.
-- **No build step and no server.** The page must keep working when `index.html` is opened from disk. Scripts are plain `<script>` tags in a fixed order (units, layouts-data, model, store, desktop, fileio, ui, reference, presets, canvas, inspector, settings, app), each adding to `window.VM`. Don't add bundlers, frameworks or ES modules without asking.
+- **No build step and no server.** The page must keep working when `index.html` is opened from disk. Scripts are plain `<script>` tags in a fixed order (units, layouts-data, model, store, desktop, fileio, ui, reference, presets, canvas, inspector, settings, kicad, app), each adding to `window.VM`. Don't add bundlers, frameworks or ES modules without asking.
 - **Lengths are whole nanometres** (KiCad's unit), parsed exactly with BigInt in `js/units.js`. Never store floats in mm or inches. Imperial and metric are both first class, and neither is the default.
 - **The keys unit** uses the design's `pitch` {x, y}, which can differ across and down. Anything typed in keys is converted to nm on entry; the file never stores keys.
 - **Every change to the design goes through `VM.store.commit(label, fn)`** (or a gesture: `beginGesture` / `liveChange` / `endGesture`) so undo works.
