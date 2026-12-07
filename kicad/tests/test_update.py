@@ -4,6 +4,7 @@
 
 import json
 import shutil
+import subprocess
 import tempfile
 import unittest
 import uuid
@@ -16,7 +17,7 @@ from kipy.schematic_types import GlobalLabel
 
 from kicad import route as router
 from kicad import update as updater
-from kicad.adapter import KiCadError, Project
+from kicad.adapter import KiCadError, Project, find_kicad_cli
 from kicad.tests.test_plan import BASE, U, key, parts
 
 
@@ -289,6 +290,23 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual({i: after.get(i) for i in before}, before)
         self.assertEqual({t[0] for i, t in after.items() if i not in before}, {gone})
         self.assertEqual(self.update(keys, **more), {})
+
+    @unittest.skipUnless(router.JAR.exists() and shutil.which("java"), "Freerouting or Java isn't installed")
+    def test_autorouted_board_passes_kicads_checks(self):
+        """Covers: PCB-054, PCB-055"""
+        keys = [key(n % 2, id=f"k_{n}", x=(1 + n % 2) * U, y=(1 + n // 2) * U, row=f"ROW{n // 2}") for n in range(6)]
+        rows = ["ROW0", "ROW1", "ROW2"]
+        self.update(
+            keys, matrix={"rows": rows, "cols": ["COL0", "COL1"]}, output={"autoroute": True},
+            controller={"kind": "module", "module": "pico", "x": 5 * U, "y": 2 * U, "pins": {"ROW0": "GP2", "ROW1": "GP9", "ROW2": "GP15", "COL0": "GP5", "COL1": "GP12"}},
+            # a cut-out in the way of every track to the controller
+            outline={"width": 6 * U, "height": 4 * U, "cutouts": [{"id": "c", "x": 3 * U, "y": U, "w": U // 2, "h": 2 * U}]},
+        )
+        report = self.folder / "drc.json"
+        subprocess.run([find_kicad_cli(), "pcb", "drc", "--format", "json", "-o", report, self.path.with_suffix(".kicad_pcb")], check=True, stdout=subprocess.DEVNULL)
+        found = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(found["unconnected_items"], [])
+        self.assertEqual([v["description"] for v in found["violations"] if v["severity"] == "error"], [])
 
     def test_autoroute_without_freerouting(self):
         """Covers: PCB-029, ARCH-006"""

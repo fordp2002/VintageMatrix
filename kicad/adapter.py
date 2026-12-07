@@ -22,7 +22,7 @@ from kipy.errors import ApiError
 from kipy.geometry import Angle, Vector2, Vector3D
 from kipy.proto.board import board_commands_pb2, board_jobs_pb2
 from kipy.proto.common.commands import editor_commands_pb2
-from kipy.proto.common.types import DocumentType, HorizontalAlignment, PageSize
+from kipy.proto.common.types import DocumentType, HorizontalAlignment, MapMergeMode, PageSize
 from kipy.proto.common.types.base_types_pb2 import PageSettings
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
 from kipy.proto.schematic.schematic_types_pb2 import SchematicLabelSpinStyle, SchematicLineType, SchematicSymbolOrientation
@@ -33,6 +33,7 @@ SHEET = "VintageMatrix matrix"
 SHEET_FILE = "vintagematrix-matrix.kicad_sch"  # how the generated sheet is recognised (SCH-012)
 ORIGIN = "VINTAGEMATRIX_ORIGIN"  # the project text variable that says where the design's origin is on the board (PCB-052)
 MINIMUM = (10, 99)     # KiCad 11, including its nightly builds (KICAD-007)
+ROUTER_MARGIN = 5000   # how much more clearance the router keeps than KiCad checks
 GRID = 1270000         # the schematic grid, 50 mil: pins only connect on it
 
 
@@ -561,8 +562,31 @@ class Project:
         """Write the board as a Specctra DSN file (PCB-031).
 
         This saves first, because KiCad exports the board file on disk.
+
+        KiCad turns curved pads into polygons that cut inside the curve, so a
+        router that keeps exactly to the clearance would be too close to the
+        real pad. It is told to keep a little further away (PCB-054).
         """
         self.save()
+        self._add_clearance(ROUTER_MARGIN)
+        try:
+            self._export_dsn(path)
+        finally:
+            self._add_clearance(-ROUTER_MARGIN)
+
+    def edge_clearance(self):
+        """How far tracks must be from the edge of the board, with the router's margin."""
+        return self._board.get_design_rules().rules.constraints.copper_edge_clearance + ROUTER_MARGIN
+
+    def _add_clearance(self, extra):
+        """Change the clearance of every net class. It is put back without being saved."""
+        project = self._schematic.get_project()
+        classes = [c for c in project.get_net_classes() if c.clearance is not None]
+        for net_class in classes:
+            net_class.clearance += extra
+        project.set_net_classes(classes, MapMergeMode.MMM_MERGE)
+
+    def _export_dsn(self, path):
         command = board_jobs_pb2.RunBoardJobExportSpecctraDsn()
         command.job_settings.document.CopyFrom(self._board.document)
         command.job_settings.output_path = str(path)

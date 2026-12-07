@@ -7,6 +7,7 @@ isn't sent anywhere (PCB-033).
 """
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,7 @@ def route(project):
             with tempfile.TemporaryDirectory() as folder:
                 board, routed = Path(folder) / "board.dsn", Path(folder) / "board.ses"
                 project.export_for_router(board)
+                _add_edge_rule(board, project.edge_clearance())
                 left = _run(java, board, project.path, routed)
                 project.import_from_router(routed)
         finally:
@@ -50,6 +52,21 @@ def route(project):
     if left:
         found.append(diagnostic("warning", "CONNECTIONS_LEFT", "/output/autoroute", f"Autorouting couldn't make {left} of the connections. Finish the board in KiCad, or delete the tracks that are in the way there and update again.", "PCB-030"))
     return found
+
+
+def _add_edge_rule(board, clearance):
+    """Keep tracks as far from slots and cut-outs as from the edge of the board (PCB-055).
+
+    KiCad exports them as keep-out areas, and Freerouting's own edge clearance
+    is only for the outline. It takes a rule for areas from this file alone.
+    """
+    text = board.read_text(encoding="utf-8")
+    rule = re.search(r"\(structure\b.*?\(rule\b.*?\(clearance ([\d.]+)\)", text, re.DOTALL)
+    if not rule:
+        raise KiCadError("The board that KiCad exported has no clearance rule.")
+    um = max(clearance / 1000, float(rule[1]))
+    extra = "".join(f" (clearance {um:g} (type {kind}_area))" for kind in ("wire", "via"))
+    board.write_text(text[:rule.end()] + extra + text[rule.end():], encoding="utf-8")
 
 
 def _run(java, board, project, routed):

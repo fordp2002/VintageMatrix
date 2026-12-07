@@ -211,10 +211,14 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(self.project.missing_footprints({DIODE, "Diode_SMD:nope", "nowhere:nope"}), ["Diode_SMD:nope", "nowhere:nope"])
 
     def test_router_files(self):
-        """Covers: KICAD-010 (check 6), PCB-031"""
+        """Covers: KICAD-010 (check 6), PCB-031, PCB-054"""
         dsn = self.path.with_suffix(".dsn")
         self.project.export_for_router(dsn)
-        self.assertIn("COL0", dsn.read_text(encoding="utf-8"))
+        text = dsn.read_text(encoding="utf-8")
+        self.assertIn("COL0", text)
+        # a little more than the net class has, which doesn't change (PCB-054)
+        self.assertIn("(clearance 205)", text)
+        self.assertEqual([c.clearance for c in self.project._schematic.get_project().get_net_classes()], [200000])
         ses = self.path.with_suffix(".ses")
         ses.write_text(SESSION, encoding="utf-8")
         self.project.import_from_router(ses)

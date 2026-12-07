@@ -73,6 +73,8 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 - **KiCad doesn't add junction dots** to wires drawn through the API. The adapter draws them.
 - **There is no rip-up call.** KiCad can list everything joined to a pad, so the adapter deletes the tracks from that list that end on the pad.
 - **Importing a routed board deletes every track that isn't locked**, not only ours, and Freerouting changes most of the tracks it is given. The adapter locks them all while the board is routed, then unlocks those it locked.
+- **KiCad exports curved pads for routing as polygons**, up to 0.005 mm inside the real curve. The adapter adds that much to the clearances during the export (PCB-054).
+- **KiCad exports slots and cut-outs as keep-out areas**, so Freerouting doesn't treat them as board edges. `route.py` adds a rule to the exported file that keeps tracks as far from them as from the edge (PCB-055).
 
 ## Specification
 

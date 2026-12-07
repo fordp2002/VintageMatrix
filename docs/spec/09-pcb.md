@@ -91,10 +91,12 @@ The matrix is drawn in generated schematic sheets (KICAD-006) and reaches the bo
 
 - **PCB-029** [Decided] The PCB can be routed automatically by calling **Freerouting** ([freerouting.app](https://www.freerouting.app/)). Autorouting is **optional**: everything else in VintageMatrix works without it. If Freerouting isn't available, the route operation fails with a clear diagnostic and changes nothing (ARCH-006).
 - **PCB-030** [Decided] Autorouting runs only when the user (or a script) asks for it: through `route` (API-008), or by ticking **Autoroute on update**, which routes as part of Update KiCad and shows progress. The tick box is saved in the design and is **off by default**.
-- **PCB-031** [Proposed] The board goes to Freerouting as a Specctra DSN file exported by KiCad, and the result comes back as a Specctra SES file imported by KiCad, both through the KiCad API (KICAD-001, KICAD-010). VintageMatrix passes these files along and never writes them itself.
+- **PCB-031** [Proposed] The board goes to Freerouting as a Specctra DSN file exported by KiCad, and the result comes back as a Specctra SES file imported by KiCad, both through the KiCad API (KICAD-001, KICAD-010). VintageMatrix passes these files along, and adds only the rule in PCB-055 to the DSN file.
 - **PCB-032** [Proposed] Autorouted tracks are treated as **the user's tracks**: they are not tagged or reconciled, and are ripped up only under PCB-027 and PCB-028. This keeps tracks out of [Q15](../decisions/Q15-tagging-untaggable-pcb-items.md).
 - **PCB-033** [Proposed] Freerouting runs **on the user's own computer**, with its usage reports turned off. The public service isn't used, because it would upload the board to a third party.
 - **PCB-053** [Proposed] Autorouting **only adds** tracks and vias. Those already on the board are the user's (PCB-032), so they stay exactly as they are, and the router works around them. To route a board afresh, the user deletes its tracks in KiCad first. If some connections can't be made, the rest are kept and a warning says how many are left. If routing fails during Update KiCad, the rest of the update is kept.
+- **PCB-054** [Proposed] The router is asked for **0.005 mm more clearance** than each net class has. KiCad exports curved pads as polygons that cut slightly inside the curve, so keeping exactly to the clearance would fail KiCad's own checks. The project's net classes don't change.
+- **PCB-055** [Proposed] The router keeps tracks and vias as far from **slots and cut-outs** as from the edge of the board: the project's copper to edge clearance. KiCad exports them as keep-out areas, so the same distance applies to every keep-out area.
 
 ## Extension points
 
