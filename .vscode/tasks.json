@@ -29,6 +29,14 @@
 			"problemMatcher": []
 		},
 		{
+			"label": "Desktop: set up firmware",
+			"detail": "For the Generate firmware button. Once, after Desktop: set up, and after setup.sh changes",
+			"type": "shell",
+			"command": "firmware/setup.sh desktop/.venv",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
 			"label": "Front end: set up tests",
 			"detail": "Once, and after package.json changes",
 			"type": "shell",
@@ -57,6 +65,22 @@
 			"detail": "And those for core. Needs KiCad 11 and marbastlib; set KICAD_CLI if it isn't found",
 			"type": "shell",
 			"command": "kicad/.venv/bin/python -m unittest discover -s core/tests -t . && kicad/.venv/bin/python -m unittest discover -s kicad/tests -t .",
+			"options": { "cwd": "${workspaceFolder}" },
+			"problemMatcher": []
+		},
+		{
+			"label": "Firmware: set up",
+			"detail": "Once, and after setup.sh changes",
+			"type": "shell",
+			"command": "./setup.sh",
+			"options": { "cwd": "${workspaceFolder}/firmware" },
+			"problemMatcher": []
+		},
+		{
+			"label": "Firmware: run tests",
+			"detail": "Needs the ARM and AVR compilers",
+			"type": "shell",
+			"command": "firmware/.venv/bin/python -m unittest discover -s firmware/tests -t .",
 			"options": { "cwd": "${workspaceFolder}" },
 			"problemMatcher": []
 		},

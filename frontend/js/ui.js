@@ -356,6 +356,16 @@ VM.ui = (function ()
 		}, isError ? 6000 : 3000);
 	}
 
+	// a list of what a back end reported (CON-013)
+	function messages(list)
+	{
+		return el("ul", { class: "messages" }, list.map(function (d)
+		{
+			const level = d.severity === "info" ? null : el("span", { class: "badge" + (d.severity === "error" ? " error" : ""), text: d.severity.toUpperCase() });
+			return el("li", null, [level, el("span", { text: d.message })].filter(Boolean));
+		}));
+	}
+
 	return {
 		SWAP_ICON: SWAP_ICON,
 		el: el,
@@ -369,6 +379,7 @@ VM.ui = (function ()
 		field: field,
 		layoutPicker: layoutPicker,
 		confirmBox: confirmBox,
-		toast: toast
+		toast: toast,
+		messages: messages
 	};
 })();

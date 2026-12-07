@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-07 | Firmware back end in `firmware/`, for USB keyboards, and the Generate firmware button (FW-020 to FW-024 and GUI-031 proposed; FW-006 and PROV-004 reworded). |
 | 0.6 | 2026-12-07 | The router keeps slightly more clearance than KiCad checks, and stays clear of slots and cut-outs (PCB-054 and PCB-055 proposed, PCB-031 reworded). |
 | 0.6 | 2026-12-07 | The matrix sheet is drawn as the keyboard, with lines for the columns and rows (SCH-013) and each key's main legend (KEY-028 proposed). Title blocks have the date the design was saved (KICAD-017, PCB-005). The net between a switch and its diode has no label any more (PCB-037). |
 | 0.6 | 2026-12-07 | Autorouting works. Freerouting runs on the user's computer instead of through a service, so no consent is needed (PCB-033 changed; PCB-029 and PCB-030 reworded to match), and it only adds tracks (PCB-053 proposed). |

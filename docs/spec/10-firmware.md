@@ -15,6 +15,11 @@ Licensing: the whole project is GPL-2.0-or-later, mirroring QMK (LIC-001).
 - **FW-002** [Decided] **Any QMK-supported microcontroller** can be targeted. The upstream RP2040 demo is a reference config, not a constraint. No pinout is hard-coded in VintageMatrix (MAT-006).
 - **FW-003** [Decided] The controller is selected by QMK's `development_board` name when one exists, otherwise by QMK's `processor` and `bootloader` identifiers ([Q10](../decisions/Q10-qmk-board-selection.md)).
 - **FW-004** [Proposed] Keycodes in the design are QMK keycode names. The generator passes them through and does not translate them.
+- **FW-020** [Proposed] Every row and column needs a controller pin before firmware can be generated (error `PIN_MISSING`).
+- **FW-021** [Proposed] A design's firmware goes in the folder `<design>-firmware` beside the design file: `keyboard.json`, `keymaps/default/keymap.json`, and the built firmware, named after the design (`.uf2` for an RP2040). The built file is removed before a new build, so a failed build never leaves an old one behind.
+- **FW-022** [Proposed] The firmware is built by QMK itself, on the user's computer. `firmware/setup.sh` gets QMK at one pinned release (UP-002).
+- **FW-023** [Proposed] Keycodes and pin names are checked by QMK when it builds. A name QMK doesn't know is reported against the keys or the pin that use it (CON-013). Before that, VintageMatrix checks only that a keycode is a single one, with nothing in it but names, numbers and brackets, because it goes into C source.
+- **FW-024** [Proposed] The USB vendor and product IDs are `0xFEED` and `0x0000`, which hobby QMK keyboards commonly use. They are not registered to anybody, so they aren't suitable for a product that is sold.
 - **FW-010** [Decided] A design targets firmware when, and only when, it has a controller: `controller.kind` is `module` or `mcu`. A design without one (`none`, the default) is a keyboard without firmware (PRIN-009): the firmware generator does nothing and reports that, and no firmware-only validation (e.g. keycodes, pin counts) applies.
 
 - **FW-017** [Decided] QMK's `diode_direction` is taken from `matrix.direction` (MAT-015) for every diode scheme, including `none`.
@@ -35,7 +40,7 @@ Licensing: the whole project is GPL-2.0-or-later, mirroring QMK (LIC-001).
 ## Interfaces
 
 - **FW-005** [Proposed] `interfaces` is an array of `{ "type": "<type>", … }` objects. A design MAY enable several (e.g. USB + PS/2 dual mode); runtime selection follows upstream behaviour.
-- **FW-006** [Decided] **USB HID** (`type: "usb-hid"`): standard QMK.
+- **FW-006** [Decided] **USB HID** (`type: "usb-hid"`): standard QMK. It comes first, with PS/2 after it. Until then the firmware is always USB, and any other interface in the design gives a warning.
 - **FW-007** [Decided] **PS/2** (`type: "ps2"`): Scan Code Set 2, built on `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`. The keycode → Set 2 make/break mapping comes from upstream and is not reimplemented here.
 - **FW-008** [Decided] **Serial** (`type: "serial"`) supports serial-terminal-style devices.
 - **FW-009** [Proposed] Serial parameters: `baud`, `dataBits`, `parity` (`none`/`even`/`odd`/`mark`/`space`), `stopBits`, `level` (`ttl` or `rs232`), and `charMap` (keycode → byte sequence, e.g. ASCII or VT escape sequences). Numeric serial parameters are plain integers; they are not physical dimensions, so DIM-002 does not apply.

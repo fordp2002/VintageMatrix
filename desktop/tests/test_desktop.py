@@ -63,7 +63,7 @@ class FilesTest(unittest.TestCase):
 
 class WindowTest(unittest.TestCase):
     def test_open_save_image_and_close(self):
-        """Covers: GUI-002, GUI-010, GUI-028, GUI-030"""
+        """Covers: GUI-002, GUI-010, GUI-028, GUI-030, GUI-031, FW-018"""
         try:
             import main
         except ImportError as e:
@@ -142,6 +142,21 @@ class WindowTest(unittest.TestCase):
                 click("#kicad-open")
                 wait("!document.getElementById('dlg-kicad').open && !document.getElementById('toast').hidden", "KiCad opened")
                 self.assertEqual(opened, [root / "missing-kicad" / "missing.kicad_pro"])
+
+                # Generate firmware asks about keys without keycodes, then shows the file
+                window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'for QMK'; })")
+                click("#btn-firmware")
+                wait("!!document.getElementById('firmware-anyway')", "asked about keycodes")
+                self.assertEqual(json.loads((root / "missing.json").read_text(encoding="utf-8"))["name"], "for QMK")
+                click("#firmware-anyway")
+                wait("!!document.getElementById('firmware-open')", "firmware shown")
+                self.assertIn("BOOTSEL", window.evaluate_js("document.getElementById('firmware-how').textContent"))
+                self.assertEqual(generated, [(str(root / "missing.json"), root / "missing-firmware", allow) for allow in (False, True)])
+                with unittest.mock.patch.object(files, "show_folder") as shown:
+                    click("#firmware-open")
+                    wait("!document.getElementById('dlg-firmware').open", "firmware closed")
+                    time.sleep(0.3)
+                    shown.assert_called_once_with(root / "missing-firmware")
                 window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'unsaved'; })")
 
                 # closing with unsaved changes asks; Cancel keeps the window
@@ -177,7 +192,17 @@ class WindowTest(unittest.TestCase):
             opened = []
             adapter = types.ModuleType("kicad.adapter")
             adapter.open_in_kicad = opened.append
-            with unittest.mock.patch.dict(sys.modules, {"kicad.update": stand_in, "kicad.adapter": adapter}):
+            generated = []
+
+            def generate(design, folder, allow):
+                generated.append((design, folder, allow))
+                if not allow:
+                    return None, [{"severity": "error", "code": "KEYCODES_MISSING", "path": "", "message": "k_1", "requirement": "FW-018"}]
+                return folder / "missing.uf2", []
+
+            firmware = types.ModuleType("firmware.generate")
+            firmware.generate, firmware.folder_for = generate, lambda design: Path(design).parent / "missing-firmware"
+            with unittest.mock.patch.dict(sys.modules, {"firmware.generate": firmware, "kicad.update": stand_in, "kicad.adapter": adapter}):
                 main.run(drive)
             self.assertTrue(api._closing)
             self.assertEqual(errors, [], "\n".join(errors))

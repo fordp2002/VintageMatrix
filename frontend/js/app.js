@@ -6,8 +6,6 @@
  * Wires everything together: the top bar, the matrix sidebar and
  * row/column allocation, the status bar, keyboard shortcuts, and the
  * commands (add, duplicate, rotate, delete, nudge, swap units).
- *
- * Generate firmware is in place but doesn't drive anything yet.
  */
 "use strict";
 
@@ -749,11 +747,6 @@ VM.app = (function ()
 		name.select();
 	}
 
-	function notYet()
-	{
-		ui.toast("Generating firmware isn't available yet.");
-	}
-
 	function showError(msg)
 	{
 		ui.toast(msg, true);
@@ -949,7 +942,7 @@ VM.app = (function ()
 		$("btn-settings").addEventListener("click", function () { VM.settings.open(); });
 		$("btn-validate").addEventListener("click", showWarnings);
 		$("btn-warnings").addEventListener("click", showWarnings);
-		$("btn-firmware").addEventListener("click", notYet);
+		$("btn-firmware").addEventListener("click", function () { guarded(VM.firmware.generate); });
 		$("btn-kicad").addEventListener("click", function () { guarded(VM.kicad.update); });
 		$("chk-autoroute").addEventListener("change", function (e)
 		{

@@ -27,9 +27,9 @@ VM.desktop = (function ()
 		{
 			return; // there's already a question to answer
 		}
-		if (VM.kicad.busy())
+		if (VM.kicad.busy() || VM.firmware.busy())
 		{
-			return; // closing now could leave the KiCad project half saved
+			return; // closing now could leave the KiCad project or the firmware half saved
 		}
 		if (!VM.store.state.dirty)
 		{

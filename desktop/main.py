@@ -66,12 +66,15 @@ class Api:
         self._check(design)
         return files.image_beside(design, name)
 
+    def _find_back_ends(self):
+        if str(TOP) not in sys.path:
+            sys.path.append(str(TOP))
+
     def update_kicad(self, design):
         """Update the design's KiCad project from the saved file (GUI-030)."""
         self._check(design)
         # The back end is optional (ARCH-008), so it's only looked for when it's needed
-        if str(TOP) not in sys.path:
-            sys.path.append(str(TOP))
+        self._find_back_ends()
         try:
             from kicad.update import project_for, update
         except ImportError as e:
@@ -85,6 +88,23 @@ class Api:
         from kicad.adapter import open_in_kicad
         from kicad.update import project_for
         open_in_kicad(project_for(design))
+
+    def generate_firmware(self, design, allow_missing_keycodes):
+        """Build firmware from the saved file (GUI-031)."""
+        self._check(design)
+        self._find_back_ends()
+        try:
+            from firmware.generate import folder_for, generate
+        except ImportError as e:
+            return {"file": None, "diagnostics": [{"severity": "error", "code": "QMK_NOT_SET_UP", "path": "", "message": f"The firmware back end isn't set up. Run the VS Code task \"Desktop: set up firmware\", or firmware/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "FW-022"}]}
+        file, found = generate(design, folder_for(design), allow_missing_keycodes)
+        return {"file": file and str(file), "diagnostics": found}
+
+    def open_firmware(self, design):
+        """Show the folder that the design's firmware is in."""
+        self._check(design)
+        from firmware.generate import folder_for
+        files.show_folder(folder_for(design))
 
     def close(self):
         """The page has agreed to close."""

@@ -19,7 +19,7 @@ The design canvas from the UI study (the mock-ups and the open issues sticky not
 
 ## 2. Where it stands
 
-The front end is complete for designing: it creates, opens, edits and saves a design file. **Update KiCad** works in the desktop program, with autorouting if its tick box is on. **Generate firmware** is in place but does nothing yet.
+The front end is complete for designing: it creates, opens, edits and saves a design file. **Update KiCad** works in the desktop program, with autorouting if its tick box is on. **Generate firmware** works there too, for USB keyboards.
 
 | Area | State |
 |---|---|
@@ -100,7 +100,7 @@ These came from the user and shouldn't be revisited without asking.
 
 ### Later
 
-- The firmware output (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
+- PS/2 in the firmware (FW-007). The back end is Python, in `firmware/`; the front end should stay free of it.
 - Footprints ([Q21](../../docs/decisions/Q21-switch-footprints.md)): not KiCad's built-in `Button_Switch_Keyboard`, whose origins aren't at the stem centre. Look at marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).

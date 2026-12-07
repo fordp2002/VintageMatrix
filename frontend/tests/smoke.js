@@ -195,6 +195,8 @@ async function testFiles(page)
 	// Covers: PCB-030
 	await page.click("#btn-kicad");
 	check("Update KiCad says it needs the desktop program (GUI-029)", (await page.textContent("#toast")).includes("needs the desktop program"));
+	await page.click("#btn-firmware");
+	check("and so does Generate firmware", (await page.textContent("#toast")).startsWith("Generate firmware needs the desktop program"));
 	const route = await page.evaluate(() => [VM.model.createEmpty().output.autoroute, VM.model.normalise({ format: "vintagematrix" }).output.autoroute, VM.model.normalise({ format: "vintagematrix", output: { autoroute: true } }).output.autoroute]);
 	check("autoroute is off unless the design says on", !route[0] && !route[1] && route[2], route);
 

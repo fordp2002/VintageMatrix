@@ -4,7 +4,7 @@
 
 The main way to use VintageMatrix: the [front end](../frontend/README.md) in a window of its own, with normal files. **Open** and **Save** use the system's file dialogs, Save writes back to the same file, and a design's reference image is found in the design's folder.
 
-It's an early trial. It runs from source, has only been tried on Ubuntu 26.04, and has no firmware output yet.
+It's an early trial. It runs from source, and has only been tried on Ubuntu 26.04.
 
 ## Running it
 
@@ -29,6 +29,14 @@ kicad/setup.sh desktop/.venv
 
 Everything else works without it.
 
+## Generate firmware
+
+The **Generate firmware** button needs the [firmware back end](../firmware/README.md#setting-up) added to this program. Run the task **Desktop: set up firmware** once, or from the top folder:
+
+```sh
+firmware/setup.sh desktop/.venv
+```
+
 ## Tests
 
 ```sh
@@ -47,6 +55,6 @@ The page's side of the link is [`frontend/js/desktop.js`](../frontend/js/desktop
 
 ## Specification
 
-Implements GUI-002, GUI-010, GUI-028 and GUI-030 ([06-design-screen](../docs/spec/06-design-screen.md)). It holds no design logic (ARCH-005): it passes a design's text between the page and the file without changing it.
+Implements GUI-002, GUI-010, GUI-028, GUI-030 and GUI-031 ([06-design-screen](../docs/spec/06-design-screen.md)). It holds no design logic (ARCH-005): it passes a design's text between the page and the file without changing it.
 
 Licensed GPL-2.0-or-later. On Linux it uses PyQt6, which is GPL-3.0, so a packaged build that includes PyQt6 has to be distributed under GPL-3.0.

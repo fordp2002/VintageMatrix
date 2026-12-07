@@ -20,7 +20,7 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`schema/`](schema/README.md) | JSON Schema for the design file. |
 | [`core/`](core/README.md) | Reading and checking a design, shared by the Python back ends. |
 | [`kicad/`](kicad/README.md) | The KiCad back end: schematic and board, through KiCad 11. Separate from firmware (ARCH-008). |
-| `firmware/` | The firmware back end (QMK). *(Not yet created.)* |
+| [`firmware/`](firmware/README.md) | The firmware back end: builds USB keyboard firmware with QMK. Separate from KiCad (ARCH-008). |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |
 | `controllers/` | Controller module definitions (name, MCU, QMK `development_board`, optional footprint), one file each. *(Not yet created.)* |
 | `generated/` | Generator output. Disposable; never hand-edit, never commit by default. *(Not yet created.)* |

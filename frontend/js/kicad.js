@@ -71,15 +71,6 @@ VM.kicad = (function ()
 		return parts.length ? parts.join(", ") + "." : "Nothing needed changing.";
 	}
 
-	function messages(list)
-	{
-		return el("ul", { class: "messages" }, list.map(function (d)
-		{
-			const level = d.severity === "info" ? null : el("span", { class: "badge" + (d.severity === "error" ? " error" : ""), text: d.severity.toUpperCase() });
-			return el("li", null, [level, el("span", { text: d.message })].filter(Boolean));
-		}));
-	}
-
 	function showResult(result)
 	{
 		const of = function (severity)
@@ -97,11 +88,11 @@ VM.kicad = (function ()
 		}
 		if (problems.length)
 		{
-			content.push(messages(problems));
+			content.push(ui.messages(problems));
 		}
 		if (!errors.length && changes.length)
 		{
-			content.push(el("details", null, [el("summary", { text: "Show details" }), messages(changes)]));
+			content.push(el("details", null, [el("summary", { text: "Show details" }), ui.messages(changes)]));
 		}
 		const buttons = [el("button", { type: "button", class: "btn", id: "kicad-close", text: "Close", onclick: close })];
 		if (!errors.length)
