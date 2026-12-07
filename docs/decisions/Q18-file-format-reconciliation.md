@@ -31,12 +31,12 @@ The front end writes its own format, described in [frontend/docs/file-format.md]
 
 - Unknown fields are preserved at every depth (CON-005).
 - The back end should read one format only (PRIN-004, PRIN-010).
-- Existing front end files must still open.
+- Existing front end files don't have to open: there is no backwards compatibility before version 1.0 (CON-017).
 
 ## Options
 
 1. The contract adopts the front end's format
-2. The front end writes the contract's format and converts older files when it opens them
+2. The front end writes the contract's format
 3. Field by field
 
 These candidates are not exhaustive and are not recommendations.

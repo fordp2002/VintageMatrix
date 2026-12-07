@@ -96,8 +96,6 @@ The reference image: a photo or scan shown behind the board for placing keys ove
 | `visible` | boolean | Shown or hidden. |
 | `locked` | boolean | When locked, the image can't be selected or moved on the board. |
 
-Files from version 0.17 and earlier hold the image itself in `image`, as a `data:image/…;base64,…` URL. They still open. `image` is written back, with `reference` last in the file, until the user has saved the image as a separate file. New files never have it.
-
 The reference image never reaches KiCad or the firmware.
 
 ## `keys[]`

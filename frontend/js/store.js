@@ -22,7 +22,6 @@ VM.store = (function ()
 		fileName: "",
 		filePath: null,    // where the design is saved, in the desktop program only
 		dirty: false,
-		embedded: null,    // { name, url }: an image from inside an older file, not yet saved as a file of its own
 		selection: [],     // key ids, "controller" or "reference"
 		alloc: null,       // { axis: "row" | "col", value: "ROW0" | "unconnected" }
 		calib: null,       // { points: [{ x, y }] } while scaling the reference image
@@ -76,15 +75,7 @@ VM.store = (function ()
 
 	function load(doc, fileName, path)
 	{
-		// files from 0.17 and earlier hold the image: take it out of the design, so undo stays quick
 		images = Object.create(null);
-		state.embedded = null;
-		if (doc.reference.image)
-		{
-			state.embedded = { name: doc.reference.name, url: doc.reference.image };
-			setImage(doc.reference.name, doc.reference.image);
-			delete doc.reference.image;
-		}
 		state.calib = null;
 		state.addMode = false;
 		state.propMode = null;

@@ -54,7 +54,7 @@
 
 ## Reference image
 
-- **GUI-010** [Decided] The design holds the reference image's **file name** and settings (position, size, rotation), never the image. An older file with an embedded image keeps it until the user has saved it as a separate file.
+- **GUI-010** [Decided] The design holds the reference image's **file name** and settings (position, size, rotation), never the image.
 - **GUI-028** [Decided] On opening a design, the desktop program looks for the image **in the design file's folder**. Only a plain file name is accepted, never a path. If the image can't be found, or in the web version, the user is told and can load it or carry on without it. Its settings are kept for when it is loaded later.
 - **GUI-011** [Decided] Calibration: the user clicks two points on the image and enters the real distance between them, in any unit, including keys ([Q06](../decisions/Q06-reference-image-calibration.md)).
 

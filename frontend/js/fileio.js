@@ -139,7 +139,7 @@ VM.fileio = (function ()
 	async function save(forceAs)
 	{
 		const doc = S.state.doc;
-		const text = M.serialise(doc, S.state.embedded);
+		const text = M.serialise(doc);
 		const stamp = text.match(/"modified": "([^"]+)"/);
 		doc.modified = stamp ? stamp[1] : doc.modified;
 		const api = VM.desktop.api();
@@ -173,7 +173,6 @@ VM.fileio = (function ()
 		openDesign: openDesign,
 		openDropped: openDropped,
 		loadText: loadText,
-		download: download,
 		save: function () { return save(false); },
 		saveAs: function () { return save(true); }
 	};

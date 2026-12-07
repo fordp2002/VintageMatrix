@@ -70,7 +70,6 @@ class WindowTest(unittest.TestCase):
             (root / "photo.png").write_bytes(PNG)
             (root / "found.json").write_text(design(), encoding="utf-8")
             (root / "missing.json").write_text(design(name="gone.png"), encoding="utf-8")
-            (root / "old.json").write_text(design(name="old.png", image=URL), encoding="utf-8")
             window, api = main.create()
             answers = []
             api._ask = lambda kind, **options: answers.pop(0)
@@ -120,14 +119,6 @@ class WindowTest(unittest.TestCase):
                 wait("document.getElementById('dlg-confirm').open", "missing image reported")
                 self.assertEqual(window.evaluate_js("document.getElementById('confirm-title').textContent"), "Reference image not found")
                 click("#confirm-cancel")
-
-                # an image inside an older design is saved as a file
-                answers.extend([str(root / "old.json"), str(root / "old.png")])
-                click("#btn-open")
-                wait("VM.store.state.fileName === 'old.json' && document.getElementById('dlg-confirm').open", "offer to save the image")
-                click("#confirm-ok")
-                wait("VM.store.state.embedded === null", "image taken out")
-                self.assertEqual((root / "old.png").read_bytes(), PNG)
 
                 # the page can't reach files the user hasn't chosen
                 with self.assertRaises(PermissionError):

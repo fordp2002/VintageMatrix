@@ -47,14 +47,10 @@ async function testFiles(page)
 	try
 	{
 		const reference = { name: "photo.png", pxW: 4, pxH: 2, x: 1000000, y: 2000000, width: 40000000, height: 20000000, rot: 5, foreground: 0.5, visible: true, locked: true };
-		const url = "data:image/png;base64," + PNG.toString("base64");
 		const image = path.join(root, "photo.png");
 		const design = path.join(root, "new.json");
-		const old = path.join(root, "old.json");
-		const write = (file, ref) => fs.writeFileSync(file, JSON.stringify({ format: "vintagematrix", version: 1, reference: ref, keys: [] }));
 		fs.writeFileSync(image, PNG);
-		write(design, reference);
-		write(old, Object.assign({}, reference, { image: url }));
+		fs.writeFileSync(design, JSON.stringify({ format: "vintagematrix", version: 1, reference, keys: [] }));
 
 		await openFile(page, design);
 		await page.click("#confirm-cancel");
@@ -71,20 +67,6 @@ async function testFiles(page)
 		await page.click("#btn-save");
 		const text = fs.readFileSync(await (await download).path(), "utf8");
 		check("saving downloads the design without the image", !text.includes("data:image") && JSON.parse(text).reference.name === "photo.png");
-
-		// older file: the image stays inside until it has been saved as a file
-		const saved = () => page.evaluate(() => VM.model.serialise(VM.store.state.doc, VM.store.state.embedded));
-		await openFile(page, old);
-		await page.click("#confirm-cancel");
-		check("embedded image is kept if not saved as a file", JSON.parse(await saved()).reference.image === url);
-		await openFile(page, old);
-		const out = page.waitForEvent("download");
-		await page.click("#confirm-ok");
-		check("embedded image can be saved as a file", fs.readFileSync(await (await out).path()).equals(PNG));
-		await page.waitForSelector("#dlg-confirm[open]");
-		await page.click("#confirm-ok");
-		await page.waitForFunction(() => VM.store.state.embedded === null);
-		check("and is then left out of the design", !(await saved()).includes("data:image"));
 	}
 	finally
 	{

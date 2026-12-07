@@ -11,6 +11,7 @@
 
 - **CON-001** [Proposed] A design is described in JSON, validated against a published JSON Schema (draft 2020-12) kept in `schema/`.
 - **CON-002** [Decided] Every configuration document carries a `schemaVersion` string (semver). Readers MUST reject a major version they do not understand, and SHOULD accept a newer minor version (preserving unknown fields per CON-005).
+- **CON-017** [Decided] **No backwards compatibility before version 1.0.** The file format may change without notice, and software MUST NOT carry code to read or convert older formats.
 - **CON-003** [Decided] A design is **one JSON file** ([Q03](../decisions/Q03-config-layout.md)).
 - **CON-015** [Decided] **The file holds only what is needed.** Software MUST NOT write empty sections, empty lists, or default values the user did not set. Values the user did set are kept as written, even if they equal a default (CON-006).
 

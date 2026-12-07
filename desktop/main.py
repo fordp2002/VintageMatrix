@@ -65,19 +65,6 @@ class Api:
         self._check(design)
         return files.image_beside(design, name)
 
-    def save_image(self, design, suggested, url):
-        """Save an image from inside an older design. Its file name, or None if cancelled."""
-        data = files.image_bytes(url)
-        folder = ""
-        if design:
-            self._check(design)
-            folder = str(Path(design).parent)
-        path = self._ask(webview.FileDialog.SAVE, directory=folder, save_filename=Path(suggested).name)
-        if not path:
-            return None
-        files.write_file(path, data)
-        return Path(path).name
-
     def close(self):
         """The page has agreed to close."""
         self._closing = True

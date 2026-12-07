@@ -73,7 +73,6 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - Hold Alt while drawing for a free line. It can then also turn the image so that line becomes level or upright, which helps with a photo taken at a slight angle.
   - **Keep the image file in the same folder as the design.** The design holds only its file name and settings. The desktop program finds the image when you open the design. In a web browser you load it yourself.
   - If the image can't be found, you're told, and you can carry on without it or load it. Its position and size are kept.
-  - A design from 0.17 or earlier has its image inside it. Opening one offers to save the image as a file; until you do, it stays inside the design.
 - **Checks:** the status bar counts warnings and errors. Click it, or **Validate**, for the list; clicking an item takes you to the key.
 - **Undo and redo:** every change can be undone (Ctrl+Z, Ctrl+Y). Closing the window with unsaved changes asks first.
 

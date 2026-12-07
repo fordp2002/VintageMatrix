@@ -88,12 +88,6 @@ VM.reference = (function ()
 		const replacing = has();
 		const sameSize = ref().pxW === px.w && ref().pxH === px.h;
 		S.setImage(file.name, url);
-		if (S.state.embedded && S.state.embedded.name === file.name)
-		{
-			// there's a file of this name now, so the copy in the design isn't needed
-			S.state.embedded = null;
-			S.state.dirty = true;
-		}
 		S.commit(replacing ? "Replace reference image" : "Add reference image", function (doc)
 		{
 			const r = doc.reference;
@@ -153,60 +147,10 @@ VM.reference = (function ()
 	// Called once a design file has been opened.
 	async function afterOpen()
 	{
-		if (S.state.embedded)
-		{
-			const ok = await ui.confirmBox("Reference image inside the design", "This design was saved by an older version, with its reference image inside it. Images are now kept as separate files. Save the image in the same folder as the design?", "Save image…", "Leave it inside");
-			if (ok)
-			{
-				await extract();
-			}
-		}
-		else if (has())
+		if (has())
 		{
 			await find();
 		}
-	}
-
-	/*
-	 * Save an embedded image as a file of its own, then leave it out of the
-	 * design from the next save. It stays in the design until the new file
-	 * is known to exist.
-	 */
-	async function extract()
-	{
-		const was = S.state.embedded;
-		const api = VM.desktop.api();
-		let name = was.name;
-		if (api)
-		{
-			name = await api.save_image(S.state.filePath, was.name, was.url);
-			if (!name)
-			{
-				return; // cancelled
-			}
-		}
-		else
-		{
-			VM.fileio.download(await (await fetch(was.url)).blob(), name);
-			const ok = await ui.confirmBox("Has the image been saved?", "Check that " + name + " has downloaded, and keep it in the same folder as the design. Then it can be taken out of the design.", "Take it out", "Leave it inside");
-			if (!ok)
-			{
-				return;
-			}
-		}
-		if (name === was.name)
-		{
-			S.state.embedded = null;
-			S.state.dirty = true;
-			S.notify("doc");
-		}
-		else
-		{
-			// the embedded copy goes with the old name, so undo brings it back
-			S.setImage(name, was.url);
-			set("Save reference image as a file", function (r) { r.name = name; });
-		}
-		ui.toast("Image saved as " + name + ". Save the design to finish.");
 	}
 
 	function pickFile()
@@ -505,11 +449,6 @@ VM.reference = (function ()
 		find().catch(function (e) { ui.toast(e.message, true); });
 	}
 
-	function guardedExtract()
-	{
-		extract().catch(function (e) { ui.toast(e.message, true); });
-	}
-
 	/*
 	 * The controls, used both in Project settings and in the properties
 	 * panel when the image is selected on the board.
@@ -536,7 +475,6 @@ VM.reference = (function ()
 				])
 			];
 		}
-		const embedded = S.state.embedded && S.state.embedded.name === r.name;
 		return [
 			el("div", { class: "titlebar" }, [
 				el("img", { src: url, alt: "", style: "width: 64px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line)" }),
@@ -547,10 +485,9 @@ VM.reference = (function ()
 			]),
 			el("div", { class: "titlebar" }, [
 				el("button", { type: "button", class: "btn small", text: "Replace…", onclick: pickFile }),
-				el("button", { type: "button", class: "btn small", text: "Remove", onclick: remove }),
-				embedded ? el("button", { type: "button", class: "btn small", text: "Save as a file…", onclick: guardedExtract }) : null
+				el("button", { type: "button", class: "btn small", text: "Remove", onclick: remove })
 			]),
-			el("p", { class: "hint", text: embedded ? "The image is inside the design file. Save it as a file in the same folder to keep the design small." : "Keep the image file in the same folder as the design." }),
+			el("p", { class: "hint", text: "Keep the image file in the same folder as the design." }),
 			el("div", { class: "grid2" }, [
 				el("div", { class: "field" }, ["Show", ui.seg([{ id: "yes", label: "Shown" }, { id: "no", label: "Hidden" }], r.visible ? "yes" : "no", function (v)
 				{

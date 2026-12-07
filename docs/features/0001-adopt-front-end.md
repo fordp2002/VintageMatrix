@@ -60,6 +60,8 @@ The front end depends on no other module (ARCH-001). The desktop program depends
 
 ## Compatibility
 
+> **Superseded 2026-12-07:** there is no backwards compatibility before version 1.0 (CON-017), so support for embedded images has been removed.
+
 Front end files from 0.17 and earlier still open. An image embedded in one stays embedded until the user has saved it as a separate file, so it can't be lost. A file with no autoroute setting now means off; a file that says on stays on. No design files in the v0.5 spec format are known to exist.
 
 ## Open questions touched

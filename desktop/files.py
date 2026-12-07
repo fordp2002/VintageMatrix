@@ -51,11 +51,3 @@ def image_beside(design, name):
     if not kind.startswith("image/") or not path.is_file():
         return None
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
-
-
-def image_bytes(url):
-    """The bytes of a base64 data: URL."""
-    head, _, data = url.partition(",")
-    if not head.startswith("data:image/") or not head.endswith(";base64"):
-        raise ValueError("That isn't an image.")
-    return base64.b64decode(data, validate=True)

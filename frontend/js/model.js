@@ -478,13 +478,6 @@ VM.model = (function ()
 		return Object.assign({}, raw, known);
 	}
 
-	// A file name for an embedded image that came without one.
-	function embeddedName(url)
-	{
-		const type = url.slice("data:image/".length).match(/^[a-z0-9]*/)[0];
-		return "reference-image." + (type === "jpeg" ? "jpg" : type || "png");
-	}
-
 	function isObj(v)
 	{
 		return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -551,16 +544,6 @@ VM.model = (function ()
 				keys: U.findGrid("keys", rg.keys || d.units.grid.keys).id
 			})
 		});
-		// older files used key-unit grids inside the imperial and metric lists
-		if (rg.in === "1u" || rg.in === "0.25u" || rg.mm === "1u" || rg.mm === "0.25u")
-		{
-			const was = out.units.gridSystem === "mm" ? rg.mm : rg.in;
-			if (was === "1u" || was === "0.25u")
-			{
-				out.units.gridSystem = "keys";
-				out.units.grid.keys = was === "1u" ? "1k" : "1/4k";
-			}
-		}
 
 		const rm = isObj(raw.matrix) ? raw.matrix : {};
 		out.matrix = keep(rm,
@@ -637,11 +620,9 @@ VM.model = (function ()
 
 		const rr = isObj(raw.reference) ? raw.reference : {};
 		const er = emptyReference();
-		// files from 0.17 and earlier hold the image itself; store.load() takes it out of the design
-		const embedded = typeof rr.image === "string" && /^data:image\//.test(rr.image) ? rr.image : null;
 		out.reference = keep(rr,
 		{
-			name: str(rr.name, "") || (embedded ? embeddedName(embedded) : ""),
+			name: str(rr.name, ""),
 			pxW: Math.max(0, int(rr.pxW, 0)),
 			pxH: Math.max(0, int(rr.pxH, 0)),
 			x: int(rr.x, er.x),
@@ -653,10 +634,6 @@ VM.model = (function ()
 			visible: bool(rr.visible, true),
 			locked: bool(rr.locked, true)
 		});
-		if (!embedded)
-		{
-			delete out.reference.image;
-		}
 		if (out.reference.name && (!out.reference.width || !out.reference.height))
 		{
 			out.reference.width = out.outline.width;
@@ -729,21 +706,10 @@ VM.model = (function ()
 		return out;
 	}
 
-	/*
-	 * The text written to disk. The reference image itself isn't part of
-	 * the design, only its file name. The exception is embedded, { name,
-	 * url }: an image that came inside an older file and hasn't been saved
-	 * as a file of its own yet. It's written back so it can't be lost.
-	 */
-	function serialise(doc, embedded)
+	// The text written to disk. The reference image isn't part of the design, only its file name (GUI-010).
+	function serialise(doc)
 	{
 		const copy = Object.assign({}, doc, { generator: GENERATOR, modified: nowIso() });
-		if (embedded && embedded.name === doc.reference.name)
-		{
-			// last, because the image data is long
-			delete copy.reference;
-			copy.reference = Object.assign({}, doc.reference, { image: embedded.url });
-		}
 		return JSON.stringify(copy, null, "\t") + "\n";
 	}
 
