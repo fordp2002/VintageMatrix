@@ -26,7 +26,7 @@ The matrix is the spine (PRIN-004). Schematic, PCB netlist, and firmware are all
 },
 "diode": {
 	"footprint": "Diode_SMD:D_SOD-123",
-	"offset": { "x": 0, "y": 5000000, "rot": 0 }
+	"offset": { "x": 4000000, "y": 4000000, "rot": 0 }
 }
 ```
 

@@ -54,7 +54,7 @@ Nothing here should be relied upon for production use yet. The design decisions 
 VintageMatrix treats the **keyboard matrix as the spine** of the whole design. One source of truth — the matrix model — flows into:
 
 - **PCB generation**: keys, diodes, and controllers placed from their positions, joined by net name to your own KiCad schematic
-- **Schematic generation**: *waiting for KiCad 11*, whose Python API adds schematic editing. KiCad 11 will be the minimum version.
+- **Schematic generation**: the matrix drawn on its own sheet of your KiCad project. Needs KiCad 11, for now a nightly build.
 - **Firmware configuration** — QMK, targeting **any QMK-supported microcontroller**
 - **Interface selection** — USB HID, PS/2 (Scan Code Set 2), or serial
 

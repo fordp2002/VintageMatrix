@@ -344,7 +344,7 @@ VM.model = (function ()
 		units: { gridSystem: "in", gridFollowsDisplay: true, grid: { in: U.DEFAULT_GRID.in, mm: U.DEFAULT_GRID.mm, keys: U.DEFAULT_GRID.keys } },
 		layout: "us",
 		matrix: { rows: [], cols: [], diodes: "per_key", direction: "COL2ROW" },
-		diode: { footprint: "Diode_SMD:D_SOD-123", offset: { x: 0, y: U.fromMm("5"), rot: 0 } },
+		diode: { footprint: "Diode_SMD:D_SOD-123", offset: { x: U.fromMm("4"), y: U.fromMm("4"), rot: 0 } },
 		defaults: { switch: "mx", keycap: "1u" },
 		controller: { kind: "none", mcu: "", rot: 0, pins: {} },
 		outline: { shape: "rectangle", dxf: null, cutouts: [] },
@@ -383,7 +383,7 @@ VM.model = (function ()
 			diode:
 			{
 				footprint: "Diode_SMD:D_SOD-123",
-				offset: { x: 0, y: U.fromMm("5"), rot: 0 }
+				offset: { x: U.fromMm("4"), y: U.fromMm("4"), rot: 0 }
 			},
 			defaults: { switch: kt.id, keycap: "1u" },
 			layout: "us",

@@ -38,6 +38,8 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 
 - **PCB-034** [Decided] The generator **places and connects** every diode the design's scheme requires (MAT-005), as tagged elements: `key:<id>/diode`, `row:<net name>/diode`, or `col:<net name>/diode`.
 - **PCB-035** [Decided] **Key diodes:** each key's switch and diode are wired in series between the key's row net and column net, with the diode oriented by `direction` (MAT-015). A key with Key diode set to No (KEY-018) has its switch wired directly between row and column.
+- **PCB-048** [Decided] Key diodes are **surface mount, on the back** of the board.
+- **PCB-049** [Proposed] The default `diode.offset` is 4 mm right and 4 mm down from the stem centre, which is clear of the holes and pads of the MX, Alps and Choc switches (PCB-047).
 - **PCB-036** [Proposed] **Pad conventions**, insisted on as for KEY-009: switch footprints have pads `1` and `2`; diode footprints have pad `1` = cathode and pad `2` = anode, as in KiCad's standard libraries. Footprints that don't follow these conventions are not supported.
 - **PCB-037** [Proposed] The net between a key's switch and its diode is named `VM_K_<key id>`.
 - **PCB-038** [Decided] **Row/column diodes:** one diode per row (or column) line, in series between the matrix line and the controller pin or connector side, oriented by `direction`.
@@ -70,7 +72,7 @@ The board file is shared: it holds both elements VintageMatrix manages and the u
 - **PCB-045** [Decided] Every footprint the generator places is **locked** in KiCad, like the outline (PCB-041), to show the user it is managed from the design.
 - **PCB-012** [Decided] The board file is user-owned: it lives in the user's KiCad project, is versioned by the user, and is not a disposable artifact. Disposability (PROV-001) applies to the tagged elements, not the file (PROV-008).
 - **PCB-013** [Proposed] An update is a single API operation (`generate pcb`). It reports every added, updated, removed, and restored element, and every ripped-up connection, as diagnostics (CON-013), keyed by the tag value.
-- **PCB-014** [Proposed] Two tagged elements with the same tag value is a **warning** (e.g. the user duplicated a switch). The generator keeps one, reconciles it, and removes the duplicate.
+- **PCB-014** [Proposed] Two tagged elements with the same tag value is a **warning** (e.g. the user duplicated a switch). The generator keeps one, reconciles it, and removes the duplicate. If the user copies a generated *symbol* to their own sheet, the copy and its footprint are theirs, whatever the tag says (PCB-005).
 
 ## Joining the user's schematic
 

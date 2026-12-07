@@ -18,6 +18,7 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`desktop/`](desktop/README.md) | The desktop program, the main target: Python, showing the front end in a window. |
 | [`frontend/`](frontend/README.md) | The design screen: a plain HTML/JS editor, also usable in a web browser. **Read [`frontend/AGENTS.md`](frontend/AGENTS.md) before changing it.** |
 | [`schema/`](schema/README.md) | JSON Schema for the design file. |
+| [`core/`](core/README.md) | Reading and checking a design, shared by the Python back ends. |
 | [`kicad/`](kicad/README.md) | The KiCad back end: schematic and board, through KiCad 11. Separate from firmware (ARCH-008). |
 | `firmware/` | The firmware back end (QMK). *(Not yet created.)* |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |

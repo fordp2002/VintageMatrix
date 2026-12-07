@@ -8,20 +8,26 @@ nanometres, as in the design (DIM-010), and angles are degrees.
 """
 
 import os
+import re
 import shutil
 from pathlib import Path
 
 from kipy import KiCad
 from kipy.annotation import AnnotationMatchMode, ForwardAnnotationSettings
-from kipy.board_types import ArcTrack, Field, Track
+from kipy.board_types import ArcTrack, BoardLayer, Field, Track
+from kipy.errors import ApiError
 from kipy.geometry import Angle, Vector2
 from kipy.proto.board import board_commands_pb2, board_jobs_pb2
-from kipy.proto.common.types import DocumentType
+from kipy.proto.common.types import DocumentType, HorizontalAlignment, PageSize
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
-from kipy.schematic_types import GlobalLabel, LocalLabel, SchematicField, SchematicPin, SheetSymbol
+from kipy.proto.schematic.schematic_types_pb2 import SchematicLabelSpinStyle, SchematicLineType, SchematicSymbolOrientation
+from kipy.schematic_types import GlobalLabel, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
 
 TAG = "VintageMatrix"  # the field that marks our parts (PCB-007, PCB-008)
+SHEET = "VintageMatrix matrix"
+SHEET_FILE = "vintagematrix-matrix.kicad_sch"  # how the generated sheet is recognised (SCH-012)
 MINIMUM = (10, 99)     # KiCad 11, including its nightly builds (KICAD-007)
+GRID = 1270000         # the schematic grid, 50 mil: pins only connect on it
 
 
 class KiCadError(Exception):
@@ -35,6 +41,114 @@ def find_kicad_cli():
         if path:
             return path
     raise KiCadError("KiCad 11 isn't installed, or KICAD_CLI doesn't point to its kicad-cli.")
+
+
+class Footprint:
+    """One of our footprints, as it was when it was read."""
+
+    def __init__(self, item):
+        self._item = item
+        self.name = str(item.definition.id)
+        self.x, self.y = item.position.x, item.position.y
+        self.rot = item.orientation.degrees % 360
+        self.back = item.layer == BoardLayer.BL_B_Cu
+        self.locked = item.locked
+        # KiCad names the net of a pin that isn't connected to anything
+        self.nets = {p.number: p.net.name for p in item.definition.pads if p.number and p.net.name and not p.net.name.startswith("unconnected-(")}
+
+
+class Sheet:
+    """One sheet of the schematic. Positions are on the 50 mil grid."""
+
+    def __init__(self, page):
+        self._page = page
+
+    def set_size(self, size):
+        """Paper size, such as A3."""
+        settings = self._page.get_page_settings()
+        settings.page_size = PageSize.Value("PS_" + size)
+        self._page.set_page_settings(settings)
+
+    def texts(self):
+        return [item.value for item in self._page.get_items() if isinstance(item, SchematicText)]
+
+    def write(self, text, x, y):
+        item = SchematicText()
+        item.position = Vector2.from_xy(x, y)
+        item.value = text
+        item.text.attributes.horizontal_alignment = HorizontalAlignment.HA_LEFT
+        item.text.attributes.size = Vector2.from_xy(GRID, GRID)
+        self._page.create_items(item)
+
+    def symbols(self):
+        """Our symbols, by tag."""
+        ours = {}
+        for symbol in self._page.get_symbols():
+            for field in symbol.user_fields:
+                if field.name == TAG:
+                    ours[field.text.value] = symbol
+        return ours
+
+    def is_from(self, symbol, name):
+        """Whether a symbol is this library symbol. Its copy in the schematic may have a number added."""
+        entry = name.split(":")[1]
+        return re.fullmatch(re.escape(entry) + r"(_\d+)?", symbol.definition.id.name) is not None
+
+    def clear(self, keep):
+        """Delete everything except our symbols with these tags."""
+        kept = {s.id.value for tag, s in self.symbols().items() if tag in keep}
+        doomed = [item for item in self._page.get_items() if item.id.value not in kept]
+        if doomed:
+            self._page.remove_items(doomed)
+
+    def place(self, symbol, reference, footprint, tag, x, y, turned=False):
+        """Place a library symbol, give it a footprint, and tag it as ours."""
+        placed = self._page.place_symbol_from_library(symbol, Vector2.from_xy(x, y), reference=reference)
+        field = SchematicField()
+        field.name = TAG
+        field.text.value = tag
+        field.visible = False
+        placed.user_fields = [*placed.user_fields, field]
+        return self.change(placed, symbol, footprint, x, y, turned)
+
+    def change(self, symbol, name, footprint, x, y, turned=False):
+        """Set a symbol's footprint and where it is drawn. name: its library symbol. turned: upside down.
+
+        KiCad reads a symbol back with the name of its copy in the schematic,
+        such as D_1, and would save that as the library symbol's name.
+        """
+        library, entry = name.split(":")
+        symbol.definition.id.library = library
+        symbol.definition.id.name = entry
+        symbol.footprint_field.text.value = footprint
+        symbol.position = Vector2.from_xy(x, y)
+        symbol.transform.orientation = SchematicSymbolOrientation.SSO_180 if turned else SchematicSymbolOrientation.SSO_0
+        return self._page.update_items([symbol])[0]
+
+    def pin(self, symbol, number):
+        """Where a pin of a symbol is."""
+        for child in symbol.definition.items:
+            if isinstance(child.item, SchematicPin) and child.item.number == number:
+                at = child.item.position
+                sign = -1 if symbol.transform.orientation == SchematicSymbolOrientation.SSO_180 else 1
+                return symbol.position.x + sign * at.x, symbol.position.y + sign * at.y
+        raise KiCadError(f"{symbol.reference} has no pin {number}.")
+
+    def wire(self, start, end):
+        line = SchematicLine()
+        line.type = SchematicLineType.SLT_WIRE
+        line.start, line.end = Vector2.from_xy(*start), Vector2.from_xy(*end)
+        self._page.create_items(line)
+
+    def label(self, net, at, side):
+        """A global label, so the net has the same name on every sheet (PCB-016). side: left, right or up."""
+        label = GlobalLabel()
+        label.position = Vector2.from_xy(*at)
+        label.spin_style = SchematicLabelSpinStyle.Value("SLSS_" + side.upper())
+        text = label.text
+        text.value = net
+        label.text = text
+        self._page.create_items(label)
 
 
 class Project:
@@ -57,6 +171,7 @@ class Project:
             version = self._kicad.get_version()
             if (version.major, version.minor) < MINIMUM:
                 raise KiCadError(f"KiCad 11 is needed, and this is {version.full_version}.")
+            self.has_new_schematic = not self.path.with_suffix(".kicad_sch").exists()
             self._open(".kicad_sch", DocumentType.DOCTYPE_SCHEMATIC)
             self._open(".kicad_pcb", DocumentType.DOCTYPE_PCB)
             self._schematic = self._kicad.get_schematic()
@@ -84,72 +199,64 @@ class Project:
         self._schematic.save()
         self._board.save()
 
+    def missing_footprints(self, names):
+        """Which of these footprints aren't in KiCad's libraries."""
+        libraries = sorted({name.split(":")[0] for name in names})
+        known = set()
+        for library in libraries:
+            try:
+                known.update(str(f) for f in self._kicad.get_library_footprints([library]))
+            except ApiError:
+                pass  # no such library
+        return sorted(set(names) - known)
+
     # ---------------------------------------------------------------- schematic
 
-    def sheet_names(self):
-        return [sheet.name for sheet in self._schematic.get_hierarchy()]
-
-    def add_sheet(self, name, file_name, x, y, width, height):
-        """Draw a new, empty sub-sheet on the root sheet."""
-        sheet = SheetSymbol()
-        sheet.position = Vector2.from_xy(x, y)
-        sheet.size = Vector2.from_xy(width, height)
-        sheet.name_field.text.value = name
-        sheet.filename_field.text.value = file_name
-        self._schematic.create_items(sheet)
-
-    def _sheet(self, name):
+    def _sheets(self):
+        """(the generated sheet or None, the user's sheets). The user may rename or move ours, so it goes by its file."""
+        ours, users = None, []
         for sheet in self._schematic.get_hierarchy():
-            if sheet.name == name:
-                return self._schematic.for_sheet(sheet)
-        raise KiCadError(f"There is no sheet called {name}.")
+            if Path(sheet.filename).name == SHEET_FILE:
+                ours = self._schematic.for_sheet(sheet)
+            else:
+                users.append(self._schematic.for_sheet(sheet))
+        return ours, users
 
-    def place_symbol(self, sheet, symbol, reference, footprint, tag, x, y):
-        """Place a library symbol, give it a footprint, and tag it as ours."""
-        page = self._sheet(sheet)
-        placed = page.place_symbol_from_library(symbol, Vector2.from_xy(x, y), reference=reference)
-        placed.footprint_field.text.value = footprint
-        field = SchematicField()
-        field.name = TAG
-        field.text.value = tag
-        field.visible = False
-        placed.user_fields = [*placed.user_fields, field]
-        page.update_items([placed])
+    def sheet(self):
+        """The generated sheet, or None if the schematic doesn't have it."""
+        ours, _ = self._sheets()
+        return Sheet(ours) if ours else None
 
-    def _symbol(self, page, tag):
-        for symbol in page.get_symbols():
-            if any(f.name == TAG and f.text.value == tag for f in symbol.user_fields):
-                return symbol
-        raise KiCadError(f"There is no symbol tagged {tag}.")
+    def add_sheet(self, width, height):
+        """Put the generated sheet on the root sheet, below everything already there."""
+        root = self._root()
+        lowest = 0
+        for item in root.get_items():
+            for at in ("position", "start", "end"):
+                if hasattr(item, at):
+                    size = item.size.y if isinstance(item, SheetSymbol) else 0
+                    lowest = max(lowest, getattr(item, at).y + size)
+        sheet = SheetSymbol()
+        sheet.position = Vector2.from_xy(25400000, (lowest // GRID + 20) * GRID)
+        sheet.size = Vector2.from_xy(width, height)
+        for field, text, y in (sheet.name_field, SHEET, -GRID), (sheet.filename_field, SHEET_FILE, height + GRID):
+            field.text.value = text
+            field.text.position = Vector2.from_xy(sheet.position.x, sheet.position.y + y)
+            field.text.attributes.size = Vector2.from_xy(GRID, GRID)
+            field.text.attributes.horizontal_alignment = HorizontalAlignment.HA_LEFT
+            field.visible = True
+        root.create_items(sheet)
+        return self.sheet()
 
-    def set_footprint(self, sheet, tag, footprint):
-        """Change the footprint of one of our symbols."""
-        page = self._sheet(sheet)
-        symbol = self._symbol(page, tag)
-        symbol.footprint_field.text.value = footprint
-        page.update_items([symbol])
+    def _root(self):
+        return self._schematic.for_sheet(self._schematic.get_hierarchy().root)
 
-    def remove_symbol(self, sheet, tag):
-        page = self._sheet(sheet)
-        page.remove_items([self._symbol(page, tag)])
+    def root_sheet(self):
+        return Sheet(self._root())
 
-    def label_pin(self, sheet, tag, pin, net, everywhere):
-        """Put a net label on a pin of one of our symbols (not rotated).
-
-        everywhere: the net is the same on every sheet, as rows and columns
-        are, rather than belonging to this sheet.
-        """
-        page = self._sheet(sheet)
-        symbol = self._symbol(page, tag)
-        pins = [c.item for c in symbol.definition.items if isinstance(c.item, SchematicPin) and c.item.number == pin]
-        if not pins:
-            raise KiCadError(f"{tag} has no pin {pin}.")
-        label = GlobalLabel() if everywhere else LocalLabel()
-        label.position = symbol.position + pins[0].position
-        text = label.text
-        text.value = net
-        label.text = text
-        page.create_items(label)
+    def references(self):
+        """Every reference in use, on all sheets."""
+        return {s.reference for sheet in self._schematic.get_hierarchy() for s in self._schematic.for_sheet(sheet).get_symbols()}
 
     # ---------------------------------------------------------------- board
 
@@ -157,7 +264,7 @@ class Project:
         """KiCad's own Update PCB from Schematic. Returns its report.
 
         It never deletes extra footprints or overrides locks: those options
-        cover the whole board, so they would change the user's parts (PCB-005).
+        cover the whole board, so they would change the user's parts (PCB-046).
         Ours are unlocked first and locked again afterwards (PCB-045).
         """
         self._lock(False)
@@ -173,61 +280,75 @@ class Project:
             raise KiCadError("KiCad couldn't update the board:\n" + result.report)
         return result.report
 
-    def _footprints(self):
-        """Our footprints, by tag."""
-        ours = {}
-        for footprint in self._board.get_footprints():
-            for field in footprint.texts_and_fields:
-                if isinstance(field, Field) and field.name == TAG:
-                    ours[field.text.value] = footprint
-        return ours
+    def _tagged(self):
+        """Our footprints, as (tag, footprint), those belonging to a symbol on our sheet first.
 
-    def _footprint(self, tag):
-        try:
-            return self._footprints()[tag]
-        except KeyError:
-            raise KiCadError(f"There is no footprint tagged {tag}.") from None
+        If the user copies one of our symbols to their own sheet, the copy has
+        our tag, but it and its footprint are theirs (PCB-005).
+        """
+        sheet, users_sheets = self._sheets()
+        ours = {s.id.value for s in sheet.get_symbols()} if sheet else set()
+        users = {s.id.value for page in users_sheets for s in page.get_symbols()}
+        linked, others = [], []
+        for footprint in self._board.get_footprints():
+            path = footprint.sheet_path.proto.path
+            symbol = path[-1].value if path else None
+            for field in footprint.texts_and_fields:
+                if isinstance(field, Field) and field.name == TAG and symbol not in users:
+                    (linked if symbol in ours else others).append((field.text.value, footprint))
+        return linked + others
 
     def _lock(self, locked):
-        ours = list(self._footprints().values())
+        ours = [f for _, f in self._tagged() if f.locked != locked]
         for footprint in ours:
             footprint.locked = locked
         if ours:
             self._board.update_items(ours)
 
     def footprints(self):
-        """Our footprints, by tag: name, position, rotation, lock and pad nets."""
-        return {tag: {
-            "footprint": str(f.definition.id),
-            "x": f.position.x,
-            "y": f.position.y,
-            "rot": f.orientation.degrees % 360,
-            "locked": f.locked,
-            "nets": {p.number: p.net.name for p in f.definition.pads if p.number},
-        } for tag, f in self._footprints().items()}
+        """Our footprints, by tag."""
+        return {tag: Footprint(f) for tag, f in reversed(self._tagged())}
 
-    def move_footprint(self, tag, x, y, rot):
-        """Move one of our footprints, first ripping up the tracks on it (PCB-027)."""
-        footprint = self._footprint(tag)
-        ripped = self.rip_up(tag)
-        footprint.position = Vector2.from_xy(x, y)
-        footprint.orientation = Angle.from_degrees(rot)
-        self._board.update_items([footprint])
+    def spare_footprints(self):
+        """Footprints whose tag another one already has, such as a copy the user made."""
+        seen, spare = set(), []
+        for tag, f in self._tagged():
+            if tag in seen:
+                spare.append((tag, Footprint(f)))
+            seen.add(tag)
+        return spare
+
+    def move(self, footprint, x, y, rot, back):
+        """Move a footprint, first ripping up the tracks on it (PCB-027). Returns how many."""
+        ripped = self.rip_up(footprint)
+        f = footprint._item
+        if footprint.back != back:
+            f.locked = False
+            self._board.update_items([f])
+            f = self._board.flip_items([f])[0]
+        f.position = Vector2.from_xy(x, y)
+        f.orientation = Angle.from_degrees(rot)
+        f.locked = True
+        self._board.update_items([f])
         return ripped
 
-    def remove_footprint(self, tag):
-        self.rip_up(tag)
-        self._board.remove_items([self._footprint(tag)])
+    def remove(self, footprint):
+        """Delete a footprint and the tracks on it. Returns how many tracks."""
+        ripped = self.rip_up(footprint)
+        self._board.remove_items([footprint._item])
+        return ripped
 
-    def rip_up(self, tag):
-        """Delete the tracks that end on one of our footprints. Returns how many.
+    def rip_up(self, footprint, pads=None):
+        """Delete the tracks that end on a footprint, or only on some of its pads. Returns how many.
 
         KiCad gives everything joined to a pad, however far away, so only the
         tracks that end on the pad itself are taken.
         """
+        if not self._board.get_tracks():
+            return 0
         doomed = {}
-        for pad in self._footprint(tag).definition.pads:
-            if not pad.number or not pad.net.name:
+        for pad in footprint._item.definition.pads:
+            if not pad.number or not pad.net.name or (pads is not None and pad.number not in pads):
                 continue
             for item in self._board.get_connected_items(pad):
                 if isinstance(item, (Track, ArcTrack)) and (self._board.hit_test(pad, item.start) or self._board.hit_test(pad, item.end)):

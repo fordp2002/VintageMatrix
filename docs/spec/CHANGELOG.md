@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-07 | Designs can be turned into a KiCad schematic and board: `core/` added, and `python -m kicad`. Key diodes are surface mount, on the back (PCB-048 decided), and by default where they fit every switch type (PCB-049 proposed). Generated sheets are recognised by file name (SCH-004, SCH-005, SCH-012), and copies of our symbols on the user's sheets are theirs (PCB-014). |
 | 0.6 | 2026-12-07 | Q04, Q13 and Q21 decided: sheet names (SCH-002), sheet symbols on the root sheet as an exception (SCH-003, SCH-008, SCH-009, SCH-011, SCH-012), and switch footprints from marbastlib (PCB-047). Generated sheets connect by global label (SCH-006). |
 | 0.6 | 2026-12-07 | KiCad 11's API checked, and the KiCad back end started in `kicad/` (KICAD-006, KICAD-008, KICAD-010; KICAD-015 proposed). The matrix goes into generated schematic sheets (PCB-016 reworded; PCB-015, PCB-017, PCB-018 removed; PCB-046 proposed; Q14 amended). KiCad and firmware back ends are separate (ARCH-008). Q04 and Q13 reopened; Q21 raised: switch footprints. |
 | 0.6 | 2026-12-07 | Q18 decided: the contract adopts the front end's file format, leaving out defaults (CON-002, CON-004, CON-006, CON-011, CON-015, MAT-002, MAT-005, MAT-006, MAT-011, MAT-020, KEY-003 to KEY-005, KEY-007, KEY-011, KEY-024, FW-010, FW-013, FW-017, PCB-021, PCB-034, PCB-040). `schema/` added. |

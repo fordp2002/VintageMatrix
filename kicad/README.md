@@ -4,7 +4,15 @@
 
 Turns a design into a KiCad schematic and board. It needs **KiCad 11** (KICAD-007), which is run without its window. It is separate from the firmware back end: neither uses the other (ARCH-008).
 
-**So far it is only the adapter**: the steps for drawing the schematic, updating the board, and placing, locking and removing our parts. Nothing reads a design yet.
+```sh
+kicad/.venv/bin/python -m kicad design.json keyboard/keyboard.kicad_pro --format text
+```
+
+Run it from the repository's top folder. It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
+
+**What it does so far:** switches, a diode for each key (on the back of the board) and stabilisers, drawn on their own schematic sheet, connected, and placed on the board.
+
+**Not yet:** the controller, diodes for whole rows or columns, the board outline ([Q20](../docs/decisions/Q20-board-outline-owner.md)), and starting it from the desktop program.
 
 ## Setting up
 
@@ -17,29 +25,34 @@ Turns a design into a KiCad schematic and board. It needs **KiCad 11** (KICAD-00
    ```
 
 2. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet.
-3. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
+3. In KiCad, open the Plugin and Content Manager and install **marbastlib**, which has the switches and stabilisers (PCB-047).
+4. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
 
 ## Tests
 
 ```sh
-.venv/bin/python -m unittest discover tests
+kicad/.venv/bin/python -m unittest discover -s kicad/tests -t .
 ```
 
-They run the real KiCad on a throwaway project, and are skipped if KiCad 11 isn't found. They are also the checks in KICAD-010, so run them again for each new KiCad build.
+Run them from the top folder. Most run the real KiCad on a throwaway project, and are skipped if KiCad 11 or marbastlib isn't found. Those in `test_adapter.py` are also the checks in KICAD-010, so run them again for each new KiCad build.
 
 ## Files
 
 | Path | Contents |
 |---|---|
+| `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
+| `update.py` | Brings a KiCad project into line with the plan |
+| `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
-| `tests/` | The KICAD-010 checks |
+| `tests/` | Tests, including the KICAD-010 checks |
 
 ## Things to know about KiCad
 
 - **The project must be closed in KiCad.** The adapter refuses a project that is open.
 - **Update PCB from Schematic covers the whole board.** It also brings across the user's own schematic changes, as it does when they run it themselves. Its options to delete extra footprints and override locks would change the user's parts too, so the adapter never uses them.
 - **Changing the footprint of a locked part fails**, and can mark the part "Do not place". The adapter unlocks our parts before an update and locks them afterwards.
+- **KiCad reads a symbol back under the name of its copy in the schematic**, such as `D_1` for `Device:D`. The adapter gives the library name again on every change, or KiCad would save the wrong one.
 - **There is no rip-up call.** KiCad can list everything joined to a pad, so the adapter deletes the tracks from that list that end on the pad.
 - **Importing a routed board deletes every track that isn't locked**, not only ours.
 

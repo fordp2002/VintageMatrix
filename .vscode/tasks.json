@@ -46,10 +46,10 @@
 		},
 		{
 			"label": "KiCad: run tests",
-			"detail": "Needs KiCad 11; set KICAD_CLI if it isn't found",
+			"detail": "And those for core. Needs KiCad 11 and marbastlib; set KICAD_CLI if it isn't found",
 			"type": "shell",
-			"command": ".venv/bin/python -m unittest discover tests",
-			"options": { "cwd": "${workspaceFolder}/kicad" },
+			"command": "kicad/.venv/bin/python -m unittest discover -s core/tests -t . && kicad/.venv/bin/python -m unittest discover -s kicad/tests -t .",
+			"options": { "cwd": "${workspaceFolder}" },
 			"problemMatcher": []
 		},
 		{
