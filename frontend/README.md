@@ -12,7 +12,7 @@ The editor that creates and changes a VintageMatrix design file. It's plain HTML
 
 It also works in a web browser, for designing only: open `index.html`. There, **Save** downloads a copy.
 
-You can also open a design by dragging a `.json` file onto the window; saving then asks where to put it (or downloads it, in a browser). `examples/terminal-40.json` is the layout from the UI study.
+You can also open a design by dragging a `.json` file onto the window; saving then asks where to put it (or downloads it, in a browser). `examples/terminal-40.json` is the layout from the UI study. `examples/zx81.json` is a Sinclair ZX81 keyboard with MX-style switches, a Pico and the original's matrix of 8 address lines by 5 data lines; its key spacing is approximate, and autorouting is turned on.
 
 For development, run `npm install` and `npx playwright install chromium` once, then `npm test`.
 
@@ -92,7 +92,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
 | `js/ui.js` | Panel-building helpers |
 | `js/canvas.js` | The board view |
 | `js/layouts-data.js` | The world layout table (generated; don't edit) |
-| `tools/build-layouts.js` | Builds the layout table from the X11 keyboard data |
+| `tools/build-layouts.js` | Builds the layout table from the X11 keyboard data, and the back ends' copy, `core/layouts.json` |
 | `js/presets.js` | Preset blocks of keys (QWERTY section, numeric keypad) and placing them |
 | `js/reference.js` | The reference image: loading, sizing, and scaling from two points |
 | `js/inspector.js` | The properties panel |

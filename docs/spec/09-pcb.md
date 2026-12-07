@@ -44,7 +44,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 - **PCB-048** [Decided] Key diodes are **surface mount, on the back** of the board.
 - **PCB-049** [Proposed] The default `diode.offset` is 4 mm right and 4 mm down from the stem centre, which is clear of the holes and pads of the MX, Alps and Choc switches (PCB-047).
 - **PCB-036** [Proposed] **Pad conventions**, insisted on as for KEY-009: switch footprints have pads `1` and `2`; diode footprints have pad `1` = cathode and pad `2` = anode, as in KiCad's standard libraries. Footprints that don't follow these conventions are not supported.
-- **PCB-037** [Proposed] The net between a key's switch and its diode is named `VM_K_<key id>`.
+- **PCB-037** [Proposed] The net between a key's switch and its diode has no label, so KiCad names it, such as `Net-(D1-A)`. It is recognised by the parts it joins, not by its name.
 - **PCB-038** [Decided] **Row/column diodes:** one diode per row (or column) line, in series between the matrix line and the controller pin or connector side, oriented by `direction`.
 - **PCB-039** [Proposed] With row/column diodes, the controller/connector side keeps the shared net name (MAT-011), so the contract with the user's schematic is unchanged. The matrix side is named `VM_<name>`.
 - **PCB-040** [Proposed] Row/column diodes are placed by the user on the canvas (GUI-017), and their position is stored in the design; the field is added when this is built. A row/column diode with no position is reported as a warning and is not placed.
@@ -59,7 +59,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 The board file is shared: it holds both elements VintageMatrix manages and the user's own work.
 
 - **PCB-007** [Decided] Every footprint the generator adds carries a custom **VintageMatrix field** holding a reference to the design object it comes from. The tag is simply how the generator recognises its own footprints for PCB-005.
-- **PCB-005** [Decided] **The generator only edits things that are its own.** It never adds to, modifies, or removes anything else on the board. Its own things are its tagged footprints (PCB-007) and the outline it drew (PCB-044).
+- **PCB-005** [Decided] **The generator only edits things that are its own.** It never adds to, modifies, or removes anything else on the board. Its own things are its tagged footprints (PCB-007) and the outline it drew (PCB-044). It also sets the date in the title block (KICAD-017).
 - **PCB-008** [Proposed] The field is named `VintageMatrix` and hidden on all layers. Its value is `<kind>:<id>/<role>`, built from stable design IDs (CON-010), e.g. `key:k_a/switch`, `key:k_a/diode`, `key:k_a/stab`. Each value is unique on the board.
 - **PCB-011** [Decided] The generator creates only its own things (PCB-005). Apart from managing them, its only action on the board is ripping up tracks connected to its parts (PCB-027, PCB-028). The outline it drew is recognised by a custom property (PCB-044) ([Q15](../decisions/Q15-tagging-untaggable-pcb-items.md)).
 

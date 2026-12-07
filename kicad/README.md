@@ -10,7 +10,7 @@ kicad/.venv/bin/python -m kicad design.json --format text
 
 This is what the desktop program's **Update KiCad** button does. Run it from the repository's top folder. The project goes in the folder `design-kicad` beside the design, unless you add the path of a `.kicad_pro` file (KICAD-016). It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
 
-**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. The design's board outline is drawn too, in the middle of the paper. To draw your own in KiCad, delete ours first: yours is then left alone (PCB-044). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
+**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). The design's board outline is drawn too, in the middle of the paper. To draw your own in KiCad, delete ours first: yours is then left alone (PCB-044). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
 
 **Autorouting:** if **Autoroute on update** is ticked in the design, [Freerouting](https://www.freerouting.app/) then adds the missing tracks. It runs on your own computer, and the board isn't sent anywhere (PCB-033). It never changes or removes tracks that are already there (PCB-053). To have it start again, delete the tracks in KiCad and save, then update. It stops after ten minutes and keeps what it has done. If the board has copper zones, refill them in KiCad afterwards (press B).
 
@@ -51,6 +51,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | Path | Contents |
 |---|---|
 | `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
+| `arrange.py` | Where each key goes on the schematic. Doesn't use KiCad |
 | `models.py` | Makes the 3D models of switches and keycaps. Doesn't use KiCad |
 | `update.py` | Brings a KiCad project into line with the plan |
 | `route.py` | Autorouting: runs Freerouting |
@@ -68,6 +69,8 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 - **KiCad reads a symbol back under the name of its copy in the schematic**, such as `D_1` for `Device:D`. The adapter gives the library name again on every change, or KiCad would save the wrong one.
 - **KiCad's checks say the Pico doesn't match its library.** Changing a footprint through the API resets a fill setting on its keep-out areas, which have no fill. It is harmless.
 - **The Python binding moves a footprint's keep-out areas twice.** The adapter puts them back after each move.
+- **The names of a part don't move with its symbol** in the schematic. The adapter moves them.
+- **KiCad doesn't add junction dots** to wires drawn through the API. The adapter draws them.
 - **There is no rip-up call.** KiCad can list everything joined to a pad, so the adapter deletes the tracks from that list that end on the pad.
 - **Importing a routed board deletes every track that isn't locked**, not only ours, and Freerouting changes most of the tracks it is given. The adapter locks them all while the board is routed, then unlocks those it locked.
 

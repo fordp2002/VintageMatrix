@@ -9,7 +9,8 @@ from pathlib import Path
 
 from core import design
 
-EXAMPLE = Path(__file__).resolve().parents[2] / "frontend" / "examples" / "terminal-40.json"
+EXAMPLES = Path(__file__).resolve().parents[2] / "frontend" / "examples"
+EXAMPLE = EXAMPLES / "terminal-40.json"
 
 
 def load(**fields):
@@ -39,6 +40,8 @@ class DesignTest(unittest.TestCase):
         d, _, found = design.load(EXAMPLE)
         self.assertEqual(len(d["keys"]), 31)
         self.assertEqual({f["code"] for f in found}, {"NOT_CONNECTED_YET"})
+        d, _, found = design.load(EXAMPLES / "zx81.json")
+        self.assertEqual((len(d["keys"]), found), (40, []))
 
     def test_unusable_files(self):
         """Covers: CON-001, CON-013"""

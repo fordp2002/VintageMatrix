@@ -26,7 +26,7 @@ from kipy.proto.common.types import DocumentType, HorizontalAlignment, PageSize
 from kipy.proto.common.types.base_types_pb2 import PageSettings
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
 from kipy.proto.schematic.schematic_types_pb2 import SchematicLabelSpinStyle, SchematicLineType, SchematicSymbolOrientation
-from kipy.schematic_types import GlobalLabel, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
+from kipy.schematic_types import GlobalLabel, Junction, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
 
 TAG = "VintageMatrix"  # the field that marks our parts (PCB-007, PCB-008)
 SHEET = "VintageMatrix matrix"
@@ -69,8 +69,9 @@ class Footprint:
         self.back = item.layer == BoardLayer.BL_B_Cu
         self.locked = item.locked
         self.models = [m.filename for m in item.definition.models]
-        # leaving out the names KiCad makes up for nets that nobody has named
-        self.nets = {p.number: p.net.name for p in item.definition.pads if p.number and p.net.name and not p.net.name.startswith(("unconnected-(", "Net-("))}
+        nets = {p.number: p.net.name for p in item.definition.pads if p.number and p.net.name and not p.net.name.startswith("unconnected-(")}
+        self.unnamed = {pad: net for pad, net in nets.items() if net.startswith("Net-(")}  # nets that nobody has named, so KiCad made up a name
+        self.nets = {pad: net for pad, net in nets.items() if pad not in self.unnamed}
 
 
 class Sheet:
@@ -85,15 +86,21 @@ class Sheet:
         settings.page_size = PageSize.Value("PS_" + size)
         self._page.set_page_settings(settings)
 
+    def set_date(self, date):
+        """The date in the title block. The rest of it stays as it is."""
+        block = self._page.get_title_block()
+        block.date = date
+        self._page.set_title_block(block)
+
     def texts(self):
         return [item.value for item in self._page.get_items() if isinstance(item, SchematicText)]
 
-    def write(self, text, x, y):
+    def write(self, text, x, y, size=GRID, middle=False):
         item = SchematicText()
         item.position = Vector2.from_xy(x, y)
         item.value = text
-        item.text.attributes.horizontal_alignment = HorizontalAlignment.HA_LEFT
-        item.text.attributes.size = Vector2.from_xy(GRID, GRID)
+        item.text.attributes.horizontal_alignment = HorizontalAlignment.HA_CENTER if middle else HorizontalAlignment.HA_LEFT
+        item.text.attributes.size = Vector2.from_xy(size, size)
         self._page.create_items(item)
 
     def labels(self):
@@ -121,7 +128,7 @@ class Sheet:
         if doomed:
             self._page.remove_items(doomed)
 
-    def place(self, symbol, reference, footprint, tag, x, y, turned=False):
+    def place(self, symbol, reference, footprint, tag, x, y, rot=0, names=None):
         """Place a library symbol, give it a footprint, and tag it as ours."""
         placed = self._page.place_symbol_from_library(symbol, Vector2.from_xy(x, y), reference=reference)
         field = SchematicField()
@@ -129,10 +136,11 @@ class Sheet:
         field.text.value = tag
         field.visible = False
         placed.user_fields = [*placed.user_fields, field]
-        return self.change(placed, symbol, footprint, x, y, turned)
+        return self.change(placed, symbol, footprint, x, y, rot, names)
 
-    def change(self, symbol, name, footprint, x, y, turned=False):
-        """Set a symbol's footprint and where it is drawn. name: its library symbol. turned: upside down.
+    def change(self, symbol, name, footprint, x, y, rot=0, names=None):
+        """Set a symbol's footprint and where it is drawn. name: its library symbol. rot: 0, 90, 180 or 270, anticlockwise.
+        names: where its reference and its value start, measured from the symbol, or None to hide one. Without names, they move with the symbol.
 
         KiCad reads a symbol back with the name of its copy in the schematic,
         such as D_1, and would save that as the library symbol's name.
@@ -141,18 +149,32 @@ class Sheet:
         symbol.definition.id.library = library
         symbol.definition.id.name = entry
         symbol.footprint_field.text.value = footprint
+        # KiCad keeps these texts where they are when the symbol moves
+        dx, dy = x - symbol.position.x, y - symbol.position.y
+        for n, field in enumerate((symbol.reference_field, symbol.value_field)):
+            text = field.text
+            if names:
+                field.visible = names[n] is not None
+            if names and names[n]:
+                text.position = Vector2.from_xy(x + names[n][0], y + names[n][1])
+                text.attributes.horizontal_alignment = HorizontalAlignment.HA_RIGHT if rot in (90, 180) else HorizontalAlignment.HA_LEFT
+                text.attributes.angle = rot % 180  # turned back, so that it reads across
+            elif not names:
+                text.position = Vector2.from_xy(text.position.x + dx, text.position.y + dy)
+            field.text = text
         symbol.position = Vector2.from_xy(x, y)
-        symbol.transform.orientation = SchematicSymbolOrientation.SSO_180 if turned else SchematicSymbolOrientation.SSO_0
+        symbol.transform.orientation = SchematicSymbolOrientation.Value(f"SSO_{rot}")
         return self._page.update_items([symbol])[0]
 
     def pins(self, symbol):
         """Where the pins of a symbol are: {number: (name, (x, y))}."""
-        sign = -1 if symbol.transform.orientation == SchematicSymbolOrientation.SSO_180 else 1
+        # how far right and down a pin goes, for each step right and down in the library symbol
+        xx, xy = {"SSO_90": (0, 1), "SSO_180": (-1, 0), "SSO_270": (0, -1)}.get(SchematicSymbolOrientation.Name(symbol.transform.orientation), (1, 0))
         found = {}
         for child in symbol.definition.items:
             if isinstance(child.item, SchematicPin):
                 at = child.item.position
-                found[child.item.number] = (child.item.name, (symbol.position.x + sign * at.x, symbol.position.y + sign * at.y))
+                found[child.item.number] = (child.item.name, (symbol.position.x + xx * at.x + xy * at.y, symbol.position.y - xy * at.x + xx * at.y))
         return found
 
     def pin(self, symbol, number):
@@ -164,6 +186,12 @@ class Sheet:
         line.type = SchematicLineType.SLT_WIRE
         line.start, line.end = Vector2.from_xy(*start), Vector2.from_xy(*end)
         self._page.create_items(line)
+
+    def junction(self, at):
+        """The dot where wires meet."""
+        dot = Junction()
+        dot.position = Vector2.from_xy(*at)
+        self._page.create_items(dot)
 
     def label(self, net, at, side):
         """A global label, so the net has the same name on every sheet (PCB-016). side: left, right, up or bottom."""
@@ -184,9 +212,10 @@ class Project:
 
     def __init__(self, path, kicad_cli=None):
         self.path = Path(path).absolute().with_suffix(".kicad_pro")
-        locks = list(self.path.parent.glob(f"~{self.path.stem}.kicad_*.lck"))
+        self._locks = {}
+        locks = self._find_locks()
         if locks:
-            raise KiCadError(f"{self.path.stem} is open in KiCad. Close it there first. If it isn't open, KiCad didn't finish properly last time: delete {locks[0]} and try again.")
+            raise KiCadError(f"{self.path.stem} is open in KiCad. Close it there first. If it isn't open, KiCad didn't finish properly last time: delete {next(iter(locks))} and try again.")
         cli = kicad_cli or find_kicad_cli()
         try:
             self._kicad = KiCad(headless=True, kicad_cli_path=cli, timeout_ms=60000)
@@ -201,6 +230,7 @@ class Project:
             self.has_new_board = not self.path.with_suffix(".kicad_pcb").exists()
             self._open(".kicad_sch", DocumentType.DOCTYPE_SCHEMATIC)
             self._open(".kicad_pcb", DocumentType.DOCTYPE_PCB)
+            self._locks = self._find_locks()
             self._schematic = self._kicad.get_schematic()
             self._board = self._kicad.get_board()
             self._kicad.load_all_libraries()
@@ -226,6 +256,13 @@ class Project:
                     break
                 time.sleep(0.05)
         self._kicad.close()
+        # now and then KiCad leaves its lock behind. Each one is different, so this can't remove anyone else's.
+        for lock, text in self._find_locks().items():
+            if self._locks.get(lock) == text:
+                lock.unlink(missing_ok=True)
+
+    def _find_locks(self):
+        return {lock: lock.read_bytes() for lock in self.path.parent.glob(f"~{self.path.stem}.kicad_*.lck")}
 
     def __enter__(self):
         return self
@@ -340,6 +377,13 @@ class Project:
         command.document.CopyFrom(self._board._doc)
         command.page_settings.CopyFrom(settings)
         self._board._kicad.send(command, PageSettings)
+
+    def set_date(self, date):
+        """The date in the board's title block. The rest of it stays as it is."""
+        block = self._board.get_title_block_info()
+        if block.date != date:
+            block.date = date
+            self._board.set_title_block_info(block)
 
     def origin(self):
         """Where the design's origin is on the board, or None if it hasn't been decided."""

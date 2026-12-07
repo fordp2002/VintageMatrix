@@ -6,6 +6,8 @@ What every Python back end needs from a design: reading the file, filling in the
 
 `design.load(path)` returns the design, a fingerprint of the file, and a list of diagnostics (CON-013). The design is `None` if the file can't be used. The defaults come from [`schema/design.schema.json`](../schema/README.md), so they are written down only once.
 
+`legends.main_legend(design, key)` returns what a key does without Shift, such as `Q` (KEY-028). Its table of national layouts, `layouts.json`, is generated: run `npm run layouts` in `frontend/` instead of editing it.
+
 ## Tests
 
 From the top folder, with any Python that has `requirements.txt` installed, such as the one `kicad/setup.sh` makes:
@@ -16,4 +18,4 @@ kicad/.venv/bin/python -m unittest discover -s core/tests -t .
 
 ## Specification
 
-Reads every section of the design and writes none. Implements part of `CON` ([01-contract](../docs/spec/01-contract.md)), `MAT` ([03-matrix](../docs/spec/03-matrix.md)) and `API` ([07-api](../docs/spec/07-api.md)). Licensed GPL-2.0-or-later.
+Reads every section of the design and writes none. Implements part of `CON` ([01-contract](../docs/spec/01-contract.md)), `MAT` ([03-matrix](../docs/spec/03-matrix.md)), `KEY` ([04-keys](../docs/spec/04-keys.md)) and `API` ([07-api](../docs/spec/07-api.md)). Licensed GPL-2.0-or-later.

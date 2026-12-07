@@ -36,7 +36,7 @@ The format is the front end's ([Q18](../decisions/Q18-file-format-reconciliation
 | Field | Owner module | Specified in |
 |---|---|---|
 | `format`, `version` | Core | CON-002 |
-| `generator`, `created`, `modified` | Core | The program that last wrote the file, and when. Information only. |
+| `generator`, `created`, `modified` | Core | The program that last wrote the file, and when. Information only; `modified` is the date in KiCad's title blocks (KICAD-017). |
 | `name`, `description` | Core | Free text. |
 | `nextId` | Core | CON-016 |
 | `units` | Design screen | [06-design-screen](06-design-screen.md). How the design is shown, never what it contains. |

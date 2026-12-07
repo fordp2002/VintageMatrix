@@ -57,6 +57,7 @@
 - **KEY-025** [Decided] **A key shows the standard legend for its keycode in the design's layout** (KEY-027): `KC_3` shows `£` and `3` with a UK layout, `#` and `3` with a US one. The user can **override** it.
 - **KEY-026** [Decided] `legends` holds overrides only. A position that is absent shows the standard legend; a position that is present replaces it, and an empty string leaves it blank. Standard legends are never written to the file. Tools that read the design (ARCH-007) derive them from the keycode and layout the same way.
 - **KEY-027** [Decided] `layout` names the one national layout the design is worked in, as an xkeyboard-config ID (`gb`, `de`, `us:dvorak`). It sets the standard legends and the shape of the presets. It never changes a keycode, because keycodes name key positions. If absent, it is `us`.
+- **KEY-028** [Proposed] A key's **main legend** is what it does without Shift, such as `Q`, `1` or `Enter`. It is used where there is room for only one, such as the schematic (SCH-013). It is the legend, standard or overridden, at the position where the standard one is printed. If that is blank, it is the first override found in the order `c`, `bl`, `tl`, `tr`, `br`. A space bar with no legend is called `Space`.
 - **KEY-008** [Decided] `keycodes` is meaningful only to firmware. A keyboard without firmware (PRIN-009, FW-010) does not need them, so they cannot be unconditionally required ([Q08](../decisions/Q08-key-field-defaults.md)).
 
 ## PCB outline

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from core.design import connected, diagnostic, key_name
+from core.legends import main_legend
 
 from . import models
 
@@ -61,6 +62,7 @@ class Part:
     nets: dict = field(default_factory=dict)  # pin number to net name; absent pins aren't connected
     pins: dict = field(default_factory=dict)  # controllers only: QMK pin name to net name
     models: dict = field(default_factory=dict)  # 3D model file name to its contents, for parts whose library has none
+    legend: str = ""        # switches only: the key's main legend
     ref: str = ""           # controllers only: the reference the design asks for
 
 
@@ -124,10 +126,15 @@ def edges(design):
     return {"outline": (0, 0, outline["width"], outline["height"]), **cutouts}
 
 
+def between(key_id):
+    """The plan's name for the net between a switch and its diode. KiCad gives it another (PCB-037)."""
+    return f"VM_K_{key_id}"
+
+
 def _key(design, key, diodes):
     tag, x, y, rot = f"key:{key['id']}", key["x"], key["y"], key["rot"]
     row, col = key["row"], key["col"]
-    switch = Part(f"{tag}/switch", "Switch:SW_Push", "SW", SWITCHES[key["switch"]], x, y, rot)
+    switch = Part(f"{tag}/switch", "Switch:SW_Push", "SW", SWITCHES[key["switch"]], x, y, rot, legend=main_legend(design, key))
     switch.models = {f"switch-{key['switch']}.step": _switch_model(key["switch"]), f"cap-{key['switch']}-{key['keycap']}.step": _cap_model(key["switch"], key["keycap"], design["pitch"]["x"], design["pitch"]["y"])}
     parts = [switch]
     if connected(col):
@@ -139,10 +146,9 @@ def _key(design, key, diodes):
         parts.append(diode)
         if connected(row) and connected(col):
             # column, switch, diode, row. Pad 1 of a diode is its cathode (PCB-036).
-            between = f"VM_K_{key['id']}"
-            switch.nets["2"] = between
+            switch.nets["2"] = between(key["id"])
             row_pin, switch_pin = ("1", "2") if design["matrix"]["direction"] == "COL2ROW" else ("2", "1")
-            diode.nets = {row_pin: row, switch_pin: between}
+            diode.nets = {row_pin: row, switch_pin: between(key["id"])}
     elif connected(row):
         switch.nets["2"] = row
     if (key["switch"], key["keycap"]) in STABILISERS:

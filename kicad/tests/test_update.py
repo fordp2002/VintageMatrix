@@ -12,11 +12,12 @@ from unittest import mock
 
 from kipy.board_types import BoardLayer, BoardRectangle, Track
 from kipy.geometry import Vector2
+from kipy.schematic_types import GlobalLabel
 
 from kicad import route as router
 from kicad import update as updater
 from kicad.adapter import KiCadError, Project
-from kicad.tests.test_plan import BASE, U, key
+from kicad.tests.test_plan import BASE, U, key, parts
 
 
 class UpdateTest(unittest.TestCase):
@@ -72,10 +73,51 @@ class UpdateTest(unittest.TestCase):
             project.save()
         self.assertEqual(self.update([key(0, col="COL1")]), {"NET_CHANGED": ["key:k_0/switch"]})
         with Project(self.path) as project:
-            self.assertEqual([t.net.name for t in project._board.get_tracks()], ["VM_K_k_0"])
+            self.assertEqual([t.net.name for t in project._board.get_tracks()], ["Net-(D1-A)"])
             self.assertIn(hole.id.value, [f.id.value for f in project._board.get_footprints()])
             self.assertEqual(len([f for f in project._board.get_footprints() if f.reference_field.text.value == "D7"]), 1)
             self.assertEqual(project.footprints()["key:k_0/switch"].nets["1"], "COL1")
+
+    def test_the_sheet_is_drawn_as_the_keyboard(self):
+        """Covers: PCB-037, SCH-006, SCH-013, MAT-008"""
+        def at(project, n):
+            symbol = project.sheet().symbols()[f"key:k_{n}/switch"]
+            name = symbol.reference_field.text.position
+            return symbol.position.x, symbol.position.y, name.x - symbol.position.x, name.y - symbol.position.y
+
+        def place(n, across, down, **more):
+            return {"id": f"k_{n}", "x": int(across * U), "y": down * U, **more}
+
+        matrix = {"rows": ["A8", "A9", "A10"], "cols": ["D0", "D1"]}
+        keys = [
+            place(0, 0, 0, row="A8", col="D0", keycodes=["KC_Q"]), place(1, 1, 0, row="A8", col="D1"), place(2, 2, 0, row="A9", col="D1"), place(3, 3, 0, row="A9", col="D0"),
+            place(4, 0.5, 1, row="A10", col="D0"), place(5, 1.5, 1, row="A10", col="D1", diode=False), place(6, 2.5, 1, col="D1"),
+            place(7, 3.5, 1, row="A8", col="D1"),  # shares with k_1
+        ]
+        for direction in ("COL2ROW", "ROW2COL"):
+            more = {"matrix": {**matrix, "direction": direction}}
+            self.update(keys, **more)
+            with Project(self.path) as project:
+                # every line and label joins what the design says, and nothing else
+                placed = project.footprints()
+                updater._name_diode_nets(placed)
+                self.assertEqual({tag: f.nets for tag, f in placed.items()}, {tag: p.nets for tag, p in parts(keys, **more).items()})
+                places = {n: at(project, n) for n in range(8)}
+                labels = [i.text.value for i in project.sheet()._page.get_items() if isinstance(i, GlobalLabel)]
+                self.assertIn("Q", project.sheet().texts())
+            # one label for each line: four columns and one key of its own, and two rows, one row and one key of its own
+            self.assertEqual(sorted(labels), ["A10", "A8", "A8", "A9", "D0", "D0", "D1", "D1", "D1"])
+            for n in range(4):
+                self.assertEqual(places[n][0], places[n + 4][0])
+                self.assertEqual((places[n][1], places[n + 4][1]), (places[0][1], places[4][1]))
+            # and a second update changes nothing
+            self.assertEqual(self.update(keys, **more), {"NOT_CONNECTED_YET": ["/keys/6/row"]})
+        # a part's name goes with it
+        self.update([place(0, 0, 2, row="A8", col="D0"), *keys[1:]], **more)
+        with Project(self.path) as project:
+            moved = at(project, 0)
+        self.assertNotEqual(moved[:2], places[0][:2])
+        self.assertEqual(moved[2:], places[0][2:])
 
     def test_outline_in_the_middle_of_the_paper(self):
         """Covers: PCB-044, PCB-052"""
@@ -105,6 +147,26 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(self.update([key(0)], outline=outline), {})
         with Project(self.path) as project:
             self.assertEqual(project.edges(), ({}, True))
+
+    def test_date_in_the_title_blocks(self):
+        """Covers: KICAD-017"""
+        def blocks(project):
+            return project.sheet()._page.get_title_block(), project._board.get_title_block_info()
+
+        self.update([key(0)], modified="2026-12-07T16:32:10Z")
+        with Project(self.path) as project:
+            self.assertEqual([b.date for b in blocks(project)], ["2026-12-07 16:32 UTC"] * 2)
+            self.assertEqual(project._schematic.get_title_block().date, "")  # the root sheet is the user's
+            board = blocks(project)[1]
+            board.title = "My board"
+            project._board.set_title_block_info(board)
+            project.save()
+        self.update([key(0)], modified="2026-12-08T09:05:00+01:00")
+        for modified in ("", "yesterday"):  # no use, so the date stays
+            self.update([key(0)], modified=modified)
+        with Project(self.path) as project:
+            self.assertEqual([b.date for b in blocks(project)], ["2026-12-08 08:05 UTC"] * 2)
+            self.assertEqual(blocks(project)[1].title, "My board")
 
     def test_3d_models(self):
         """Covers: PCB-051"""
@@ -212,12 +274,12 @@ class UpdateTest(unittest.TestCase):
         with Project(self.path) as project:
             before = tracks(project)
             self.assertFalse(any(t[-1] for t in before.values()))
-            self.assertEqual({t[0] for t in before.values()}, {"ROW0", "VM_K_k_0", "VM_K_k_1"})
+            self.assertEqual({t[0] for t in before.values()}, {"ROW0", "Net-(D1-A)", "Net-(D2-A)"})
             # the user locks one piece, and deletes a connection
             mine = project._board.get_tracks()[0]
             mine.locked = True
             project._board.update_items([mine])
-            gone = "VM_K_k_1" if mine.net.name != "VM_K_k_1" else "VM_K_k_0"
+            gone = "Net-(D2-A)" if mine.net.name != "Net-(D2-A)" else "Net-(D1-A)"
             project._board.remove_items([i for i in (*project._board.get_tracks(), *project._board.get_vias()) if i.net.name == gone])
             before = tracks(project)
             project.save()

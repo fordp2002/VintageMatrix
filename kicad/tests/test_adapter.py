@@ -47,7 +47,7 @@ def draw_key(sheet, n):
     """One switch and its diode, between COL<n> and ROW0."""
     y = (40 + 16 * n) * adapter.GRID
     switch = sheet.place("Switch:SW_Push", f"SW{n + 1}", SWITCH, f"key:k_{n}/switch", 40 * adapter.GRID, y)
-    diode = sheet.place("Device:D", f"D{n + 1}", DIODE, f"key:k_{n}/diode", 60 * adapter.GRID, y, turned=True)
+    diode = sheet.place("Device:D", f"D{n + 1}", DIODE, f"key:k_{n}/diode", 60 * adapter.GRID, y, rot=180)
     sheet.label(f"COL{n}", sheet.pin(switch, "1"), "left")
     sheet.wire(sheet.pin(switch, "2"), sheet.pin(diode, "2"))
     sheet.label(f"VM_K_k_{n}", sheet.pin(switch, "2"), "up")
@@ -125,6 +125,19 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(list(self.path.parent.glob("~*.lck")), [])
             self.assertNotEqual(subprocess.run(["pgrep", "-f", socket], check=False, capture_output=True).returncode, 0)
 
+    def test_a_lock_left_behind(self):
+        """Covers: KICAD-015"""
+        locks = self.project._find_locks()
+        self.assertTrue(locks)
+        self.project.close()
+        for left, stays in ((dict(locks), False), ({lock: b"someone else's" for lock in locks}, True)):
+            for lock, text in left.items():
+                lock.write_bytes(text)
+            self.project.close()
+            self.assertEqual([lock.exists() for lock in locks], [stays] * len(locks))
+        for lock in locks:
+            lock.unlink()
+
     def test_opening_the_window(self):
         cli = self.path.parent / "kicad-cli-test"
         window = self.path.parent / "kicad-test"
@@ -143,7 +156,7 @@ class AdapterTest(unittest.TestCase):
         """Covers: SCH-001"""
         for symbol in self.sheet.symbols().values():
             if self.sheet.is_from(symbol, "Device:D"):
-                self.sheet.change(symbol, "Device:D", DIODE, symbol.position.x, symbol.position.y, turned=True)
+                self.sheet.change(symbol, "Device:D", DIODE, symbol.position.x, symbol.position.y, rot=180)
         self.project.save()
         text = (self.path.parent / "vintagematrix-matrix.kicad_sch").read_text(encoding="utf-8")
         self.assertEqual(text.count('(lib_id "Device:D")'), 2)
