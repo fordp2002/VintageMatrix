@@ -61,6 +61,8 @@
 
 ## PCB outline
 
+> **Under review:** the outline will probably move to KiCad ([Q20](../decisions/Q20-board-outline-owner.md)). Do no more work on DXF import or cut-outs until that is decided.
+
 - **KEY-007** [Decided] Two kinds of outline are supported:
   - **Rectangle**, the standard built-in outline: `{ "rect": { "x", "y", "w", "h" } }` with dimension values. It is drawn in KiCad as one rectangle, not four lines.
   - **Imported** from a file (KEY-014): a closed path of line and arc segments with dimension-value vertices.

@@ -63,7 +63,7 @@ In Cowork, each feature was checked with throwaway Playwright scripts that print
 These came from the user and shouldn't be revisited without asking.
 
 1. **KiCad only through the IPC API, never by writing files.** KiCad 9 and 10 only offer the PCB editor over IPC. KiCad 11 adds a schematic API (nightlies, kipy 0.9.0.dev0; RC1 15 Dec 2026, release due 31 Jan 2027).
-2. **Interim plan for KiCad 10:** a board-only update with a strong warning when **Update KiCad** is pressed. The button is called "Update KiCad" so it's ready for the schematic API. The user plans to test the KiCad 11 nightly (it installs alongside 10) before contacting the KiCad developers. Open issue #1 (schematic and PCB sync, F8 "Update PCB from Schematic", the "Not in schematic" attribute) is logged on the UI study, and doesn't block development.
+2. **Interim plan for KiCad 10** (dropped 2026-12-07: KiCad 11 only, see [Q16](../../docs/decisions/Q16-minimum-kicad-version.md))**:** a board-only update with a strong warning when **Update KiCad** is pressed. The button is called "Update KiCad" so it's ready for the schematic API. The user plans to test the KiCad 11 nightly (it installs alongside 10) before contacting the KiCad developers. Open issue #1 (schematic and PCB sync, F8 "Update PCB from Schematic", the "Not in schematic" attribute) is logged on the UI study, and doesn't block development.
 3. **Autoroute is a tick box** that runs as part of Update KiCad, with a progress indicator (hourglass or similar) because it takes a while.
 4. **Imperial and metric are both first class, with no default system.** Swapping on the fly matters because 0.1" and 2 mm parts are often mixed. The grid is chosen by picking the system first, then a size from that system's list.
 5. **The keys unit** is based on the key pitch, which can differ across and down. The key type chosen in **New** sets the pitch.
@@ -101,7 +101,7 @@ These came from the user and shouldn't be revisited without asking.
 
 ### Later
 
-- The outputs: Update KiCad through the IPC API (board-only with a warning on KiCad 10, full on KiCad 11), autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
+- The outputs: Update KiCad through the IPC API (KiCad 11 only), autoroute with progress, and firmware generation (QMK). The back end is Python ([Q02](../../docs/decisions/Q02-app-stack.md)); the front end should stay free of it.
 - Footprints: start with KiCad's built-in `Button_Switch_Keyboard`, then marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).

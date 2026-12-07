@@ -7,7 +7,7 @@
 | **Depends on** | [01-contract](01-contract.md), [03-matrix](03-matrix.md), [04-keys](04-keys.md), [11-provenance](11-provenance.md), [14-kicad](14-kicad.md) |
 | **Related questions** | [Q04](../decisions/Q04-sheet-naming.md), [Q05](../decisions/Q05-provenance-contents.md), [Q13](../decisions/Q13-attaching-generated-sheets.md), [Q14](../decisions/Q14-kicad-api-schematic.md) |
 
-> **Future work.** This generator is deferred until KiCad's Python API supports schematic editing (KICAD-006, [Q14](../decisions/Q14-kicad-api-schematic.md)). Meanwhile the user draws the schematic and the matrix joins it on the board by net name (PCB-015 to PCB-017). The rules below define how the generator must behave once it is built, and they still bind any work on it now.
+> **Waiting on a check.** This generator is the plan once KiCad 11's schematic API has been checked (KICAD-006, [Q14](../decisions/Q14-kicad-api-schematic.md)). The rules below define how it must behave.
 
 All KiCad interaction goes through KiCad's Python API ([14-kicad](14-kicad.md)).
 

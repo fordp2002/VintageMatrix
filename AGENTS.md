@@ -75,7 +75,7 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.6, pr
 
 ## Open questions
 
-These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q19). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
+These are tracked one per file in [`docs/decisions/`](docs/decisions/README.md) (Q01–Q20). **Do not silently resolve them.** If your work depends on one, say so in the PR and follow the interim rule in the spec. If you want to settle one, open a PR against that decision file only.
 
 ## Licensing
 

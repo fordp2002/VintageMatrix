@@ -17,12 +17,13 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q11](Q11-collection-matrix-addressing.md) | Matrix addressing when inserting collections | **Decided**: insert as-is; validation reports problems |
 | [Q12](Q12-unassigned-keycode.md) | Explicit "unassigned" keycode | **Decided**: no marker; prompt before firmware generation |
 | [Q13](Q13-attaching-generated-sheets.md) | How generated sheets are attached to the hierarchy | Deferred |
-| [Q14](Q14-kicad-api-schematic.md) | Schematic generation path | **Decided**: no netlist; board-only matrix joined by net name; schematic generation is future work |
+| [Q14](Q14-kicad-api-schematic.md) | Schematic generation path | **Decided**: no netlist; generated schematic sheets once KiCad 11's schematic API is checked, otherwise a board-only matrix joined by net name |
 | [Q15](Q15-tagging-untaggable-pcb-items.md) | Tagging PCB elements that can't carry fields | **Decided**: we only generate tagged things |
-| [Q16](Q16-minimum-kicad-version.md) | Minimum supported KiCad version | **Decided**: target KiCad 10; other versions TBD |
+| [Q16](Q16-minimum-kicad-version.md) | Minimum supported KiCad version | **Decided** (amended): KiCad 11 only |
 | [Q17](Q17-connecting-other-pins.md) | Connecting controller pins beyond the matrix | Deferred |
 | [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Open** |
 | [Q19](Q19-front-end-to-back-end.md) | How the front end starts the back end | **Decided**: the desktop program calls it directly |
+| [Q20](Q20-board-outline-owner.md) | Who owns the board outline: the design or KiCad | Deferred (KiCad expected) |
 
 ## Rules for contributors and AI agents
 
