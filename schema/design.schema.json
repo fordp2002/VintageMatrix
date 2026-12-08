@@ -342,7 +342,7 @@
 		},
 		"firmware": {
 			"type": "object",
-			"description": "Keymap layers.",
+			"description": "Keymap layers, and how the switches are read.",
 			"properties": {
 				"layers": {
 					"type": "array",
@@ -354,6 +354,11 @@
 						"Base"
 					],
 					"description": "Layer names, base layer first."
+				},
+				"oldSwitches": {
+					"type": "boolean",
+					"default": false,
+					"description": "The switches are old or worn, so ignore more contact bounce (FW-033)."
 				}
 			}
 		},

@@ -348,7 +348,7 @@ VM.model = (function ()
 		defaults: { switch: "mx", keycap: "1u" },
 		controller: { kind: "none", mcu: "", rot: 0, pins: {} },
 		outline: { shape: "rectangle", dxf: null, cutouts: [] },
-		firmware: { layers: ["Base"] },
+		firmware: { layers: ["Base"], oldSwitches: false },
 		output: { autoroute: false },
 		reference: emptyReference()
 	};
@@ -407,7 +407,7 @@ VM.model = (function ()
 				dxf: null,
 				cutouts: []
 			},
-			firmware: { layers: ["Base", "Layer 1"] },
+			firmware: { layers: ["Base", "Layer 1"], oldSwitches: false },
 			output: { autoroute: false },
 			reference: emptyReference(),
 			keys: [],
@@ -636,7 +636,7 @@ VM.model = (function ()
 
 		const rf = isObj(raw.firmware) ? raw.firmware : {};
 		const layers = Array.isArray(rf.layers) ? rf.layers.filter(function (s) { return typeof s === "string"; }) : [];
-		out.firmware = keep(rf, { layers: layers.length ? layers : ["Base"] });
+		out.firmware = keep(rf, { layers: layers.length ? layers : ["Base"], oldSwitches: bool(rf.oldSwitches, d.firmware.oldSwitches) });
 
 		const rout = isObj(raw.output) ? raw.output : {};
 		out.output = keep(rout, { autoroute: bool(rout.autoroute, d.output.autoroute) });

@@ -99,6 +99,13 @@ class PlanTest(unittest.TestCase):
         """Covers: FW-005, FW-006"""
         self.assertEqual(codes(planned(design([key(0)], interfaces=[{"type": "usb-hid"}, {"type": "serial"}]))[2]), [("warning", "INTERFACE_NOT_READY")])
 
+    def test_old_switches(self):
+        """Covers: FW-033"""
+        keyboard, _, _ = planned(design([key(0)]))
+        self.assertFalse({"debounce", "build"} & set(keyboard))
+        keyboard, _, found = planned(design([key(0)], firmware={"oldSwitches": True}))
+        self.assertEqual((keyboard["debounce"], keyboard["build"], found), (30, {"debounce_type": "asym_eager_defer_pk"}, []))
+
     def test_name(self):
         for name, wanted in (("ZX81 £", "ZX81 £"), ('a"b\\\nc', "abc"), ("\n", "Keyboard")):
             self.assertEqual(planned(design([key(0)], name=name))[0]["keyboard_name"], wanted)

@@ -37,7 +37,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(errors(design), [])
 
     def test_mistakes_are_refused(self):
-        """Covers: CON-002, DIM-001, DIM-002, MAT-003, MAT-012, MAT-020, GUI-028"""
+        """Covers: CON-002, DIM-001, DIM-002, MAT-003, MAT-012, MAT-020, GUI-028, FW-033"""
         for change in (
             {"format": "other"},
             {"version": 2},
@@ -50,6 +50,7 @@ class SchemaTest(unittest.TestCase):
             {"matrix": {"rows": ["unconnected"]}},
             {"matrix": {"cols": ["COL0", "COL0"]}},
             {"reference": {"name": "../photo.png"}},
+            {"firmware": {"oldSwitches": "yes"}},
         ):
             with self.subTest(change):
                 self.assertNotEqual(errors({**BARE, **change}), [])

@@ -417,7 +417,12 @@ VM.settings = (function ()
 				{
 					set("Connection", function (d) { M.setPs2(d, v === "ps2"); });
 				}, "", "Connection")]),
-				M.hasPs2(doc) ? el("p", { class: "hint", text: "Connect one at a time. The keyboard uses PS/2 until a computer recognises it over USB. PS/2 is 5V, so a 3.3V controller needs a level shifter." }) : null
+				M.hasPs2(doc) ? el("p", { class: "hint", text: "Connect one at a time. The keyboard uses PS/2 until a computer recognises it over USB. PS/2 is 5V, so a 3.3V controller needs a level shifter." }) : null,
+				el("div", { class: "field" }, ["Switches", ui.seg([{ id: "new", label: "New" }, { id: "old", label: "Old or worn" }], doc.firmware.oldSwitches ? "old" : "new", function (v)
+				{
+					set("Switches", function (d) { d.firmware.oldSwitches = v === "old"; });
+				}, "", "Switches")]),
+				el("p", { class: "hint", text: "Choose Old or worn if keys repeat or go missing. It can't help a switch that makes no contact at all." })
 			]));
 			items.push(el("div", { class: "card" }, [
 				el("div", { class: "small", text: "Pins: names exactly as QMK expects" }),

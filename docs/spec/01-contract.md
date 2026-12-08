@@ -48,7 +48,7 @@ The format is the front end's ([Q18](../decisions/Q18-file-format-reconciliation
 | `matrix`, `diode` | Core | [03-matrix](03-matrix.md) |
 | `keys` | Core | [04-keys](04-keys.md) |
 | `controller` | Firmware (selection, pins); PCB (placement) | [10-firmware](10-firmware.md), [09-pcb](09-pcb.md#controllers-on-the-pcb) |
-| `firmware` | Firmware | Keymap layer names ([10-firmware](10-firmware.md)) |
+| `firmware` | Firmware | Keymap layer names, and whether the switches are old ([10-firmware](10-firmware.md)) |
 | `interfaces` | Firmware | [10-firmware](10-firmware.md#interfaces). The front end only turns PS/2 on and off. |
 | `output` | Generators | Output options, such as `autoroute` (PCB-030). |
 

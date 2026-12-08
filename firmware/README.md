@@ -73,6 +73,12 @@ Give a key the keycode `VM_SHIFT_LOCK` (FW-026). It has two modes, and **Ctrl+Sh
 
 Use the left Shift, `KC_LSFT`, for the ordinary Shift keys. In PC mode the computer sees a held Shift, so mouse clicks, arrow keys and Break are shifted too.
 
+## Old switches
+
+If keys repeat or go missing, choose **Old or worn** under **Switches** in the controller settings (FW-033). A key is then sent as soon as its switch closes, and counts as released once the switch has been open for 30 ms. It can't help a switch that makes no contact at all. It's on in the BBC Micro, Master 128 and Electron examples.
+
+New switches don't need it, and QMK's usual setting is better at ignoring electrical interference.
+
 ## Putting it on a Pico
 
 1. Hold the Pico's **BOOTSEL** button while you plug it in to USB. A drive called `RPI-RP2` appears.

@@ -74,6 +74,9 @@
 		"width": 338137500,
 		"height": 133350000
 	},
+	"firmware": {
+		"oldSwitches": true
+	},
 	"keys": [
 		{
 			"id": "k_1",

@@ -30,7 +30,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `defaults` | object | Switch and keycap given to new keys. |
 | `controller` | object | The controller and its pin assignments. |
 | `outline` | object | The board outline and its cut-outs. |
-| `firmware` | object | Keymap layer names. |
+| `firmware` | object | Keymap layer names, and whether the switches are old. |
 | `interfaces` | array | How the keyboard connects, such as `[{"type": "usb-hid"}, {"type": "ps2"}]`. It always has USB, and has PS/2 if `ps2` is there (FW-007). |
 | `output` | object | Output options: `autoroute` (boolean, default `false`). |
 | `reference` | object | The reference image shown behind the board. |
@@ -80,6 +80,8 @@ These fields only affect how the design is shown and how keys snap, never what t
 ## `firmware`
 
 `layers` is an array of layer names; index 0 is the base layer. The default is one layer, `Base`.
+
+`oldSwitches` is `true` if the switches are old or worn, so that the firmware ignores more contact bounce. The default is `false`.
 
 ## `reference`
 

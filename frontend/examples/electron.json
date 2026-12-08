@@ -81,7 +81,8 @@
 			"Base",
 			"Func",
 			"Shift"
-		]
+		],
+		"oldSwitches": true
 	},
 	"keys": [
 		{

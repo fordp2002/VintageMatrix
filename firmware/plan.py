@@ -19,6 +19,7 @@ MODULES = {
 KEYBOARD = "vintagematrix"  # the keyboard's folder in QMK
 KEYCAPS = {"2u-v": (1, 2), "iso-enter": (1.25, 2)}  # the others are 1 high, and named after their width
 KEYCODE = re.compile(r"[A-Za-z0-9_(),| ]+")
+OLD_SWITCHES = {"debounce": 30, "build": {"debounce_type": "asym_eager_defer_pk"}}  # pressed at once, released after 30 ms open (FW-033)
 PIN = re.compile(r"[A-Z]+[0-9]+")
 SOURCES = ("config.h", "matrix.c", "ps2_output.c", "rules.mk", "shift_lock.c")  # the files that only some designs have
 
@@ -91,6 +92,7 @@ def plan(design, fingerprint, allow_missing_keycodes=False):
         **(board or {}),
         "features": {"extrakey": True, "mousekey": True},
         "diode_direction": matrix["direction"],
+        **(OLD_SWITCHES if design["firmware"]["oldSwitches"] else {}),
         **scanned,
         "layouts": {"LAYOUT": {"layout": _layout(design, {place: key for place, (_, key) in keys.items()})}},
     }

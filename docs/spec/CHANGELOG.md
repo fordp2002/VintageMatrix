@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-08 | A setting for old or worn switches, which ignores more contact bounce (FW-033 decided). |
 | 0.6 | 2026-12-08 | PS/2 output, sending and receiving, with our own code instead of `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`, which is no longer an upstream project ([proposal 0005](../features/0005-ps2-output.md); LIC-002 reworded; FW-001, FW-005, FW-006, FW-007, FW-020, FW-028 and MAT-024 changed; FW-030 to FW-032 decided). |
 | 0.6 | 2026-12-08 | Shift Lock has a PC mode and a BBC mode, swapped with Ctrl+Shift Lock, and there is a Scroll Lock light ([proposal 0004](../features/0004-shift-lock-modes.md); FW-026, FW-027 and MAT-024 changed; FW-028 and FW-029 decided). |
 | 0.6 | 2026-12-08 | Shift Lock: the first keycode that isn't QMK's, `VM_SHIFT_LOCK`, and its light ([proposal 0003](../features/0003-shift-lock.md); FW-001, FW-004 and MAT-024 changed; FW-026 and FW-027 decided). |

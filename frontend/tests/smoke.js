@@ -178,6 +178,25 @@ async function testFiles(page)
 	check("PS/2 can be turned on and off", ps2.on && ps2.off === "[{\"type\":\"usb-hid\"},{\"type\":\"serial\",\"baud\":9600}]", ps2);
 	check("PS/2 pins are checked", ps2.before === 0 && ps2.missing === 2 && ps2.repeated === 1 && ps2.reserved, ps2);
 
+	// Covers: FW-033, CON-015
+	const switches = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const d = M.createExample();
+		const usual = "oldSwitches" in (JSON.parse(M.serialise(d)).firmware || {});
+		VM.store.commit("test", e => { e.controller.kind = "module"; e.controller.module = "pico"; });
+		VM.settings.open("controller");
+		const button = Array.from(document.querySelectorAll("dialog[open] button")).find(b => b.textContent === "Old or worn");
+		button.click();
+		const on = JSON.parse(M.serialise(VM.store.state.doc)).firmware.oldSwitches;
+		document.querySelector("dialog[open]").close();
+		VM.store.undo();
+		const undone = VM.store.state.doc.firmware.oldSwitches;
+		VM.store.undo();
+		return { usual, on, undone };
+	});
+	check("old switches can be chosen and undone", !switches.usual && switches.on === true && switches.undone === false, switches);
+
 	// Fields this version doesn't know survive at every depth. Covers: CON-005
 	const lost = await page.evaluate(() =>
 	{
