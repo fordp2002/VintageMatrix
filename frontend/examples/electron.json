@@ -1,0 +1,894 @@
+{
+	"format": "vintagematrix",
+	"version": 1,
+	"name": "electron",
+	"description": "Acorn Electron keyboard, read through its 22-way connector by a Raspberry Pi Pico at 3.3V. Matrix from Acorn's service manual. Rows and columns have the names of the Electron's data and address lines. Break has its own wire to 0V, so it is a row of its own that reads as pressed in every column, with a key at only one. Key positions are estimated from a photo. The real space bar is about 8u. Func is layer 1. Shift turns on layer 2, where the Func key is Caps Lock, as on the Electron.",
+	"created": "2026-12-08T14:03:33Z",
+	"modified": "2026-12-08T14:03:33Z",
+	"units": {
+		"display": "mm",
+		"gridSystem": "keys"
+	},
+	"layout": "gb",
+	"matrix": {
+		"rows": [
+			"D0",
+			"D1",
+			"D2",
+			"D3",
+			"BREAK"
+		],
+		"cols": [
+			"A13",
+			"A12",
+			"A11",
+			"A10",
+			"A9",
+			"A8",
+			"A7",
+			"A6",
+			"A5",
+			"A4",
+			"A3",
+			"A2",
+			"A1",
+			"A0"
+		],
+		"diodes": "none",
+		"direction": "ROW2COL"
+	},
+	"controller": {
+		"kind": "module",
+		"module": "pico",
+		"ref": "U1",
+		"x": 38100000,
+		"y": 142875000,
+		"rot": 90,
+		"pins": {
+			"A13": "GP0",
+			"A12": "GP1",
+			"A11": "GP2",
+			"A10": "GP3",
+			"A9": "GP4",
+			"A8": "GP5",
+			"A7": "GP6",
+			"A6": "GP7",
+			"A5": "GP8",
+			"A4": "GP9",
+			"A3": "GP10",
+			"A2": "GP11",
+			"A1": "GP12",
+			"A0": "GP13",
+			"D0": "GP14",
+			"D1": "GP15",
+			"D2": "GP16",
+			"D3": "GP17",
+			"BREAK": "GP18",
+			"CAPS_LOCK": "GP19"
+		}
+	},
+	"interfaces": [
+		{
+			"type": "usb-hid"
+		}
+	],
+	"outline": {
+		"width": 304800000,
+		"height": 161925000
+	},
+	"firmware": {
+		"layers": [
+			"Base",
+			"Func",
+			"Shift"
+		]
+	},
+	"keys": [
+		{
+			"id": "k_1",
+			"x": 19050000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A13",
+			"keycodes": [
+				"KC_ESC"
+			],
+			"legends": {
+				"c": "Escape"
+			}
+		},
+		{
+			"id": "k_2",
+			"x": 38100000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A12",
+			"keycodes": [
+				"KC_1",
+				"KC_F1"
+			],
+			"legends": {
+				"br": "",
+				"front": "f1"
+			}
+		},
+		{
+			"id": "k_3",
+			"x": 57150000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A11",
+			"keycodes": [
+				"KC_2",
+				"KC_F2"
+			],
+			"legends": {
+				"br": "",
+				"front": "f2"
+			}
+		},
+		{
+			"id": "k_4",
+			"x": 76200000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A10",
+			"keycodes": [
+				"KC_3",
+				"KC_F3"
+			],
+			"legends": {
+				"tl": "#",
+				"br": "",
+				"front": "f3"
+			}
+		},
+		{
+			"id": "k_5",
+			"x": 95250000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A9",
+			"keycodes": [
+				"KC_4",
+				"KC_F4"
+			],
+			"legends": {
+				"br": "",
+				"front": "f4"
+			}
+		},
+		{
+			"id": "k_6",
+			"x": 114300000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A8",
+			"keycodes": [
+				"KC_5",
+				"KC_F5"
+			],
+			"legends": {
+				"br": "",
+				"front": "f5"
+			}
+		},
+		{
+			"id": "k_7",
+			"x": 133350000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A7",
+			"keycodes": [
+				"KC_6",
+				"KC_F6"
+			],
+			"legends": {
+				"tl": "&",
+				"br": "",
+				"front": "f6"
+			}
+		},
+		{
+			"id": "k_8",
+			"x": 152400000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A6",
+			"keycodes": [
+				"KC_7",
+				"KC_F7"
+			],
+			"legends": {
+				"tl": "'",
+				"br": "",
+				"front": "f7"
+			}
+		},
+		{
+			"id": "k_9",
+			"x": 171450000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A5",
+			"keycodes": [
+				"KC_8",
+				"KC_F8"
+			],
+			"legends": {
+				"tl": "(",
+				"br": "",
+				"front": "f8"
+			}
+		},
+		{
+			"id": "k_10",
+			"x": 190500000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A4",
+			"keycodes": [
+				"KC_9",
+				"KC_F9"
+			],
+			"legends": {
+				"tl": ")",
+				"br": "",
+				"front": "f9"
+			}
+		},
+		{
+			"id": "k_11",
+			"x": 209550000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A3",
+			"keycodes": [
+				"KC_0",
+				"KC_F10"
+			],
+			"legends": {
+				"tl": "@",
+				"br": "",
+				"front": "f0"
+			}
+		},
+		{
+			"id": "k_12",
+			"x": 228600000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A2",
+			"keycodes": [
+				"KC_MINS",
+				"KC_EQL"
+			],
+			"legends": {
+				"tl": "=",
+				"br": ""
+			}
+		},
+		{
+			"id": "k_13",
+			"x": 247650000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A1",
+			"keycodes": [
+				"KC_LEFT",
+				"KC_NUHS"
+			],
+			"legends": {
+				"tl": "^",
+				"tr": "~",
+				"c": "←"
+			}
+		},
+		{
+			"id": "k_14",
+			"x": 266700000,
+			"y": 19050000,
+			"row": "D0",
+			"col": "A0",
+			"keycodes": [
+				"KC_RGHT",
+				"KC_NUBS"
+			],
+			"legends": {
+				"tl": "|",
+				"tr": "\\",
+				"c": "→"
+			}
+		},
+		{
+			"id": "k_15",
+			"x": 285750000,
+			"y": 19050000,
+			"row": "BREAK",
+			"col": "A13",
+			"keycodes": [
+				"KC_F12"
+			],
+			"legends": {
+				"tl": "",
+				"c": "Break"
+			}
+		},
+		{
+			"id": "k_16",
+			"x": 28575000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A13",
+			"keycodes": [
+				"MO(1)",
+				"",
+				"KC_CAPS"
+			],
+			"legends": {
+				"tl": "Caps Lk",
+				"bl": "Func"
+			}
+		},
+		{
+			"id": "k_17",
+			"x": 47625000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A12",
+			"keycodes": [
+				"KC_Q"
+			],
+			"legends": {
+				"br": "",
+				"front": "LOCAL"
+			}
+		},
+		{
+			"id": "k_18",
+			"x": 66675000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A11",
+			"keycodes": [
+				"KC_W"
+			],
+			"legends": {
+				"br": "",
+				"front": "RESTOR"
+			}
+		},
+		{
+			"id": "k_19",
+			"x": 85725000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A10",
+			"keycodes": [
+				"KC_E"
+			],
+			"legends": {
+				"br": "",
+				"front": "ELSE"
+			}
+		},
+		{
+			"id": "k_20",
+			"x": 104775000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A9",
+			"keycodes": [
+				"KC_R"
+			],
+			"legends": {
+				"br": "",
+				"front": "RUN↵"
+			}
+		},
+		{
+			"id": "k_21",
+			"x": 123825000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A8",
+			"keycodes": [
+				"KC_T"
+			],
+			"legends": {
+				"br": "",
+				"front": "THEN"
+			}
+		},
+		{
+			"id": "k_22",
+			"x": 142875000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A7",
+			"keycodes": [
+				"KC_Y"
+			],
+			"legends": {
+				"br": "",
+				"front": "REPEAT"
+			}
+		},
+		{
+			"id": "k_23",
+			"x": 161925000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A6",
+			"keycodes": [
+				"KC_U"
+			],
+			"legends": {
+				"br": "",
+				"front": "UNTIL"
+			}
+		},
+		{
+			"id": "k_24",
+			"x": 180975000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A5",
+			"keycodes": [
+				"KC_I"
+			],
+			"legends": {
+				"br": "",
+				"front": "INPUT"
+			}
+		},
+		{
+			"id": "k_25",
+			"x": 200025000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A4",
+			"keycodes": [
+				"KC_O"
+			],
+			"legends": {
+				"br": "",
+				"front": "OLD↵"
+			}
+		},
+		{
+			"id": "k_26",
+			"x": 219075000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A3",
+			"keycodes": [
+				"KC_P"
+			],
+			"legends": {
+				"br": "",
+				"front": "PLOT"
+			}
+		},
+		{
+			"id": "k_27",
+			"x": 238125000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A2",
+			"keycodes": [
+				"KC_UP",
+				"KC_GRV"
+			],
+			"legends": {
+				"tl": "£",
+				"tr": "{",
+				"c": "↑"
+			}
+		},
+		{
+			"id": "k_28",
+			"x": 257175000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A1",
+			"keycodes": [
+				"KC_DOWN",
+				"KC_RBRC"
+			],
+			"legends": {
+				"tl": "_",
+				"tr": "}",
+				"c": "↓"
+			}
+		},
+		{
+			"id": "k_29",
+			"x": 276225000,
+			"y": 38100000,
+			"row": "D1",
+			"col": "A0",
+			"keycodes": [
+				"KC_END",
+				"KC_LBRC"
+			],
+			"legends": {
+				"tl": "[",
+				"tr": "]",
+				"c": "Copy"
+			}
+		},
+		{
+			"id": "k_30",
+			"x": 33337500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A13",
+			"keycodes": [
+				"KC_LCTL"
+			]
+		},
+		{
+			"id": "k_31",
+			"x": 52387500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A12",
+			"keycodes": [
+				"KC_A"
+			],
+			"legends": {
+				"br": "",
+				"front": "AUTO"
+			}
+		},
+		{
+			"id": "k_32",
+			"x": 71437500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A11",
+			"keycodes": [
+				"KC_S"
+			],
+			"legends": {
+				"br": "",
+				"front": "STEP"
+			}
+		},
+		{
+			"id": "k_33",
+			"x": 90487500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A10",
+			"keycodes": [
+				"KC_D"
+			],
+			"legends": {
+				"br": "",
+				"front": "DRAW"
+			}
+		},
+		{
+			"id": "k_34",
+			"x": 109537500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A9",
+			"keycodes": [
+				"KC_F"
+			],
+			"legends": {
+				"br": "",
+				"front": "FOR"
+			}
+		},
+		{
+			"id": "k_35",
+			"x": 128587500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A8",
+			"keycodes": [
+				"KC_G"
+			],
+			"legends": {
+				"br": "",
+				"front": "GOTO"
+			}
+		},
+		{
+			"id": "k_36",
+			"x": 147637500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A7",
+			"keycodes": [
+				"KC_H"
+			],
+			"legends": {
+				"br": "",
+				"front": "DEG"
+			}
+		},
+		{
+			"id": "k_37",
+			"x": 166687500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A6",
+			"keycodes": [
+				"KC_J"
+			],
+			"legends": {
+				"br": "",
+				"front": "RAD"
+			}
+		},
+		{
+			"id": "k_38",
+			"x": 185737500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A5",
+			"keycodes": [
+				"KC_K"
+			],
+			"legends": {
+				"br": "",
+				"front": "CHAIN"
+			}
+		},
+		{
+			"id": "k_39",
+			"x": 204787500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A4",
+			"keycodes": [
+				"KC_L"
+			],
+			"legends": {
+				"br": "",
+				"front": "LIST"
+			}
+		},
+		{
+			"id": "k_40",
+			"x": 223837500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A3",
+			"keycodes": [
+				"KC_SCLN"
+			],
+			"legends": {
+				"tl": "+",
+				"br": ""
+			}
+		},
+		{
+			"id": "k_41",
+			"x": 242887500,
+			"y": 57150000,
+			"row": "D2",
+			"col": "A2",
+			"keycodes": [
+				"KC_QUOT"
+			],
+			"legends": {
+				"tl": "*",
+				"bl": ":",
+				"br": ""
+			}
+		},
+		{
+			"id": "k_42",
+			"x": 266700000,
+			"y": 57150000,
+			"keycap": "1.5u",
+			"row": "D2",
+			"col": "A1",
+			"keycodes": [
+				"KC_ENT"
+			],
+			"legends": {
+				"c": "Return"
+			}
+		},
+		{
+			"id": "k_43",
+			"x": 38100000,
+			"y": 76200000,
+			"keycap": "1.5u",
+			"row": "D3",
+			"col": "A13",
+			"keycodes": [
+				"LM(2, MOD_LSFT)"
+			],
+			"legends": {
+				"c": "Shift"
+			}
+		},
+		{
+			"id": "k_44",
+			"x": 61912500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A12",
+			"keycodes": [
+				"KC_Z"
+			],
+			"legends": {
+				"br": "",
+				"front": "END"
+			}
+		},
+		{
+			"id": "k_45",
+			"x": 80962500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A11",
+			"keycodes": [
+				"KC_X"
+			],
+			"legends": {
+				"br": "",
+				"front": "PROC"
+			}
+		},
+		{
+			"id": "k_46",
+			"x": 100012500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A10",
+			"keycodes": [
+				"KC_C"
+			],
+			"legends": {
+				"br": "",
+				"front": "COLOUR"
+			}
+		},
+		{
+			"id": "k_47",
+			"x": 119062500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A9",
+			"keycodes": [
+				"KC_V"
+			],
+			"legends": {
+				"br": "",
+				"front": "VDU"
+			}
+		},
+		{
+			"id": "k_48",
+			"x": 138112500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A8",
+			"keycodes": [
+				"KC_B"
+			],
+			"legends": {
+				"br": "",
+				"front": "RENUM"
+			}
+		},
+		{
+			"id": "k_49",
+			"x": 157162500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A7",
+			"keycodes": [
+				"KC_N"
+			],
+			"legends": {
+				"br": "",
+				"front": "NEXT"
+			}
+		},
+		{
+			"id": "k_50",
+			"x": 176212500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A6",
+			"keycodes": [
+				"KC_M"
+			],
+			"legends": {
+				"br": "",
+				"front": "MODE"
+			}
+		},
+		{
+			"id": "k_51",
+			"x": 195262500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A5",
+			"keycodes": [
+				"KC_COMM"
+			],
+			"legends": {
+				"br": "",
+				"front": "LOAD"
+			}
+		},
+		{
+			"id": "k_52",
+			"x": 214312500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A4",
+			"keycodes": [
+				"KC_DOT"
+			],
+			"legends": {
+				"br": "",
+				"front": "SAVE"
+			}
+		},
+		{
+			"id": "k_53",
+			"x": 233362500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A3",
+			"keycodes": [
+				"KC_SLSH"
+			],
+			"legends": {
+				"br": "",
+				"front": "PRINT"
+			}
+		},
+		{
+			"id": "k_54",
+			"x": 257175000,
+			"y": 76200000,
+			"keycap": "1.5u",
+			"row": "D3",
+			"col": "A13",
+			"keycodes": [
+				"LM(2, MOD_LSFT)"
+			],
+			"legends": {
+				"c": "Shift"
+			}
+		},
+		{
+			"id": "k_55",
+			"x": 280987500,
+			"y": 76200000,
+			"row": "D3",
+			"col": "A1",
+			"keycodes": [
+				"KC_BSPC"
+			],
+			"legends": {
+				"c": "Delete"
+			}
+		},
+		{
+			"id": "k_56",
+			"x": 161925000,
+			"y": 95250000,
+			"keycap": "6.25u",
+			"row": "D3",
+			"col": "A0",
+			"keycodes": [
+				"KC_SPC"
+			]
+		}
+	],
+	"nextId": 57
+}

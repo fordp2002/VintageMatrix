@@ -6,8 +6,9 @@ This only works things out. Writing and building the files is in generate.py.
 """
 
 import re
+from pathlib import Path
 
-from core.design import VERSION, connected, diagnostic, key_name
+from core.design import CAPS_LOCK, LIGHTS, PS2, SCROLL_LOCK, SHIFT_LOCK, SHIFT_LOCK_KEY, VERSION, connected, diagnostic, has_own_pin, has_ps2, key_name, needs_pins
 
 # QMK's names for the controller modules (FW-003)
 MODULES = {
@@ -19,6 +20,7 @@ KEYBOARD = "vintagematrix"  # the keyboard's folder in QMK
 KEYCAPS = {"2u-v": (1, 2), "iso-enter": (1.25, 2)}  # the others are 1 high, and named after their width
 KEYCODE = re.compile(r"[A-Za-z0-9_(),| ]+")
 PIN = re.compile(r"[A-Z]+[0-9]+")
+SOURCES = ("config.h", "matrix.c", "ps2_output.c", "rules.mk", "shift_lock.c")  # the files that only some designs have
 
 
 def plan(design, fingerprint, allow_missing_keycodes=False):
@@ -34,21 +36,30 @@ def plan(design, fingerprint, allow_missing_keycodes=False):
     if not board or not all(board.values()):
         found.append(diagnostic("error", "CONTROLLER_UNKNOWN", "/controller", "The design doesn't say which controller it has, or it's one that VintageMatrix doesn't know.", "FW-003"))
 
-    for name in [*matrix["rows"], *matrix["cols"]]:
-        pin = controller["pins"].get(name)
+    pins = controller["pins"]
+    needed = needs_pins(design)
+    own = [key["id"] for key in design["keys"] if has_own_pin(design, key)]
+    for name in [*needed, *own, *LIGHTS]:
+        pin = pins.get(name)
+        if not pin and name in LIGHTS:
+            continue
         if not pin:
             found.append(diagnostic("error", "PIN_MISSING", "/controller/pins", f"{name} needs a controller pin.", "FW-020"))
         elif not PIN.fullmatch(pin):
             found.append(diagnostic("error", "PIN_UNKNOWN", f"/controller/pins/{name}", f"{name} is on {pin}, which isn't a pin name.", "FW-015"))
     for n, interface in enumerate(design.get("interfaces", [])):
-        if interface["type"] != "usb-hid":
-            found.append(diagnostic("warning", "INTERFACE_NOT_READY", f"/interfaces/{n}", f"The firmware can't use {interface['type']} yet, only USB.", "FW-005"))
+        if interface["type"] not in ("usb-hid", "ps2"):
+            found.append(diagnostic("warning", "INTERFACE_NOT_READY", f"/interfaces/{n}", f"The firmware can't use {interface['type']} yet, only USB and PS/2.", "FW-005"))
 
     # only the first of any keys that share a row and column, as their keycodes are the same (MAT-008)
     keys = {}
     for n, key in enumerate(design["keys"]):
         if connected(key["row"]) and connected(key["col"]):
-            keys.setdefault((key["row"], key["col"]), (n, key))
+            keys.setdefault((matrix["rows"].index(key["row"]), matrix["cols"].index(key["col"])), (n, key))
+        elif has_own_pin(design, key):
+            # these go in extra rows after the matrix (MAT-025)
+            row, col = divmod(own.index(key["id"]), max(len(matrix["cols"]), 1))
+            keys[len(matrix["rows"]) + row, col] = (n, key)
     if not keys:
         found.append(diagnostic("error", "NO_KEYS", "/keys", "No key is connected to both a row and a column.", "MAT-021"))
     keymap = [[] for _ in layers]
@@ -58,26 +69,71 @@ def plan(design, fingerprint, allow_missing_keycodes=False):
             if code and not _is_one_keycode(code):
                 found.append(diagnostic("error", "KEYCODE_UNKNOWN", f"/keys/{n}/keycodes/{layer}", f"{key_name(key)} has the keycode {code}, which isn't one of QMK's.", "FW-004"))
             elif not code and not layer:
-                found.append(diagnostic("warning" if allow_missing_keycodes else "error", "KEYCODES_MISSING", f"/keys/{n}/keycodes", f"{key_name(key)}, on {key['row']} and {key['col']}, has no keycode.", "FW-018"))
+                found.append(diagnostic("warning" if allow_missing_keycodes else "error", "KEYCODES_MISSING", f"/keys/{n}/keycodes", f"{key_name(key)}, on {pins[key['id']] if key.get('id') in own else key['row'] + ' and ' + key['col']}, has no keycode.", "FW-018"))
             codes.append(code or ("KC_TRNS" if layer else "KC_NO"))
+
+    if matrix["type"] == "rowcol":
+        scanned = {"matrix_pins": {side: [pins.get(name) for name in matrix[side]] for side in ("rows", "cols")}}
+    else:
+        scanned = {"matrix_pins": {"custom_lite": True}, "matrix_size": {"rows": max((row + 1 for row, _ in keys if row >= len(matrix["rows"])), default=len(matrix["rows"])), "cols": len(matrix["cols"])}}
+    lights = {name.lower(): pins[name] for name in (CAPS_LOCK, SCROLL_LOCK) if pins.get(name)}
+    if lights:
+        scanned["indicators"] = {**lights, "on_state": 0}
+    if _has_shift_lock(design):
+        scanned["keycodes"] = [{"key": SHIFT_LOCK_KEY, "aliases": ["VM_SLCK"]}]  # QMK insists on an alias
 
     generated = {"generator": f"VintageMatrix {VERSION}", "notice": "Generated. Do not edit.", "design": fingerprint}
     keyboard = {
         "vintagematrix": generated,
         "keyboard_name": _usb_name(design.get("name", "")),
         "manufacturer": "VintageMatrix",
-        "usb": {"vid": "0xFEED", "pid": "0x0000", "device_version": "1.0.0"},
+        "usb": {"vid": "0xFEED", "pid": "0x0000", "device_version": "1.0.0", **({"no_startup_check": True} if has_ps2(design) else {})},  # or QMK sleeps until there is USB
         **(board or {}),
         "features": {"extrakey": True, "mousekey": True},
         "diode_direction": matrix["direction"],
-        "matrix_pins": {side: [controller["pins"].get(name) for name in matrix[side]] for side in ("rows", "cols")},
-        "layouts": {"LAYOUT": {"layout": _layout(design, [key for _, key in keys.values()])}},
+        **scanned,
+        "layouts": {"LAYOUT": {"layout": _layout(design, {place: key for place, (_, key) in keys.items()})}},
     }
     return keyboard, {
         "version": 1,
         "notes": f"{generated['generator']}. {generated['notice']} Design {fingerprint}.",
         "keyboard": KEYBOARD, "keymap": "default", "layout": "LAYOUT", "layers": keymap,
     }, found
+
+
+def _has_shift_lock(design):
+    """Whether a design has the Shift Lock key or its light (FW-026, FW-027)."""
+    return bool(design["controller"]["pins"].get(SHIFT_LOCK)) or any(code.strip() == SHIFT_LOCK_KEY for key in design["keys"] for code in key["keycodes"])
+
+
+def sources(design, fingerprint):
+    """The C files, by name, for what QMK can't do from its JSON files. Most designs need none (FW-001)."""
+    pins = design["controller"]["pins"]
+    settings, copied = [], {}
+    if design["matrix"]["type"] == "addressed":
+        own = [pins[key["id"]] for key in design["keys"] if has_own_pin(design, key)]
+        bits = {side: [pins[name] for name in needs_pins(design) if name.startswith(side + "_BIT")] for side in ("COL", "ROW")}
+        settings += [
+            f"#define VM_ROWS {len(design['matrix']['rows'])}",
+            *(f"#define VM_{side}_BITS {{ {', '.join(names)} }}" for side, names in bits.items()),
+            f"#define VM_CLOCK {pins['CLOCK']}", f"#define VM_DATA {pins['DATA']}",
+            *([f"#define VM_KEY_PINS {{ {', '.join(own)} }}"] if own else []),
+        ]
+        copied["matrix.c"] = "addressed.c"
+    if has_ps2(design):
+        settings += [f"#define VM_{name} {pins[name]}" for name in PS2]
+        copied["ps2_output.c"] = "ps2_output.c"
+    if _has_shift_lock(design):
+        if pins.get(SHIFT_LOCK):
+            settings.append(f"#define VM_SHIFT_LOCK_PIN {pins[SHIFT_LOCK]}")
+        copied["shift_lock.c"] = "shift_lock.c"
+    if not copied:
+        return {}
+    return {
+        "config.h": "\n".join([f"// VintageMatrix {VERSION}. Generated. Do not edit.", f"// Design {fingerprint}.", "#pragma once", "", *settings]) + "\n",
+        "rules.mk": f"# VintageMatrix {VERSION}. Generated. Do not edit.\nSRC += {' '.join(copied)}\n",
+        **{name: Path(__file__).with_name(source).read_text(encoding="utf-8") for name, source in copied.items()},
+    }
 
 
 def _is_one_keycode(code):
@@ -96,19 +152,19 @@ def _usb_name(name):
 
 
 def _layout(design, keys):
-    """Where the keys are, in key units from the top left one, for QMK's own tools. It doesn't affect typing."""
+    """keys is {(row, column): key}. Where the keys are, in key units from the top left one, for QMK's own tools. It doesn't affect typing."""
     places = []
-    for key in keys:
+    for at, key in keys.items():
         w, h = KEYCAPS.get(key["keycap"]) or (float(key["keycap"].rstrip("u")), 1)
         x, y = key["x"] / design["pitch"]["x"], key["y"] / design["pitch"]["y"]
-        places.append((key, x, y, w, h))
-    left = min((x - w / 2 for _, x, _, w, _ in places), default=0)
-    top = min((y - h / 2 for _, _, y, _, h in places), default=0)
+        places.append((at, key, x, y, w, h))
+    left = min((x - w / 2 for _, _, x, _, w, _ in places), default=0)
+    top = min((y - h / 2 for _, _, _, y, _, h in places), default=0)
     layout = []
-    for key, x, y, w, h in places:
+    for at, key, x, y, w, h in places:
         x, y = round(x - left, 4), round(y - top, 4)
         place = {
-            "matrix": [design["matrix"]["rows"].index(key["row"]), design["matrix"]["cols"].index(key["col"])],
+            "matrix": list(at),
             "x": round(x - w / 2, 4), "y": round(y - h / 2, 4), "w": w, "h": h,
         }
         if key["rot"]:

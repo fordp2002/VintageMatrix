@@ -13,11 +13,65 @@ This is what the desktop program's **Generate firmware** button does. Run it fro
 | File | Contents |
 |---|---|
 | `design.uf2` | The firmware. It's a `.hex` file for a Pro Micro or Elite-C. |
-| `keyboard.json`, `keymaps/default/keymap.json` | What QMK built it from. They are generated, so change the design instead. |
+| `keyboard.json`, `keymaps/default/keymap.json`, and sometimes `config.h`, `rules.mk`, `matrix.c`, `ps2_output.c` and `shift_lock.c` | What QMK built it from. They are generated, so change the design instead. |
 
-**What it does so far:** USB keyboards, with layers, on a Raspberry Pi Pico. A Pro Micro builds too, and other controllers can be named as QMK names them, but QMK may need more of its libraries for those than `setup.sh` gets.
+**What it does so far:** USB keyboards, with layers, on a Raspberry Pi Pico. A Pro Micro builds too, and other controllers can be named as QMK names them, but QMK may need more of its libraries for those than `setup.sh` gets. Keyboards can have PS/2 as well, which has only been tested in simulation so far.
 
-**Not yet:** PS/2, serial, lighting, and your own USB IDs (FW-024).
+**Not yet:** serial, lighting, and your own USB IDs (FW-024).
+
+## Keyboards with their own decoder chips
+
+Some keyboards don't bring out their rows and columns. Choose **By number** under **Scanning** in the matrix settings for these (MAT-024). `frontend/examples/bbc-micro.json` is a BBC Micro keyboard on a Pro Micro. It needs the 5V version, and this wiring. It has been tested with a simulated keyboard, but not yet with a real one.
+
+| Keyboard connector | Signal in the design | Pin in the design | Printed on the Pro Micro |
+|---|---|---|---|
+| 1 (0V) and 4 (enable) | | | GND |
+| 15 (+5V) | | | VCC |
+| 8, 9, 10, 11 | `COL_BIT0` to `COL_BIT3` | D4, C6, D7, E6 | 4, 5, 6, 7 |
+| 5, 6, 7 | `ROW_BIT0` to `ROW_BIT2` | B4, B5, B6 | 8, 9, 10 |
+| 3 | `CLOCK` | B2 | 16 |
+| 12 | `DATA` | B3 | 14 |
+| 2 | Break | B1 | 15 |
+| 16 | `CAPS_LOCK` | F7 | A0 |
+| 17 | `SHIFT_LOCK` | F6 | A1 |
+| 13 | `SCROLL_LOCK` (cassette motor) | F5 | A2 |
+
+Leave 14 unconnected. The PS/2 lead is below.
+
+Keyboards without chips can use a Pico instead, which has more pins. There is wiring for [one kind of BBC Master 128 keyboard](../docs/hardware/master-128-keyboard.md) and for [the Acorn Electron's](../docs/hardware/electron-keyboard.md), with a design for each in `frontend/examples`. The Master's types on a real keyboard over USB. The Electron's hasn't been tried on one yet.
+
+## PS/2
+
+Choose **USB or PS/2** under **Connection** in the controller settings, and give `PS2_CLOCK` and `PS2_DATA` a pin each (FW-030). The keyboard uses PS/2 until a computer sets it up over USB (FW-031).
+
+**Never plug in USB and PS/2 at the same time.** Both supply 5V, and this wiring joins them together. That includes loading new firmware: unplug PS/2 first.
+
+This is the wiring for a 5V Pro Micro, using the BBC Micro example's pins. A 3.3V controller, such as a Pico, needs a level shifter on the clock and data.
+
+| PS/2 plug (6-pin mini-DIN) | Signal in the design | Pin in the design | Printed on the Pro Micro |
+|---|---|---|---|
+| 1 (data) | `PS2_DATA` | D1 | 2 |
+| 3 (0V) | | | GND |
+| 4 (+5V) | | | VCC |
+| 5 (clock) | `PS2_CLOCK` | D0 | 3 |
+
+Leave 2 and 6 unconnected. Check the pins with a meter, because a plug's numbers are the mirror image of a socket's.
+
+- Plug it in with the computer off. PS/2 wasn't designed for plugging in while it's on.
+- Media and mouse keys do nothing over PS/2.
+- Over USB, a keyboard whose design has PS/2 can't wake a sleeping computer.
+
+## Shift Lock
+
+Give a key the keycode `VM_SHIFT_LOCK` (FW-026). It has two modes, and **Ctrl+Shift Lock** swaps them. On USB the keyboard remembers which it was in, and a new one is in PC mode. On PS/2 it always starts in BBC mode (FW-028).
+
+| | PC mode | BBC mode |
+|---|---|---|
+| For | PCs, and most emulators | Systems that take the left Alt as Shift Lock, such as BeebFpga and b-em |
+| The key | One press holds down the right Shift, and the next releases it | Is the left Alt |
+| The light | On while the right Shift is held | Num Lock's, controlled by the computer |
+
+Use the left Shift, `KC_LSFT`, for the ordinary Shift keys. In PC mode the computer sees a held Shift, so mouse clicks, arrow keys and Break are shifted too.
 
 ## Putting it on a Pico
 
@@ -52,6 +106,9 @@ firmware/.venv/bin/python -m unittest discover -s firmware/tests -t .
 |---|---|
 | `plan.py` | Works out `keyboard.json` and `keymap.json` from a design; needs no QMK |
 | `generate.py` | Writes them, has QMK build them, and traces its errors back to the design |
+| `addressed.c` | Scans keyboards with their own decoder chips; copied into their firmware as `matrix.c` |
+| `ps2_output.c` | Makes it a PS/2 keyboard; copied into firmware that has PS/2 |
+| `shift_lock.c` | The Shift Lock key and its light; copied into firmware that has them |
 | `setup.sh` | Gets QMK, at one release |
 
 It reads `name`, `matrix`, `controller`, `keys`, `pitch`, `firmware` and `interfaces`, and never writes the design.

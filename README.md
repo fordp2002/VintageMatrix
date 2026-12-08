@@ -76,12 +76,11 @@ The design screen is the human-facing heart: a canvas with the PCB outline, the 
 
 ## Lineage
 
-VintageMatrix builds on, but does not fork, these projects:
+VintageMatrix builds on, but does not fork, this project:
 
 | Upstream | Role | License |
 |---|---|---|
 | [`hsgw/keyboard-made-by-python`](https://github.com/hsgw/keyboard-made-by-python) | Design/hardware layer (Python, notebooks, KiCad) | MIT (except bundled assets) |
-| [`BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`](https://github.com/BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard) | Firmware/protocol layer (QMK, USB HID + PS/2) | GPL-2.0 |
 
 VintageMatrix as a whole is licensed **GPL-2.0-or-later**, mirroring QMK.
 

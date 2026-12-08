@@ -32,7 +32,7 @@ The matrix is the spine (PRIN-004). Schematic, PCB netlist, and firmware are all
 
   Controller pins are in `controller.pins` (MAT-006).
 
-- **MAT-003** [Proposed] `type` names the scanning topology. `rowcol` is the only type in 0.5 and the default when absent.
+- **MAT-003** [Proposed] `type` names the scanning topology: `rowcol` (the default), with a controller pin for each row and column, or `addressed` (MAT-024).
 - **MAT-004** [Proposed] `rows` and `cols` are ordered lists; their order defines firmware matrix indices.
 - **MAT-005** [Decided] `matrix.diodes` holds the **project's diode scheme**. A design uses exactly one:
   - `none`: no diodes (common on vintage boards);
@@ -43,9 +43,24 @@ The matrix is the spine (PRIN-004). Schematic, PCB netlist, and firmware are all
 - **MAT-016** [Proposed] Only per-key diodes prevent ghosting, so any scheme other than `per_key` raises a ghosting **warning** in semantic validation.
 - **MAT-017** [Proposed] `diode.footprint` is the KiCad footprint used for every diode in the design. It must follow the diode pad convention (PCB-036).
 - **MAT-018** [Decided] A design never mixes schemes: in particular, it never has both row diodes and column diodes.
-- **MAT-006** [Decided] `controller.pins` maps each row or column net name to a controller pin name. Pin names are QMK's names for the MCU's pins, used exactly as QMK expects (FW-015). The core MUST NOT hard-code any MCU's pinout.
+- **MAT-006** [Decided] `controller.pins` maps each row or column net name to a controller pin name. With an `addressed` matrix it maps the signals in MAT-024 instead, and any keys with their own pin (MAT-025). Names that match nothing are ignored. Pin names are QMK's names for the MCU's pins, used exactly as QMK expects (FW-015). The core MUST NOT hard-code any MCU's pinout.
 - **MAT-013** [Decided] `controller.pins` is optional. A keyboard without firmware (PRIN-009) has no controller pins: its rows and columns reach the host through net names (MAT-011), e.g. to the host's keyboard connector in the user's schematic.
 - **MAT-014** [Proposed] For a host-scanned keyboard, the matrix (row/column count and which key is at which address) is dictated by the host machine. Collections that reproduce a vintage host matrix SHOULD state the host and the source of the matrix in `description` (COL-007).
+
+## Addressed matrices
+
+For a keyboard with its own decoder chips, such as a BBC Micro's ([proposal 0002](../features/0002-addressed-matrix.md)). The controller chooses a key by number and reads whether it is pressed.
+
+- **MAT-024** [Decided] An `addressed` matrix has these signals in `controller.pins`, all outputs except `DATA`. A row's or column's number is its place in the list, from 0 (MAT-004). The names, and those of the lights, `CAPS_LOCK` (FW-025), `SHIFT_LOCK` (FW-027) and `SCROLL_LOCK` (FW-029), and of PS/2's lines, `PS2_CLOCK` and `PS2_DATA` (FW-030), are reserved: no row or column in any design can have them.
+
+| Signal | Meaning |
+|---|---|
+| `COL_BIT0`, `COL_BIT1`… | The column number, lowest bit first, with as many bits as the number of columns needs |
+| `ROW_BIT0`, `ROW_BIT1`… | The row number, in the same way |
+| `CLOCK` | The keyboard takes in the column number when this goes high |
+| `DATA` | High if the chosen key is pressed |
+
+- **MAT-025** [Decided] With an `addressed` matrix, `controller.pins` can also name a key by its `id`. That key has a pin of its own, which it connects to 0V when pressed, and its row and column MUST both be `unconnected`. With any other type of matrix, a key with its own pin is an **error**.
 
 ## Matrix addresses
 

@@ -10,7 +10,7 @@ The editor that creates and changes a VintageMatrix design file. It's plain HTML
 
 It also works in a web browser, for designing only: open `index.html`. There, **Save** downloads a copy.
 
-You can also open a design by dragging a `.json` file onto the window; saving then asks where to put it (or downloads it, in a browser). `examples/terminal-40.json` is the layout from the UI study. `examples/zx81.json` is a Sinclair ZX81 keyboard with MX-style switches, a Pico and the original's matrix of 8 address lines by 5 data lines; its key spacing is approximate, and autorouting is turned on.
+You can also open a design by dragging a `.json` file onto the window; saving then asks where to put it (or downloads it, in a browser). `examples/terminal-40.json` is the layout from the UI study. `examples/zx81.json` is a Sinclair ZX81 keyboard with MX-style switches, a Pico and the original's matrix of 8 address lines by 5 data lines; its key spacing is approximate, and autorouting is turned on. `examples/bbc-micro.json` is an original BBC Micro keyboard read by a Pro Micro through its own connector, for firmware only; its key positions are approximate. `examples/master-128.json` and `examples/electron.json` are original BBC Master 128 and Acorn Electron keyboards read by a Pico, also for firmware only and with approximate positions.
 
 For development, run `npm install` and `npx playwright install chromium` once, then `npm test`.
 
@@ -60,7 +60,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
 - **Project settings** (gear button):
   - units and grids;
   - number of rows and columns, diode scheme, direction, footprint and offset;
-  - controller module and pin assignment, with invalid or duplicate pins flagged;
+  - controller module, USB only or USB and PS/2, and pin assignment, with invalid or duplicate pins flagged;
   - board outline (rectangle or DXF) and cut-outs;
   - firmware layers.
 - **Reference image:**

@@ -4,6 +4,10 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-08 | PS/2 output, sending and receiving, with our own code instead of `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`, which is no longer an upstream project ([proposal 0005](../features/0005-ps2-output.md); LIC-002 reworded; FW-001, FW-005, FW-006, FW-007, FW-020, FW-028 and MAT-024 changed; FW-030 to FW-032 decided). |
+| 0.6 | 2026-12-08 | Shift Lock has a PC mode and a BBC mode, swapped with Ctrl+Shift Lock, and there is a Scroll Lock light ([proposal 0004](../features/0004-shift-lock-modes.md); FW-026, FW-027 and MAT-024 changed; FW-028 and FW-029 decided). |
+| 0.6 | 2026-12-08 | Shift Lock: the first keycode that isn't QMK's, `VM_SHIFT_LOCK`, and its light ([proposal 0003](../features/0003-shift-lock.md); FW-001, FW-004 and MAT-024 changed; FW-026 and FW-027 decided). |
+| 0.6 | 2026-12-08 | Keyboards with their own decoder chips, such as a BBC Micro's: the `addressed` matrix type, keys with their own pin, and a Caps Lock light ([proposal 0002](../features/0002-addressed-matrix.md); MAT-003, MAT-006, FW-001 and FW-020 changed; MAT-024, MAT-025, FW-025 and KICAD-018 decided). |
 | 0.6 | 2026-12-07 | Firmware back end in `firmware/`, for USB keyboards, and the Generate firmware button (FW-020 to FW-024 and GUI-031 proposed; FW-006 and PROV-004 reworded). |
 | 0.6 | 2026-12-07 | The router keeps slightly more clearance than KiCad checks, and stays clear of slots and cut-outs (PCB-054 and PCB-055 proposed, PCB-031 reworded). |
 | 0.6 | 2026-12-07 | The matrix sheet is drawn as the keyboard, with lines for the columns and rows (SCH-013) and each key's main legend (KEY-028 proposed). Title blocks have the date the design was saved (KICAD-017, PCB-005). The net between a switch and its diode has no label any more (PCB-037). |

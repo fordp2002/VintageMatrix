@@ -17,7 +17,7 @@ WORDS = {
     "KC_LGUI": "Super", "KC_RGUI": "Super", "KC_DEL": "Delete", "KC_INS": "Insert", "KC_HOME": "Home", "KC_END": "End",
     "KC_PGUP": "Page Up", "KC_PGDN": "Page Down", "KC_UP": "↑", "KC_DOWN": "↓", "KC_LEFT": "←", "KC_RGHT": "→",
     "KC_APP": "Menu", "KC_PSCR": "Print Screen", "KC_SCRL": "Scroll Lock", "KC_PAUS": "Pause", "KC_NUM": "Num Lock",
-    "KC_PSLS": "/", "KC_PAST": "*", "KC_PMNS": "-", "KC_PPLS": "+", "KC_PENT": "Enter", "KC_PDOT": ".",
+    "VM_SHIFT_LOCK": "Shift Lock", "KC_PSLS": "/", "KC_PAST": "*", "KC_PMNS": "-", "KC_PPLS": "+", "KC_PENT": "Enter", "KC_PDOT": ".",
 }
 
 

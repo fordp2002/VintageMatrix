@@ -11,15 +11,20 @@ Licensing: the whole project is GPL-2.0-or-later, mirroring QMK (LIC-001).
 
 ## Firmware
 
-- **FW-001** [Proposed] Output is a QMK keyboard definition (data-driven `keyboard.json` plus a keymap), generated from `matrix`, `keys`, `controller`, and `interfaces`.
+- **FW-001** [Proposed] Output is a QMK keyboard definition (data-driven `keyboard.json` plus a keymap), generated from `matrix`, `keys`, `controller`, and `interfaces`. For an `addressed` matrix (MAT-024) it also has the scanning code, `matrix.c`, for a Shift Lock (FW-026, FW-027) `shift_lock.c`, and for PS/2 (FW-007) `ps2_output.c`. Any of these comes with `config.h` and `rules.mk`.
 - **FW-002** [Decided] **Any QMK-supported microcontroller** can be targeted. The upstream RP2040 demo is a reference config, not a constraint. No pinout is hard-coded in VintageMatrix (MAT-006).
 - **FW-003** [Decided] The controller is selected by QMK's `development_board` name when one exists, otherwise by QMK's `processor` and `bootloader` identifiers ([Q10](../decisions/Q10-qmk-board-selection.md)).
-- **FW-004** [Proposed] Keycodes in the design are QMK keycode names. The generator passes them through and does not translate them.
-- **FW-020** [Proposed] Every row and column needs a controller pin before firmware can be generated (error `PIN_MISSING`).
+- **FW-004** [Proposed] Keycodes in the design are QMK keycode names, or one of our own (FW-026). The generator passes them through and does not translate them.
+- **FW-020** [Proposed] Every row and column, or every signal of an `addressed` matrix (MAT-024), and both PS/2 lines if the design has PS/2 (FW-030), needs a controller pin before firmware can be generated (error `PIN_MISSING`).
 - **FW-021** [Proposed] A design's firmware goes in the folder `<design>-firmware` beside the design file: `keyboard.json`, `keymaps/default/keymap.json`, and the built firmware, named after the design (`.uf2` for an RP2040). The built file is removed before a new build, so a failed build never leaves an old one behind.
 - **FW-022** [Proposed] The firmware is built by QMK itself, on the user's computer. `firmware/setup.sh` gets QMK at one pinned release (UP-002).
 - **FW-023** [Proposed] Keycodes and pin names are checked by QMK when it builds. A name QMK doesn't know is reported against the keys or the pin that use it (CON-013). Before that, VintageMatrix checks only that a keycode is a single one, with nothing in it but names, numbers and brackets, because it goes into C source.
 - **FW-024** [Proposed] The USB vendor and product IDs are `0xFEED` and `0x0000`, which hobby QMK keyboards commonly use. They are not registered to anybody, so they aren't suitable for a product that is sold.
+- **FW-025** [Decided] `CAPS_LOCK` in `controller.pins` is the pin of a Caps Lock light, lit when the pin is low. It is optional, and works with any type of matrix.
+- **FW-026** [Decided] **Keycodes of our own** start with `VM_`, and exist only where QMK has no equivalent ([proposal 0003](../features/0003-shift-lock.md)). The only one is `VM_SHIFT_LOCK`. In **PC mode** it presses the right Shift if it is up and releases it if it is down, so the lock is on exactly when the right Shift is down. In **BBC mode**, for systems with a Shift Lock of their own, it is the left Alt, and never latches ([proposal 0004](../features/0004-shift-lock-modes.md)). It is used by itself, never inside another keycode. Any other `VM_` name is an **error**.
+- **FW-027** [Decided] `SHIFT_LOCK` in `controller.pins` is the pin of a Shift Lock light, lit when the pin is low. In PC mode it is lit while the right Shift is down, and in BBC mode when the computer turns on Num Lock's light. It is optional, and works with any type of matrix.
+- **FW-028** [Decided] On PS/2 the keyboard starts in BBC mode. On USB it starts in the mode it was last in on USB, and a new keyboard is in PC mode. **Ctrl+Shift Lock** swaps modes and releases the latch. On PS/2 a swap lasts until the keyboard is unplugged.
+- **FW-029** [Decided] `SCROLL_LOCK` in `controller.pins` is the pin of a Scroll Lock light, lit when the pin is low, which the computer controls. It is optional, and works with any type of matrix. On a BBC Micro keyboard it is the cassette motor light.
 - **FW-010** [Decided] A design targets firmware when, and only when, it has a controller: `controller.kind` is `module` or `mcu`. A design without one (`none`, the default) is a keyboard without firmware (PRIN-009): the firmware generator does nothing and reports that, and no firmware-only validation (e.g. keycodes, pin counts) applies.
 
 - **FW-017** [Decided] QMK's `diode_direction` is taken from `matrix.direction` (MAT-015) for every diode scheme, including `none`.
@@ -39,9 +44,12 @@ Licensing: the whole project is GPL-2.0-or-later, mirroring QMK (LIC-001).
 
 ## Interfaces
 
-- **FW-005** [Proposed] `interfaces` is an array of `{ "type": "<type>", … }` objects. A design MAY enable several (e.g. USB + PS/2 dual mode); runtime selection follows upstream behaviour.
-- **FW-006** [Decided] **USB HID** (`type: "usb-hid"`): standard QMK. It comes first, with PS/2 after it. Until then the firmware is always USB, and any other interface in the design gives a warning.
-- **FW-007** [Decided] **PS/2** (`type: "ps2"`): Scan Code Set 2, built on `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`. The keycode → Set 2 make/break mapping comes from upstream and is not reimplemented here.
+- **FW-005** [Proposed] `interfaces` is an array of `{ "type": "<type>", … }` objects. A design MAY enable several (e.g. USB and PS/2), and the keyboard uses one at a time (FW-031).
+- **FW-006** [Decided] **USB HID** (`type: "usb-hid"`): standard QMK. The firmware always has it, whether or not the design lists it. An interface that the firmware can't use yet gives a warning.
+- **FW-007** [Decided] **PS/2** (`type: "ps2"`): a keyboard using Scan Code Set 2, which both sends keys and obeys the computer's commands, including those for its lights and repeat rate ([proposal 0005](../features/0005-ps2-output.md)). QMK has no PS/2 output, so the code is ours, kept in a form that can be offered to QMK. Media and mouse keys do nothing over PS/2.
+- **FW-030** [Decided] `PS2_CLOCK` and `PS2_DATA` in `controller.pins` are the pins of the PS/2 lines. A design with PS/2 needs both, and they are ignored without it. The firmware only pulls the lines low or lets them go, and never drives them high. PS/2 is 5V, so a 3.3V controller needs a level shifter.
+- **FW-031** [Decided] A keyboard with PS/2 uses it until a computer sets the keyboard up over USB, and then uses USB until it loses power. Having USB power alone changes nothing.
+- **FW-032** [Decided] If the computer interrupts a key's PS/2 code, the whole code is sent again, so that a computer which decodes simply never takes a release for a press.
 - **FW-008** [Decided] **Serial** (`type: "serial"`) supports serial-terminal-style devices.
 - **FW-009** [Proposed] Serial parameters: `baud`, `dataBits`, `parity` (`none`/`even`/`odd`/`mark`/`space`), `stopBits`, `level` (`ttl` or `rs232`), and `charMap` (keycode → byte sequence, e.g. ASCII or VT escape sequences). Numeric serial parameters are plain integers; they are not physical dimensions, so DIM-002 does not apply.
 

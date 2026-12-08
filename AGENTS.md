@@ -36,9 +36,9 @@ The **specification** in [`docs/spec/`](docs/spec/README.md) (currently v0.6, pr
 ## Guiding principles: do not violate these
 
 1. **Modular**: every module must work standalone *and* in conjunction with others. No hidden cross-module dependencies.
-2. **Build on, not fork** the upstream projects:
+2. **Build on, not fork** the upstream project:
    - `hsgw/keyboard-made-by-python` (design/hardware layer, MIT)
-   - `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard` (firmware/protocol layer, GPL-2.0)
+
    Keep changes pullable from upstream. Do not copy upstream code into this repo; extend or wrap it.
 3. **Human + AI framework**: the design file is the interface. Anything the GUI can put in a design can be written without it, and every check and output runs headlessly.
 4. **The matrix is the spine**: one source of truth flows to schematic, PCB, and firmware. Do not create parallel models.

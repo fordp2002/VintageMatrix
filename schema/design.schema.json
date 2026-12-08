@@ -111,6 +111,7 @@
 			"type": "object",
 			"description": "Rows, columns and diode scheme (MAT-002).",
 			"properties": {
+				"type": { "enum": ["rowcol", "addressed"], "default": "rowcol", "description": "How it is scanned: a pin for each row and column, or by number through the keyboard's own decoder chips (MAT-003, MAT-024)." },
 				"rows": {
 					"type": "array",
 					"description": "Row net names, in firmware order (MAT-004, MAT-011).",
@@ -255,7 +256,7 @@
 				},
 				"pins": {
 					"type": "object",
-					"description": "Row or column net name to QMK pin name (MAT-006, FW-015).",
+					"description": "Row or column net name, or with an addressed matrix its signals (MAT-024) and keys with their own pin (MAT-025), to QMK pin name (MAT-006, FW-015). CAPS_LOCK, SHIFT_LOCK and SCROLL_LOCK are lights (FW-025, FW-027, FW-029). PS2_CLOCK and PS2_DATA are the PS/2 lines (FW-030).",
 					"additionalProperties": {
 						"type": "string"
 					},
@@ -358,7 +359,7 @@
 		},
 		"interfaces": {
 			"type": "array",
-			"description": "Host interfaces (FW-005).",
+			"description": "Host interfaces (FW-005): usb-hid, which is always there, ps2 (FW-007) or serial (FW-008).",
 			"items": {
 				"type": "object",
 				"required": [

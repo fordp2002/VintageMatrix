@@ -74,6 +74,8 @@ def turned(x, y, degrees):
 
 def plan(design):
     """Returns (parts, diagnostics)."""
+    if design["matrix"]["type"] != "rowcol":
+        return [], [diagnostic("error", "MATRIX_TYPE_UNSUPPORTED", "/matrix/type", "A keyboard with its own decoder chips can't be put in KiCad. Only its firmware can be generated.", "KICAD-018")]
     parts, found = [], []
     scheme = design["matrix"]["diodes"]
     if scheme in ("per_row", "per_column"):

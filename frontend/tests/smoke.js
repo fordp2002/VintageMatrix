@@ -119,6 +119,65 @@ async function testFiles(page)
 	check("example round-trips unchanged", round.same, round);
 	check("example has keys", round.keys > 0, round);
 
+	// A keyboard with its own decoder chips. Covers: MAT-003, MAT-006, MAT-008, MAT-024, MAT-025, FW-025 to FW-029, TEST-009
+	const bbc = await page.evaluate(text =>
+	{
+		const M = VM.model;
+		const messages = change =>
+		{
+			const d = M.normalise(JSON.parse(text));
+			change(d);
+			return M.check(d).map(w => w.message);
+		};
+		const d = M.normalise(JSON.parse(text));
+		const own = d.keys.find(k => k.id === "k_11");
+		return {
+			needed: M.neededPins(d).join(" "),
+			own: M.hasOwnPin(d, own),
+			saved: JSON.parse(M.serialise(d)).matrix.type,
+			good: messages(() => {}),
+			missing: messages(e => { delete e.controller.pins.DATA; }),
+			repeated: messages(e => { e.controller.pins.CAPS_LOCK = "B3"; }),
+			line: messages(e => { e.keys.find(k => k.id === "k_11").row = "ROW0"; }),
+			type: messages(e => { e.matrix.type = "rowcol"; }).filter(m => m.includes("its own pin")),
+			shared: messages(e => { e.keys.filter(k => k.keycodes[0] === "KC_LSFT")[1].keycodes = ["KC_RSFT"]; }),
+			keycode: messages(e => { e.keys[0].keycodes = ["LT(1, VM_SHIFT_LOCK)"]; }),
+			light: messages(e => { e.controller.pins.SHIFT_LOCK = "B3"; }),
+			scroll: messages(e => { e.controller.pins.SCROLL_LOCK = "B3"; }),
+			legend: M.standardLegends("VM_SHIFT_LOCK").c,
+			reserved: messages(e => { e.matrix.rows.push("CLOCK"); }).filter(m => m.includes("can't be called"))
+		};
+	}, fs.readFileSync(path.resolve(__dirname, "..", "examples", "bbc-micro.json"), "utf8"));
+	check("addressed matrix needs its signals", bbc.needed === "COL_BIT0 COL_BIT1 COL_BIT2 COL_BIT3 ROW_BIT0 ROW_BIT1 ROW_BIT2 CLOCK DATA PS2_CLOCK PS2_DATA" && bbc.own && bbc.saved === "addressed", bbc);
+	check("Shift Lock has a legend", bbc.legend === "Shift Lock", bbc.legend);
+	check("BBC Micro example has no warnings", bbc.good.length === 0, bbc.good);
+	check("addressed matrix mistakes are reported", [bbc.missing, bbc.repeated, bbc.line, bbc.type, bbc.shared, bbc.keycode, bbc.light, bbc.scroll, bbc.reserved].every(m => m.length === 1), bbc);
+
+	// PS/2 with an ordinary matrix. Covers: FW-005, FW-030, CON-005, TEST-009
+	const ps2 = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const d = M.createExample();
+		const about = e => M.check(e).map(w => w.message).filter(m => m.includes("PS2_"));
+		d.controller.kind = "module";
+		d.controller.module = "pico";
+		const before = about(d).length;
+		M.setPs2(d, true);
+		const missing = about(d).length;
+		d.interfaces.push({ type: "serial", baud: 9600 });
+		d.controller.pins.PS2_CLOCK = "GP26";
+		d.controller.pins.PS2_DATA = "GP26";
+		const repeated = about(d).length;
+		const saved = M.normalise(JSON.parse(M.serialise(d)));
+		const on = M.hasPs2(saved);
+		M.setPs2(saved, false);
+		const off = JSON.stringify(saved.interfaces);
+		d.matrix.rows.push("PS2_DATA");
+		return { before, missing, repeated, on, off, reserved: M.check(d).some(w => w.message === "A row or column can't be called PS2_DATA.") };
+	});
+	check("PS/2 can be turned on and off", ps2.on && ps2.off === "[{\"type\":\"usb-hid\"},{\"type\":\"serial\",\"baud\":9600}]", ps2);
+	check("PS/2 pins are checked", ps2.before === 0 && ps2.missing === 2 && ps2.repeated === 1 && ps2.reserved, ps2);
+
 	// Fields this version doesn't know survive at every depth. Covers: CON-005
 	const lost = await page.evaluate(() =>
 	{

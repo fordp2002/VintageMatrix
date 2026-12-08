@@ -49,7 +49,7 @@ The format is the front end's ([Q18](../decisions/Q18-file-format-reconciliation
 | `keys` | Core | [04-keys](04-keys.md) |
 | `controller` | Firmware (selection, pins); PCB (placement) | [10-firmware](10-firmware.md), [09-pcb](09-pcb.md#controllers-on-the-pcb) |
 | `firmware` | Firmware | Keymap layer names ([10-firmware](10-firmware.md)) |
-| `interfaces` | Firmware | [10-firmware](10-firmware.md#interfaces). Not yet edited by the front end. |
+| `interfaces` | Firmware | [10-firmware](10-firmware.md#interfaces). The front end only turns PS/2 on and off. |
 | `output` | Generators | Output options, such as `autoroute` (PCB-030). |
 
 - **CON-005** [Decided] Implementations MUST preserve every JSON member they do not recognise, at any depth, including inside arrays of objects. Unknown config keys are never silently dropped.

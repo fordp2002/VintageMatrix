@@ -56,6 +56,42 @@ class DesignTest(unittest.TestCase):
         self.assertEqual(codes(matrix=matrix, controller={"kind": "module", "module": "pico", "pins": pins}), ["PIN_REPEATED", "NO_PIN"])
         self.assertEqual(codes(matrix=matrix, controller={"pins": pins}), [])
 
+    def test_addressed_matrix(self):
+        """Covers: MAT-003, MAT-006, MAT-024, MAT-025, FW-025, FW-026, FW-027, FW-029"""
+        d, _, found = design.load(EXAMPLES / "bbc-micro.json")
+        self.assertEqual((len(d["keys"]), found), (74, []))
+        self.assertEqual(design.needs_pins(d), ["COL_BIT0", "COL_BIT1", "COL_BIT2", "COL_BIT3", "ROW_BIT0", "ROW_BIT1", "ROW_BIT2", "CLOCK", "DATA", "PS2_CLOCK", "PS2_DATA"])
+
+        def check(key=None, type="addressed", **pins):
+            pins = {"R": "B0", "COL_BIT0": "B1", "CLOCK": "B2", "DATA": "B3", "C0": "B4", "C1": "B5", **pins}
+            return codes(matrix={"type": type, "rows": ["R"], "cols": ["C0", "C1"]}, controller={"kind": "module", "module": "promicro", "pins": pins}, keys=[{"id": "k", "row": "unconnected", "col": "unconnected", **(key or {})}])
+
+        self.assertEqual(check(), [])
+        self.assertEqual(check(DATA=""), ["NO_PIN"])
+        self.assertEqual(check(k="D0"), [])
+        self.assertEqual(check(k="B3"), ["PIN_REPEATED"])
+        self.assertEqual(check(CAPS_LOCK="B2"), ["PIN_REPEATED"])
+        self.assertEqual(check(SHIFT_LOCK="B2"), ["PIN_REPEATED"])
+        self.assertEqual(check(SCROLL_LOCK="B2"), ["PIN_REPEATED"])
+        self.assertEqual(check(key={"keycodes": ["VM_SHIFT_LOCK"]}), [])
+        for code in ("VM_OTHER", "LT(1, VM_SHIFT_LOCK)"):
+            self.assertEqual(check(key={"keycodes": [code]}), ["KEYCODE_UNKNOWN"])
+        self.assertEqual(check(k="D0", key={"row": "R"}), ["KEY_PIN_AND_LINE"])
+        self.assertEqual(check(k="D0", type="rowcol"), ["KEY_PIN_UNSUPPORTED"])
+        for name in ("DATA", "CLOCK", "COL_BIT0", "ROW_BIT12", "CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK", "PS2_CLOCK", "PS2_DATA"):
+            self.assertEqual(codes(matrix={"rows": [name]}), ["NET_NAME_RESERVED"])
+
+    def test_ps2_pins(self):
+        """Covers: FW-030"""
+        def check(interfaces, **pins):
+            return codes(matrix={"rows": ["R"], "cols": []}, controller={"kind": "module", "module": "promicro", "pins": {"R": "B0", **pins}}, interfaces=interfaces)
+
+        ps2 = [{"type": "usb-hid"}, {"type": "ps2"}]
+        self.assertEqual(check(ps2, PS2_CLOCK="D0", PS2_DATA="D1"), [])
+        self.assertEqual(check(ps2), ["NO_PIN", "NO_PIN"])
+        self.assertEqual(check(ps2, PS2_CLOCK="D0", PS2_DATA="B0"), ["PIN_REPEATED"])
+        self.assertEqual(check(ps2[:1], PS2_DATA="B0"), [])
+
     def test_checks(self):
         """Covers: MAT-007, MAT-008, MAT-011, CON-009, CON-016"""
         matrix = {"rows": ["R"], "cols": ["C"]}

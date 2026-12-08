@@ -48,6 +48,10 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(diode.nets, {"1": "ROW0", "2": "VM_K_k_1"})
         self.assertTrue(diode.back)
 
+    def test_addressed_matrix_is_refused(self):
+        """Covers: KICAD-018"""
+        self.assertEqual(codes([key(1)], matrix={**BASE["matrix"], "type": "addressed"}), [("error", "MATRIX_TYPE_UNSUPPORTED")])
+
     def test_direction(self):
         """Covers: PCB-036"""
         found = parts([key(0)], matrix={**BASE["matrix"], "direction": "ROW2COL"})

@@ -131,7 +131,7 @@ VM.model = (function ()
 	const WORDS =
 	{
 		KC_ENT: "Enter", KC_ESC: "Esc", KC_BSPC: "Backspace", KC_TAB: "Tab", KC_SPC: "", KC_CAPS: "Caps Lock",
-		KC_LSFT: "Shift", KC_RSFT: "Shift", KC_LCTL: "Ctrl", KC_RCTL: "Ctrl", KC_LALT: "Alt", KC_RALT: "Alt",
+		KC_LSFT: "Shift", KC_RSFT: "Shift", VM_SHIFT_LOCK: "Shift Lock", KC_LCTL: "Ctrl", KC_RCTL: "Ctrl", KC_LALT: "Alt", KC_RALT: "Alt",
 		KC_LGUI: "Super", KC_RGUI: "Super", KC_DEL: "Delete", KC_INS: "Insert", KC_HOME: "Home", KC_END: "End",
 		KC_PGUP: "Page Up", KC_PGDN: "Page Down", KC_UP: "↑", KC_DOWN: "↓", KC_LEFT: "←", KC_RGHT: "→",
 		KC_APP: "Menu", KC_PSCR: "Print Screen", KC_SCRL: "Scroll Lock", KC_PAUS: "Pause", KC_NUM: "Num Lock",
@@ -343,7 +343,7 @@ VM.model = (function ()
 	{
 		units: { gridSystem: "in", gridFollowsDisplay: true, grid: { in: U.DEFAULT_GRID.in, mm: U.DEFAULT_GRID.mm, keys: U.DEFAULT_GRID.keys } },
 		layout: "us",
-		matrix: { rows: [], cols: [], diodes: "per_key", direction: "COL2ROW" },
+		matrix: { type: "rowcol", rows: [], cols: [], diodes: "per_key", direction: "COL2ROW" },
 		diode: { footprint: "Diode_SMD:D_SOD-123", offset: { x: U.fromMm("4"), y: U.fromMm("4"), rot: 0 } },
 		defaults: { switch: "mx", keycap: "1u" },
 		controller: { kind: "none", mcu: "", rot: 0, pins: {} },
@@ -375,6 +375,7 @@ VM.model = (function ()
 			pitch: { x: kt.pitch.x, y: kt.pitch.y },
 			matrix:
 			{
+				type: "rowcol",
 				rows: ["ROW0", "ROW1", "ROW2", "ROW3"],
 				cols: range("COL", 0, 11),
 				diodes: "per_key",
@@ -569,6 +570,7 @@ VM.model = (function ()
 		const rm = isObj(raw.matrix) ? raw.matrix : {};
 		out.matrix = keep(rm,
 		{
+			type: rm.type === "addressed" ? "addressed" : "rowcol",
 			rows: Array.isArray(rm.rows) ? rm.rows.filter(function (s) { return typeof s === "string"; }) : [],
 			cols: Array.isArray(rm.cols) ? rm.cols.filter(function (s) { return typeof s === "string"; }) : [],
 			diodes: findIn(DIODE_SCHEMES, rm.diodes) ? rm.diodes : d.matrix.diodes,
@@ -796,6 +798,8 @@ VM.model = (function ()
 		return { w: U.fromMm("10"), h: U.fromMm("10") };
 	}
 
+	const PS2_PINS = ["PS2_CLOCK", "PS2_DATA"];
+
 	function controllerPins(doc)
 	{
 		const c = doc.controller;
@@ -805,6 +809,53 @@ VM.model = (function ()
 			return m ? m.pins : [];
 		}
 		return null; // free text for a discrete MCU
+	}
+
+	function isPs2(i)
+	{
+		return !!i && i.type === "ps2";
+	}
+
+	// Whether the keyboard can be used with PS/2 as well as USB (FW-007)
+	function hasPs2(doc)
+	{
+		return Array.isArray(doc.interfaces) && doc.interfaces.some(isPs2);
+	}
+
+	function setPs2(doc, on)
+	{
+		const others = (Array.isArray(doc.interfaces) ? doc.interfaces : [{ type: "usb-hid" }]).filter(function (i) { return !isPs2(i); });
+		doc.interfaces = on ? others.concat({ type: "ps2" }) : others;
+	}
+
+	/*
+	 * The names that must be in controller.pins: the rows and columns, or the
+	 * signals of an addressed matrix (MAT-024), then PS/2's lines (FW-030).
+	 */
+	function neededPins(doc)
+	{
+		const m = doc.matrix;
+		const ps2 = hasPs2(doc) ? PS2_PINS : [];
+		if (m.type !== "addressed")
+		{
+			return m.rows.concat(m.cols, ps2);
+		}
+		const bits = function (prefix, count)
+		{
+			const names = [];
+			for (let n = 0; (1 << n) < count; n++)
+			{
+				names.push(prefix + n);
+			}
+			return names;
+		};
+		return bits("COL_BIT", m.cols.length).concat(bits("ROW_BIT", m.rows.length), ["CLOCK", "DATA"], ps2);
+	}
+
+	// Whether a key is wired to a pin of its own instead of the matrix (MAT-025)
+	function hasOwnPin(doc, k)
+	{
+		return !!doc.controller.pins[k.id] && neededPins(doc).indexOf(k.id) < 0;
 	}
 
 	// ---------------------------------------------------------------- checks
@@ -833,7 +884,11 @@ VM.model = (function ()
 				const p = k.row + "/" + k.col;
 				if (pairs[p])
 				{
-					out.push({ level: "error", key: k.id, message: name + " is on " + k.row + " · " + k.col + ", the same as " + describeKey(pairs[p]) + "." });
+					// keys that do the same thing can share a place (MAT-008)
+					if (doc.controller.kind !== "none" && JSON.stringify(pairs[p].keycodes) !== JSON.stringify(k.keycodes))
+					{
+						out.push({ level: "error", key: k.id, message: name + " is on " + k.row + " · " + k.col + ", the same as " + describeKey(pairs[p]) + ", but has different keycodes." });
+					}
 				}
 				else
 				{
@@ -844,6 +899,11 @@ VM.model = (function ()
 			if (k.x - half(s.w) < 0 || k.y - half(s.h) < 0 || k.x + half(s.w) > ow || k.y + half(s.h) > oh)
 			{
 				out.push({ level: "warning", key: k.id, message: name + " goes outside the board outline." });
+			}
+			// the only keycode that isn't QMK's (FW-026)
+			if (doc.controller.kind !== "none" && k.keycodes.some(function (c) { return /\bVM_/.test(c) && c.trim() !== "VM_SHIFT_LOCK"; }))
+			{
+				out.push({ level: "error", key: k.id, message: name + " has an unknown keycode. The only one of VintageMatrix's own is VM_SHIFT_LOCK, used by itself." });
 			}
 			if (!k.keycodes[0])
 			{
@@ -867,15 +927,37 @@ VM.model = (function ()
 				}
 			}
 		}
+		// names with a meaning of their own in controller.pins (MAT-024, FW-025, FW-027, FW-029, FW-030)
+		doc.matrix.rows.concat(doc.matrix.cols).forEach(function (net)
+		{
+			if (/^((COL|ROW)_BIT[0-9]+|CLOCK|DATA|PS2_CLOCK|PS2_DATA|CAPS_LOCK|SHIFT_LOCK|SCROLL_LOCK)$/.test(net))
+			{
+				out.push({ level: "error", message: "A row or column can't be called " + net + "." });
+			}
+		});
 		// pins
 		const c = doc.controller;
 		if (c.kind !== "none")
 		{
 			const valid = controllerPins(doc);
 			const used = {};
-			doc.matrix.rows.concat(doc.matrix.cols).forEach(function (net)
+			const addressed = doc.matrix.type === "addressed";
+			const needed = neededPins(doc);
+			const own = doc.keys.filter(function (k) { return hasOwnPin(doc, k); });
+			own.forEach(function (k)
 			{
-				const inUse = doc.keys.some(function (k) { return k.row === net || k.col === net; });
+				if (!addressed)
+				{
+					out.push({ level: "error", key: k.id, message: describeKey(k) + " has its own pin, which only works with an addressed matrix so far." });
+				}
+				else if (k.row !== "unconnected" || k.col !== "unconnected")
+				{
+					out.push({ level: "error", key: k.id, message: describeKey(k) + " has its own pin, so its row and column must both be unconnected." });
+				}
+			});
+			needed.concat(own.map(function (k) { return k.id; }), ["CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK"]).forEach(function (net)
+			{
+				const inUse = needed.indexOf(net) >= 0 && (addressed || PS2_PINS.indexOf(net) >= 0 || doc.keys.some(function (k) { return k.row === net || k.col === net; }));
 				const pin = c.pins[net] || "";
 				if (!pin)
 				{
@@ -923,6 +1005,10 @@ VM.model = (function ()
 		ROW_ANGLES: ROW_ANGLES,
 		DIODE_SCHEMES: DIODE_SCHEMES,
 		MODULES: MODULES,
+		hasPs2: hasPs2,
+		setPs2: setPs2,
+		neededPins: neededPins,
+		hasOwnPin: hasOwnPin,
 		keycap: keycap,
 		module: module,
 		standardLegends: standardLegends,

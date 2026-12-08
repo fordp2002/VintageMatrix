@@ -97,7 +97,7 @@ class PlanTest(unittest.TestCase):
 
     def test_other_interfaces_are_reported(self):
         """Covers: FW-005, FW-006"""
-        self.assertEqual(codes(planned(design([key(0)], interfaces=[{"type": "usb-hid"}, {"type": "ps2"}]))[2]), [("warning", "INTERFACE_NOT_READY")])
+        self.assertEqual(codes(planned(design([key(0)], interfaces=[{"type": "usb-hid"}, {"type": "serial"}]))[2]), [("warning", "INTERFACE_NOT_READY")])
 
     def test_name(self):
         for name, wanted in (("ZX81 £", "ZX81 £"), ('a"b\\\nc', "abc"), ("\n", "Keyboard")):

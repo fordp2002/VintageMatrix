@@ -31,6 +31,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `controller` | object | The controller and its pin assignments. |
 | `outline` | object | The board outline and its cut-outs. |
 | `firmware` | object | Keymap layer names. |
+| `interfaces` | array | How the keyboard connects, such as `[{"type": "usb-hid"}, {"type": "ps2"}]`. It always has USB, and has PS/2 if `ps2` is there (FW-007). |
 | `output` | object | Output options: `autoroute` (boolean, default `false`). |
 | `reference` | object | The reference image shown behind the board. |
 | `keys` | array | The keys. |
@@ -51,6 +52,7 @@ These fields only affect how the design is shown and how keys snap, never what t
 
 | Field | Values |
 |---|---|
+| `type` | `"rowcol"` (a controller pin for each row and column) or `"addressed"` (by number, through the keyboard's own decoder chips) |
 | `rows` | array of net names, normally `ROW0`, `ROW1`… |
 | `cols` | array of net names, normally `COL0`, `COL1`… |
 | `diodes` | `"none"`, `"per_key"`, `"per_row"` or `"per_column"` |
@@ -69,7 +71,7 @@ These fields only affect how the design is shown and how keys snap, never what t
 | `mcu` | Free text for a discrete MCU |
 | `ref` | Reference designator, such as `U1` or `PICO1` |
 | `x`, `y`, `rot` | Centre position (nm) and rotation |
-| `pins` | Object mapping each row or column net to a pin name exactly as QMK expects it, such as `{"ROW0": "GP2"}`. Nets without a pin are simply absent. |
+| `pins` | Object mapping each row or column net to a pin name exactly as QMK expects it, such as `{"ROW0": "GP2"}`. Nets without a pin are simply absent. With an `addressed` matrix the names are its signals instead (`COL_BIT0`…, `ROW_BIT0`…, `CLOCK`, `DATA`; MAT-024), and the `id` of any key with a pin of its own. `CAPS_LOCK`, `SHIFT_LOCK` and `SCROLL_LOCK` are optional lights, lit when low. `PS2_CLOCK` and `PS2_DATA` are needed for PS/2. |
 
 ## `outline`
 
@@ -108,7 +110,7 @@ The reference image never reaches KiCad or the firmware.
 | `diode` | boolean | Whether this key has its own diode; only used when `matrix.diodes` is `"per_key"`. |
 | `row` | string or null | A row net name; `"unconnected"` (deliberately not connected); or `null` (not yet connected). |
 | `col` | string or null | The same, for columns. |
-| `keycodes` | array of strings | QMK keycodes, one per layer. An empty string means not set. Missing entries are not set on the base layer, and `KC_TRNS` on the others. |
+| `keycodes` | array of strings | QMK keycodes, or `VM_SHIFT_LOCK` for a Shift Lock (FW-026), one per layer. An empty string means not set. Missing entries are not set on the base layer, and `KC_TRNS` on the others. |
 | `legends` | object | Overrides only, with keys `tl`, `c`, `tr`, `bl`, `br` and `front`. A position that's absent shows the standard legend for the base keycode; an empty string means deliberately blank. |
 | `rowAngle` | string | `""` (uniform), `R1`…`R4`. For the BOM only. |
 | `homing` | boolean | Homing mark. For the BOM only. |
@@ -118,10 +120,12 @@ The reference image never reaches KiCad or the firmware.
 The front end reports, but doesn't prevent, the following:
 
 - keys not yet connected;
-- two keys on the same row and column;
+- two keys on the same row and column with different keycodes, if there is a controller;
 - switches too close together;
 - keys outside the outline;
 - keys with no base keycode;
-- matrix nets in use without a controller pin;
+- matrix nets in use, signals of an addressed matrix, or the PS/2 lines of a design with PS/2, without a controller pin;
+- a key with its own pin that is also on a row or column, or whose matrix isn't addressed;
+- rows or columns with a reserved name;
 - pins that aren't on the chosen module;
 - one pin used by two nets.

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from core.design import diagnostic, has_errors, load
 
-from .plan import KEYBOARD, blame, plan
+from .plan import KEYBOARD, SOURCES, blame, plan, sources
 
 QMK = Path(__file__).resolve().parent / ".qmk"
 KINDS = (".uf2", ".hex", ".bin")  # what QMK makes, depending on the controller
@@ -39,8 +39,9 @@ def generate(path, folder, allow_missing_keycodes=False):
     # firmware from an older design must not be mistaken for this one's
     for kind in KINDS:
         (folder / (path.stem + kind)).unlink(missing_ok=True)
-    _write(folder, keyboard, keymap)
-    built, more = _build(design, keyboard, keymap)
+    files = sources(design, fingerprint)
+    _write(folder, keyboard, keymap, files)
+    built, more = _build(design, keyboard, keymap, files)
     found += more
     if not built:
         return None, found
@@ -50,13 +51,18 @@ def generate(path, folder, allow_missing_keycodes=False):
     return firmware, found
 
 
-def _write(folder, keyboard, keymap):
+def _write(folder, keyboard, keymap, files):
     (folder / "keymaps" / "default").mkdir(parents=True, exist_ok=True)
     for name, content in (("keyboard.json", keyboard), ("keymaps/default/keymap.json", keymap)):
         (folder / name).write_text(json.dumps(content, indent="\t", ensure_ascii=False) + "\n", encoding="utf-8")
+    for name in SOURCES:
+        if name in files:
+            (folder / name).write_text(files[name], encoding="utf-8")
+        else:
+            (folder / name).unlink(missing_ok=True)
 
 
-def _build(design, keyboard, keymap):
+def _build(design, keyboard, keymap, files):
     """Returns ((file ending, contents) or None, diagnostics)."""
     programs = Path(sys.executable).parent  # not resolved, as that would leave the venv
     if not (QMK / "lib" / "python").exists() or not (programs / "qmk").exists():
@@ -70,7 +76,7 @@ def _build(design, keyboard, keymap):
         outputs = [QMK / f"{KEYBOARD}_default{kind}" for kind in KINDS]
         for output in outputs:
             output.unlink(missing_ok=True)
-        _write(place, keyboard, keymap)
+        _write(place, keyboard, keymap, files)
         # without the version, which has the time in it, the same design gives the same file (PROV-007)
         run = subprocess.run([programs / "qmk", "--no-color", "compile", "-c", "-j", "0", "-kb", KEYBOARD, "-km", "default", "-e", "SKIP_VERSION=yes", "-e", "COLOR=false"],
                              cwd=QMK, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")

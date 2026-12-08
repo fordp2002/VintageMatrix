@@ -266,6 +266,11 @@ VM.settings = (function ()
 		return [
 			el("h3", { text: "Matrix and diodes" }),
 			el("div", { class: "card" }, [
+				el("div", { class: "field" }, ["Scanning", ui.seg([{ id: "rowcol", label: "A pin for each line" }, { id: "addressed", label: "By number" }], m.type, function (v)
+				{
+					set("Scanning", function (d) { d.matrix.type = v; });
+				}, "accent", "Scanning")]),
+				m.type === "addressed" ? el("p", { class: "hint", text: "For a keyboard with its own decoder chips, such as a BBC Micro's. The controller puts out a column and a row number and reads one key at a time. Only firmware can be made for it, not a KiCad board." }) : null,
 				el("div", { class: "grid2" }, [namesEditor("row", doc), namesEditor("col", doc)]),
 				el("p", { class: "hint", text: "Rows are named ROW0, ROW1… and columns COL0, COL1…, the names the firmware and KiCad nets will use." })
 			]),
@@ -331,7 +336,18 @@ VM.settings = (function ()
 		];
 		if (c.kind !== "none")
 		{
-			const nets = doc.matrix.rows.concat(doc.matrix.cols);
+			const needed = M.neededPins(doc);
+			const lights = { CAPS_LOCK: "Caps Lock light", SHIFT_LOCK: "Shift Lock light", SCROLL_LOCK: "Scroll Lock light" };
+			const labels = {};
+			doc.keys.forEach(function (k)
+			{
+				// a key outside the matrix can have a pin of its own (MAT-025)
+				if (M.hasOwnPin(doc, k) || (doc.matrix.type === "addressed" && k.row === "unconnected" && k.col === "unconnected"))
+				{
+					labels[k.id] = M.describeKey(k);
+				}
+			});
+			const nets = needed.concat(Object.keys(labels), Object.keys(lights));
 			const used = {};
 			nets.forEach(function (n)
 			{
@@ -392,10 +408,17 @@ VM.settings = (function ()
 					});
 				}
 				return el("div", { class: "tr" + (bad ? " bad" : "") }, [
-					el("span", { class: "mono", style: "color: " + (net.indexOf("ROW") === 0 ? "var(--amber)" : "var(--blue)"), text: net }),
+					el("span", { class: "mono", style: "color: " + (net.indexOf("ROW") === 0 ? "var(--amber)" : "var(--blue)"), text: labels[net] || lights[net] || net }),
 					control
 				]);
 			});
+			items.push(el("div", { class: "card" }, [
+				el("div", { class: "field" }, ["Connection", ui.seg([{ id: "usb", label: "USB" }, { id: "ps2", label: "USB or PS/2" }], M.hasPs2(doc) ? "ps2" : "usb", function (v)
+				{
+					set("Connection", function (d) { M.setPs2(d, v === "ps2"); });
+				}, "", "Connection")]),
+				M.hasPs2(doc) ? el("p", { class: "hint", text: "Connect one at a time. The keyboard uses PS/2 until a computer recognises it over USB. PS/2 is 5V, so a 3.3V controller needs a level shifter." }) : null
+			]));
 			items.push(el("div", { class: "card" }, [
 				el("div", { class: "small", text: "Pins: names exactly as QMK expects" }),
 				el("div", { class: "table" }, rows),
@@ -407,7 +430,7 @@ VM.settings = (function ()
 							const taken = {};
 							Object.keys(d.controller.pins).forEach(function (n) { taken[d.controller.pins[n]] = true; });
 							const free = pins.filter(function (p) { return !taken[p]; });
-							nets.forEach(function (n)
+							needed.forEach(function (n)
 							{
 								if (!d.controller.pins[n] && free.length)
 								{

@@ -25,6 +25,7 @@
 - **KICAD-015** [Proposed] The project must not be open in KiCad during an update. If it is, the update is refused with a message saying so, because two programs would be changing the same files.
 - **KICAD-016** [Proposed] A design's KiCad project is `<name>-kicad/<name>.kicad_pro` beside the design file, where `<name>` is the design's file name without its extension. Each design has a folder of its own, so two designs never share a generated sheet. A script may give another path.
 - **KICAD-017** [Decided] The **date in the title block** of the generated sheet and of the board is when the design was last saved (`modified`). Sheets that belong to the user, including the root sheet, are left alone. [Proposed] It is written in UTC, such as `2026-12-07 16:32 UTC`, so the same design always gives the same date. If the design doesn't say, the date is left alone. The rest of the title block is the user's.
+- **KICAD-018** [Decided] A design with an `addressed` matrix (MAT-024) is refused with the error `MATRIX_TYPE_UNSUPPORTED`. It describes a keyboard that already has its own board and chips.
 - **KICAD-009** [Proposed] When KiCad is not reachable, KiCad-dependent operations fail with a clear diagnostic (CON-013) and never fall back to writing files.
 - **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07):
 

@@ -9,6 +9,7 @@ in from the schema, so it doesn't need to know what can be left out (CON-015).
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -16,6 +17,10 @@ from jsonschema import Draft202012Validator
 VERSION = "0.1.0"  # of the back ends, for provenance (PROV-005)
 SCHEMA = json.loads((Path(__file__).resolve().parent.parent / "schema" / "design.schema.json").read_text(encoding="utf-8"))
 PITCH = {"mx": (19050000, 19050000), "alps": (19050000, 19050000), "choc": (18000000, 17000000)}
+CAPS_LOCK, SHIFT_LOCK, SCROLL_LOCK = LIGHTS = ("CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK")  # their names in controller.pins (FW-025, FW-027, FW-029)
+PS2 = ("PS2_CLOCK", "PS2_DATA")  # its lines in controller.pins (FW-030)
+RESERVED = re.compile(rf"(COL|ROW)_BIT[0-9]+|CLOCK|DATA|{'|'.join(PS2 + LIGHTS)}")
+SHIFT_LOCK_KEY = "VM_SHIFT_LOCK"  # the only keycode that isn't QMK's (FW-026)
 
 
 def diagnostic(severity, code, path, message, requirement=None):
@@ -31,6 +36,24 @@ def key_name(key):
     """What to call a key in a message."""
     code = next((c for c in key["keycodes"] if c), "")
     return f"Key {key.get('id', '?')}" + (f" ({code})" if code else "")
+
+
+def has_ps2(design):
+    return any(interface["type"] == "ps2" for interface in design.get("interfaces", []))
+
+
+def needs_pins(design):
+    """The names that must be in controller.pins: what the matrix is scanned with (MAT-006, MAT-024), and PS/2's lines (FW-030)."""
+    rows, cols = design["matrix"]["rows"], design["matrix"]["cols"]
+    ps2 = PS2 if has_ps2(design) else ()
+    if design["matrix"]["type"] == "rowcol":
+        return [*rows, *cols, *ps2]
+    return [*(f"{side}_BIT{n}" for side, lines in (("COL", cols), ("ROW", rows)) for n in range(max(len(lines) - 1, 0).bit_length())), "CLOCK", "DATA", *ps2]
+
+
+def has_own_pin(design, key):
+    """Whether a key is wired to a pin of its own instead of the matrix (MAT-025)."""
+    return bool(design["controller"]["pins"].get(key.get("id"))) and key["id"] not in needs_pins(design)
 
 
 def _fill(value, schema):
@@ -77,10 +100,16 @@ def check(design):
     rows, cols = design["matrix"]["rows"], design["matrix"]["cols"]
     for name in sorted(set(rows) & set(cols)):
         found.append(diagnostic("error", "NET_NAME_REPEATED", "/matrix", f"{name} is both a row and a column.", "MAT-011"))
+    for name in [*rows, *cols]:
+        if RESERVED.fullmatch(name):
+            found.append(diagnostic("error", "NET_NAME_RESERVED", "/matrix", f"A row or column can't be called {name}, because that name has a meaning of its own in the controller's pins.", "MAT-024"))
     if design["controller"]["kind"] != "none":
         used = {}
-        for name in [*rows, *cols]:
+        needed = needs_pins(design)
+        for name in [*needed, *(key["id"] for key in design["keys"] if has_own_pin(design, key)), *LIGHTS]:
             pin = design["controller"]["pins"].get(name)
+            if not pin and name in LIGHTS:
+                continue
             if not pin:
                 found.append(diagnostic("warning", "NO_PIN", "/controller/pins", f"{name} has no controller pin.", "MAT-006"))
             elif pin in used:
@@ -101,6 +130,14 @@ def check(design):
                 found.append(diagnostic("error", "NO_SUCH_LINE", f"{at}/{side}", f"{key_name(key)} is on {key[side]}, which isn't a {what} of this design.", "MAT-007"))
             elif key[side] is None:
                 found.append(diagnostic("warning", "NOT_CONNECTED_YET", f"{at}/{side}", f"{key_name(key)} isn't connected to a {what} yet.", "MAT-021"))
+        for layer, code in enumerate(key["keycodes"]):
+            if design["controller"]["kind"] != "none" and re.search(r"\bVM_", code) and code.strip() != SHIFT_LOCK_KEY:
+                found.append(diagnostic("error", "KEYCODE_UNKNOWN", f"{at}/keycodes/{layer}", f"Key {key.get('id', '?')} has the keycode {code}. The only one of VintageMatrix's own is {SHIFT_LOCK_KEY}, used by itself.", "FW-026"))
+        if design["controller"]["kind"] != "none" and has_own_pin(design, key):
+            if design["matrix"]["type"] != "addressed":
+                found.append(diagnostic("error", "KEY_PIN_UNSUPPORTED", at, f"{key_name(key)} has its own pin, which only works with an addressed matrix so far.", "MAT-025"))
+            elif (key["row"], key["col"]) != ("unconnected", "unconnected"):
+                found.append(diagnostic("error", "KEY_PIN_AND_LINE", at, f"{key_name(key)} has its own pin, so its row and column must both be unconnected.", "MAT-025"))
         if connected(key["row"]) and connected(key["col"]) and design["controller"]["kind"] != "none":
             codes = [*key["keycodes"], *([""] if not key["keycodes"] else [])]
             codes = (codes + ["KC_TRNS"] * layers)[:layers]

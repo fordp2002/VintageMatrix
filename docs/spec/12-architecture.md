@@ -46,7 +46,6 @@
 | Upstream | Role | License |
 |---|---|---|
 | `hsgw/keyboard-made-by-python` | Design/hardware layer (Python, notebooks, KiCad) | MIT (except bundled assets) |
-| `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard` | Firmware/protocol layer (QMK, USB HID + PS/2) | GPL-2.0 |
 
 - **UP-001** [Decided] Upstream code is consumed as a dependency, never copied into this repository.
 - **UP-002** [Proposed] Upstream dependencies are pinned by commit, and the pin is recorded in one place.
@@ -56,7 +55,7 @@
 ## Licensing
 
 - **LIC-001** [Decided] The whole project mirrors QMK's licence: **GPL-2.0-or-later** ("version 2 of the License, or (at your option) any later version"). There is no per-module split. The full text is in [`LICENSE`](../../LICENSE).
-- **LIC-002** [Decided] Code derived from GPL upstream (QMK, the PS/2 upstream) is compatible with this licence. MIT-licensed upstream code (e.g. `hsgw/keyboard-made-by-python`) may be used under GPL-2.0-or-later, with its MIT notice kept.
+- **LIC-002** [Decided] Code derived from GPL upstream (e.g. QMK) is compatible with this licence. MIT-licensed upstream code (e.g. `hsgw/keyboard-made-by-python`) may be used under GPL-2.0-or-later, with its MIT notice kept.
 - **LIC-003** [Decided] New source files start with the SPDX identifier `SPDX-License-Identifier: GPL-2.0-or-later`. Never remove or change the licence notice of code that came from elsewhere.
 
 ## Extension points
