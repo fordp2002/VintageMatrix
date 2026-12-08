@@ -68,8 +68,24 @@ In the design, the matrix direction is `ROW2COL`, so that the columns are the li
 ## Keeping it at 3.3V
 
 - **Never connect 5V to the keyboard.** The Pico's pins aren't made for it, and PL24 pin 15 leads to the lights and on to the Pico.
-- **PS/2 is 5V**, so the clock and data each need a level shifter that works both ways, such as a BSS138 module.
+- **PS/2 is 5V**, so the clock and data each need a level shifter that works both ways, such as a BSS138 module. See [PS/2](#ps2).
 - **Power from PS/2** goes to the Pico's VSYS pin through a Schottky diode such as a 1N5817, striped end towards VSYS. The Pico has a similar diode for USB, so the two supplies aren't joined.
+
+## PS/2
+
+This hasn't been tried yet. It uses one of the common four-channel modules marked `HV1` to `HV4` and `LV1` to `LV4`, with two channels spare.
+
+| Module | Connect to |
+|---|---|
+| HV | PS/2 +5V (plug pin 4) |
+| LV | Pico 3V3(OUT) |
+| GND, both sides | PS/2 0V (plug pin 3) and Pico GND |
+| HV1 | PS/2 clock (plug pin 5) |
+| LV1 | Pico GP26 |
+| HV2 | PS/2 data (plug pin 1) |
+| LV2 | Pico GP27 |
+
+PS/2 +5V also goes through the Schottky diode to the Pico's VSYS. In the controller settings, choose **USB or PS/2**, and put `PS2_CLOCK` on GP26 and `PS2_DATA` on GP27.
 
 ## Before you connect it
 
