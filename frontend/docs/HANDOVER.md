@@ -21,16 +21,18 @@ The design canvas from the UI study (the mock-ups and the open issues sticky not
 
 The front end is complete for designing: it creates, opens, edits and saves a design file. **Update KiCad** works in the desktop program, with autorouting if its tick box is on. **Generate firmware** works there too, for USB keyboards.
 
+**Stopped here, 2026-12-09.** Last session added automatic scaling, straightening and cropping of the reference image (GUI-032 to GUI-035), settled Q20 so the PCB's own outline wins and is read back (KEY-029), moved the 6.25u space bar into the QWERTY section, and added the keycode picker (GUI-036). The user tried each in the desktop program and approved them. Proposal 0008 (work with an open KiCad) is a draft for later. Possible next steps: PS/2 on the Master 128 (Shift Lock over PS/2 not yet tried), switch footprints (Q21), the ISO Enter shape, standard PC layout presets.
+
 | Area | State |
 |---|---|
 | Keys | Add mode (A key), touch placement, drag with the same rules (Alt drags freely), nudge, duplicate, rotate, wheel steps the width while adding |
 | Units | Exact nm storage; in, mm and keys systems; swap with Ctrl+U or by clicking the grey line; per-system grid lists |
 | Alignment | The last single-selected key becomes the reference key and the temporary grid origin |
 | Matrix | Row and column allocation mode, diodes, controller pins with checks |
-| Properties | Property mode (key by key), live legends and keycodes, mixed values across a multi-selection |
+| Properties | Property mode (key by key), live legends, a keycode picker with search and Press a key (GUI-036), mixed values across a multi-selection |
 | Presets | QWERTY section (ANSI, ISO, JIS and ABNT2 shapes), numeric keypad, inverted-T cursor keys with an optional editing block, an "other keys" parts bin |
 | Layouts | 588 XKB layouts and variants, a filterable picker in New and in Settings, legends generated from the layout |
-| Reference image | Load, show or hide, lock, foreground opacity, two-point calibration (constrained, or free with Alt plus level or upright), dpi sizing |
+| Reference image | Load (also from New), scaled, straightened, turned upright and cropped to its keys automatically, board outline round the crop, show or hide, lock, foreground opacity (75% to start), two-point calibration, dpi sizing |
 | Checks | Unconnected keys, duplicate row and column positions, spacing, outline, missing keycodes, pins |
 | Undo | Snapshot undo and redo; images are held outside the design so snapshots stay small |
 
