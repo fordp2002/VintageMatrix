@@ -250,10 +250,17 @@ VM.ui = (function ()
 	 * variant, with a box above it to narrow the list by typing (a
 	 * country, a language, or a top letter row such as AZERTY).
 	 */
+	// Shown until something is typed in the layout picker's search box.
+	const COMMON_LAYOUTS = ["us", "us:intl", "us:dvorak", "us:colemak", "gb", "de", "ch", "ch:fr", "fr", "be", "nl", "es", "latam", "it", "pt", "br", "se", "no", "dk", "fi", "pl", "ru", "tr", "jp", "ca"];
+
+	/*
+	 * Choose a layout: the common ones, and the design's own, until
+	 * something is typed; then every layout that matches.
+	 */
 	function layoutPicker(value, onChange)
 	{
 		const M = VM.model;
-		const filter = el("input", { type: "text", placeholder: "Type to narrow: country, language, AZERTY, Dvorak…", "aria-label": "Find a layout" });
+		const filter = el("input", { type: "text", placeholder: "Type to search all " + M.LAYOUTS.length + " layouts: country, language, AZERTY, Dvorak…", "aria-label": "Find a layout" });
 		const sel = el("select", { "aria-label": "Layout" });
 		const shapes = { ansi: "ANSI", iso: "ISO", jis: "JIS", abnt2: "ABNT2" };
 		const all = M.LAYOUTS.map(function (l)
@@ -265,7 +272,7 @@ VM.ui = (function ()
 		{
 			const q = filter.value.trim().toLowerCase();
 			clear(sel);
-			const matches = all.filter(function (o) { return !q || o.search.indexOf(q) >= 0; });
+			const matches = all.filter(function (o) { return q ? o.search.indexOf(q) >= 0 : o.id === value || COMMON_LAYOUTS.indexOf(o.id) >= 0; });
 			const showsCurrent = matches.some(function (o) { return o.id === value; });
 			if (!showsCurrent)
 			{

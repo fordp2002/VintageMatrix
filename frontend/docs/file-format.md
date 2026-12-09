@@ -29,7 +29,7 @@ A design is one UTF-8 JSON file, conventionally `<name>.json`. The front end wri
 | `diode` | object | The diode footprint and its placement relative to each key's stem. |
 | `defaults` | object | Switch and keycap given to new keys. |
 | `controller` | object | The controller and its pin assignments. |
-| `outline` | object | The board outline and its cut-outs. |
+| `outline` | object | The starting board outline, a rectangle. |
 | `firmware` | object | Keymap layer names, and whether the switches are old. |
 | `interfaces` | array | How the keyboard connects, such as `[{"type": "usb-hid"}, {"type": "ps2"}]`. It always has USB, and has PS/2 if `ps2` is there (FW-007). |
 | `output` | object | Output options: `autoroute` (boolean, default `false`). |
@@ -75,7 +75,9 @@ These fields only affect how the design is shown and how keys snap, never what t
 
 ## `outline`
 
-`shape` is `"rectangle"` or `"dxf"`. `width` and `height` (nm) give the rectangle, or the bounding box when a DXF is used. `dxf` is a file path or `null`. `cutouts` is an array of rectangles, each with `id`, `x`, `y` (top-left corner), `w` and `h`, all in nm.
+The rectangle a new board starts with: `width` and `height` in nm, its top-left corner at the origin. It is drawn in KiCad only when the board is first made. After that the board's own outline wins, and shapes, cut-outs and DXF imports are done in KiCad ([Q20](../../docs/decisions/Q20-board-outline-owner.md)). Files from before that may have `shape`, `dxf` and `cutouts`; they are kept but not used.
+
+`pcb` is the board's own outline, read back from KiCad at each Update KiCad: `null` until then, and an empty list if the board has no outline. Each item is a shape on the board edge, in nm from the design's origin: `{ "type": "line", "start", "end" }`, `{ "type": "arc", "start", "mid", "end" }`, `{ "type": "circle", "centre", "radius" }` or `{ "type": "curve", "start", "c1", "c2", "end" }` (a cubic Bézier), each point `{ "x", "y" }`. While it's there, `width` and `height` aren't used.
 
 ## `firmware`
 
@@ -94,7 +96,8 @@ The reference image: a photo or scan shown behind the board for placing keys ove
 | `x`, `y` | integer nm | Centre of the image on the board. |
 | `width`, `height` | integer nm | Size on the board. |
 | `rot` | number | Rotation about the centre, in degrees anticlockwise. |
-| `foreground` | number | 0.1 to 1: how solid the design (keys, outline, controller) is drawn over the image while it's shown. The image itself is always drawn solid. |
+| `crop` | object | `left`, `top`, `right`, `bottom`: how many of the image's own pixels are cut off each side, along its own edges. Each is 0 when left out. |
+| `foreground` | number | 0.1 to 1, 0.75 when left out: how solid the design (keys, outline, controller) is drawn over the image while it's shown. The image itself is always drawn solid. |
 | `visible` | boolean | Shown or hidden. |
 | `locked` | boolean | When locked, the image can't be selected or moved on the board. |
 

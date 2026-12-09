@@ -14,7 +14,7 @@ from core.design import VERSION, diagnostic, has_errors, load
 
 from .adapter import GRID, SHEET_FILE, ApiError, KiCadError, Project
 from .arrange import arrange, runs
-from .plan import between, edges, plan
+from .plan import between, outline, plan
 from .route import route
 
 MODELS = "vintagematrix.3dshapes"  # the project's folder for generated 3D models (PCB-051)
@@ -41,30 +41,50 @@ def project_for(design_path):
 
 def update(design_path, project_path):
     """Returns diagnostics. If any is an error, the project on disk hasn't changed."""
+    return update_and_read(design_path, project_path)["diagnostics"]
+
+
+def update_and_read(design_path, project_path):
+    """Update KiCad, then read the board's outline back (KEY-029).
+
+    Returns {"diagnostics": [...], "outline": shapes or None}: the shapes on
+    the board edge from the design's origin, as the design keeps them in
+    outline.pcb, or None if there were errors.
+    """
     design, fingerprint, found = load(design_path)
     if has_errors(found):
-        return found
+        return {"diagnostics": found, "outline": None}
     parts, more = plan(design)
     found += more
     if has_errors(found):
-        return found
+        return {"diagnostics": found, "outline": None}
     try:
         with Project(project_path) as project:
-            changes = _update(project, parts, edges(design), design["pitch"], fingerprint)
-            if not has_errors(changes):
-                date = _saved(design)
-                if date:
-                    project.sheet().set_date(date)
-                    project.set_date(date)
-                _write_models(project.path.parent / MODELS, parts)
-                project.save()
-                if design["output"]["autoroute"]:
-                    changes += route(project)
-            return found + changes
+            changes = _update(project, parts, outline(design), design["pitch"], fingerprint)
+            if has_errors(changes):
+                return {"diagnostics": found + changes, "outline": None}
+            date = _saved(design)
+            if date:
+                project.sheet().set_date(date)
+                project.set_date(date)
+            _write_models(project.path.parent / MODELS, parts)
+            project.save()
+            if design["output"]["autoroute"]:
+                changes += route(project)
+            shapes, skipped = project.edge_shapes()
+            if skipped:
+                changes.append(diagnostic("warning", "OUTLINE_SHAPES_NOT_READ", "/outline", f"The board edge has shapes the design screen can't show ({', '.join(sorted(set(skipped)))}). They are still on the board.", "KEY-029"))
+            left, top = project.origin()
+            return {"diagnostics": found + changes, "outline": [_moved(shape, -left, -top) for shape in shapes]}
     except KiCadError as e:
-        return [*found, diagnostic("error", "KICAD", "", str(e), "KICAD-009")]
+        return {"diagnostics": [*found, diagnostic("error", "KICAD", "", str(e), "KICAD-009")], "outline": None}
     except ApiError as e:
-        return [*found, diagnostic("error", "KICAD", "", f"KiCad reported a problem, so nothing was saved: {e}", "KICAD-009")]
+        return {"diagnostics": [*found, diagnostic("error", "KICAD", "", f"KiCad reported a problem, so nothing was saved: {e}", "KICAD-009")], "outline": None}
+
+
+def _moved(shape, dx, dy):
+    """A board-edge shape moved by dx, dy: its points move, its radius doesn't."""
+    return {k: ({"x": v["x"] + dx, "y": v["y"] + dy} if isinstance(v, dict) else v) for k, v in shape.items()}
 
 
 def _saved(design):
@@ -81,7 +101,7 @@ def _write_models(folder, parts):
         (folder / name).write_text(text, encoding="ascii")
 
 
-def _place_design(project, parts, rectangles):
+def _place_design(project, parts, size):
     """Where the design's origin goes on the board (PCB-052).
 
     It is decided once, with the design in the middle of the paper. Deciding it
@@ -90,8 +110,8 @@ def _place_design(project, parts, rectangles):
     origin = project.origin()
     if origin:
         return origin
-    if "outline" in rectangles:
-        _, _, w, h = rectangles["outline"]
+    if size:
+        w, h = size
     else:
         w, h = max((p.x for p in parts), default=0), max((p.y for p in parts), default=0)
     if project.has_new_board:
@@ -103,7 +123,7 @@ def _place_design(project, parts, rectangles):
     return origin
 
 
-def _update(project, parts, rectangles, pitch, fingerprint):
+def _update(project, parts, size, pitch, fingerprint):
     missing = project.missing_footprints({p.footprint for p in parts})
     if missing:
         hint = " Install marbastlib in KiCad 11: kicad/README.md says how." if any("marbastlib" in m for m in missing) else ""
@@ -120,10 +140,9 @@ def _update(project, parts, rectangles, pitch, fingerprint):
             project.root_sheet().write(ROOT_NOTE, 20 * GRID, 20 * GRID)
         sheet = project.add_sheet(40 * GRID, 20 * GRID)
 
-    left, top = _place_design(project, parts, rectangles)
+    left, top = _place_design(project, parts, size)
     for part in parts:
         part.x, part.y = part.x + left, part.y + top
-    rectangles = {tag: (x + left, y + top, w, h) for tag, (x, y, w, h) in rectangles.items()}
 
     changes = []
 
@@ -185,11 +204,10 @@ def _update(project, parts, rectangles, pitch, fingerprint):
         elif tag in paths and before[tag].models != paths[tag]:
             report("PART_CHANGED", tag, f"Changed the 3D models of {tag}.")
 
-    # our own outline follows the design; if the user has drawn one instead, it's theirs (PCB-044)
-    drawn, others = project.edges()
-    if drawn != rectangles and (drawn or not others):
-        project.set_edges(rectangles)
-        report("OUTLINE_CHANGED", "outline", "Drew the board outline from the design.")
+    # the design's rectangle starts a new board; after that the board's own outline wins (PCB-006, KEY-016)
+    if project.has_new_board and size:
+        project.draw_outline(left, top, *size)
+        report("OUTLINE_DRAWN", "outline", "Drew the starting board outline from the design. From now on the outline is the board's: change it in KiCad.")
     return changes
 
 

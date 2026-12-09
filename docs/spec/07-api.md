@@ -33,7 +33,7 @@
 | `insertCollection` | `vmx collection insert` | [05-collections](05-collections.md). |
 | `setMatrix` / `assignMatrix` | `vmx matrix set|assign` | [03-matrix](03-matrix.md). `assignMatrix` is specified in API-010. |
 | `setReferenceImage` / `calibrateReferenceImage` | `vmx image set|calibrate` | [06-design-screen](06-design-screen.md#reference-image). |
-| `setOutline` / `importOutline` | `vmx outline set|import <file.dxf>` | Rectangle outline, or DXF import (KEY-007, KEY-014). |
+| `setOutline` | `vmx outline set` | The starting rectangle for a new board (KEY-007). Shaped outlines and cut-outs are drawn in KiCad (KEY-016). |
 | `route` | `vmx route` | Optional autorouting through Freerouting ([09-pcb](09-pcb.md#autorouting-optional)). |
 | `generate` | `vmx generate schematic|pcb|firmware` | Run generators ([08](08-schematic.md), [09](09-pcb.md), [10](10-firmware.md)). |
 

@@ -84,15 +84,24 @@ These came from the user and shouldn't be revisited without asking.
 - Unknown fields are kept at every depth.
 - Autoroute is off by default.
 
-### Proposed, awaiting the user's go-ahead
+### Done since 0.18
 
-- **Scaling the reference image separately across and down** to suit the key type:
-  1. A level calibration line scales only the width (using pitch.x), and an upright one only the height (pitch.y). The first calibration scales both. Add an option to unlink the W/H aspect lock.
-  2. Store the calibration in keys (for example "Q to P is 9 keys across") and rescale automatically when the pitch or key type changes.
-  3. Add a **Set the design pitch from this measurement** button, for non-standard vintage boards.
-  4. Later: find the pitch automatically by autocorrelation over a boxed area, and perspective correction from four corners.
-  
-  The suggestion was to build 1–3 together. Start in `applyCalibration` in `js/reference.js`.
+- **Automatic scaling of the reference image** (GUI-032), in `js/autoscale.js`. It replaces the earlier proposal to scale across and down from separate calibration lines, which the user didn't want: they wanted it fully automated. When an image is loaded it is turned until its rows of keys line up most sharply, then the repeat of the key edges down the image and across each row gives the pitch, by autocorrelation. Down is measured in upright strips and across in thin level bands, weighted towards those that repeat clearly, and across and down are chosen as a pair near the design's key shape, so the keyboard outweighs a cluttered desk. Tried on the user's own phone photos (ZX81 membrane, Electron, Master 128 and BBC Micro, two of them upside down, one on a desk with a second keyboard and breadboards) and on a BBC Micro photo at several tilts, sizes and stretches: all correct, tilt to 0.05°, pitch to about 1%. The photos aren't in the repository.
+- **Upside down, crop, New design, 75%** (GUI-032 to GUI-034). The user asked for these after trying their photos:
+  - **Right way up:** the space bar is found by its top and bottom edges: unbroken for at least 4 keys, 0.35 to 1 row apart, at most three quarters of the rows' width (a keyboard well's top edge and the case lip above it were mistaken for one on the Atari 800 before that), inside the keys' width. Along a row of keys the gaps between them break those edges. An earlier version looked for a stretch with no edges across it, which a shiny space bar's reflections broke up and dark keys passed. If it is nearer the top, the image is turned round. Tried on the user's 5 photos and 2 from the web (Atari 800, Oric Atmos), each both ways up: all right, except the ZX81 membrane, which has no long space bar and is left the way up it is. The space bar is then counted in the crop too.
+  - **Crop to the keys:** where the key edges repeat clearly (bands give the rows, then where along them the edges repeat, measured from a local average so plain surroundings don't count), widened over busy end keys such as Shift Lock, plus a key's pitch. Stored as `reference.crop`, pixels cut off each side along the image's own edges, so it moves, scales and turns with the image. Checked by eye on all five photos.
+  - **New design** can take a reference image, with tick boxes for scaling and cropping it, both ticked.
+  - **75%** is now the design's opacity over the image, the schema default too. A file saved before that left out `foreground` because it was 0.5, and now opens at 0.75.
+  - **Layouts:** the picker lists 25 common layouts and the design's own until something is typed, then searches all 588. The user is happy with the 25.
+  - **Board outline to the crop** (GUI-035): the outline's corner is fixed at 0,0, so everything moves together to fit it. A New design started with a scaled or cropped image does it automatically.
+- **Q20 decided: the PCB wins.** The design's outline is only the rectangle a new board starts with; Update KiCad draws it on a new board, unlocked and unmarked, and never touches the board edge again. Cut-outs and DXF import left the design (KiCad does both); old files keep those fields but they aren't used. The outline settings are now just width and height.
+- **The board's outline is read back** (KEY-029). `kicad.update.update_and_read` returns the board-edge shapes with the diagnostics (back ends still never write the design); the desktop program passes them on, and `VM.kicad.keepBoardOutline` stores them in `outline.pcb` as one undo step and saves the design again. The canvas draws them (arcs from start, mid and end), the outline panels say it comes from KiCad, Board outline to the crop is hidden, and the keys-outside check counts crossings of the flattened edges, so cut-outs count as outside. Not yet tried by the user in the desktop program.
+
+### Later, for the reference image
+
+- Perspective correction, for photos not taken from straight above.
+- Lining the image up with the grid as well. The user chose scaling and straightening only, for now.
+- A tilted photo stretched more one way than the other is scaled along the image's own sides, then turned, which shears it very slightly.
 
 ### Open questions for the user
 
@@ -100,6 +109,7 @@ These came from the user and shouldn't be revisited without asking.
 
 ### Later
 
+- **User manual** (not written yet): say that the layout list shows common layouts first, that typing searches them all, and that users can ask for a layout to be added to the common list.
 - Footprints ([Q21](../../docs/decisions/Q21-switch-footprints.md)): not KiCad's built-in `Button_Switch_Keyboard`, whose origins aren't at the stem centre. Look at marbastlib (PCM, KiCad 10, CERN-OHL-P), and kiswitch for Alps and vintage switches. See the library report on claude.ai.
 - Standard PC layout presets (full size, TKL and so on), building on the existing sections.
 - An Acorn layout and keyboard tables once the user's standard work progresses (b-em and others could be compared first).

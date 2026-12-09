@@ -38,7 +38,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - Every preset key carries its keycode (QMK names, which are the USB HID usages) and standard legends.
   - Sizes follow the design's key pitch, so a preset fits Choc as well as MX.
 - **Layout (the whole world):** one choice per design, made in **New** and changeable in Project settings › Units and grids. Work in the layout your documentation uses (BBC Micro emulator documentation, for example, assumes UK).
-  - The list holds every layout and variant in the X11 keyboard data (588 of them: national layouts, Dvorak, Colemak, AZERTY, QWERTZ, Cyrillic, Greek, Arabic, Japanese and so on). Each entry shows its top letter row (QWERTY, AZERTY, ЙЦУКЕН…) and its shape. Type in the box above the list to narrow it by country, language or letters.
+  - The list holds every layout and variant in the X11 keyboard data (588 of them: national layouts, Dvorak, Colemak, AZERTY, QWERTZ, Cyrillic, Greek, Arabic, Japanese and so on). Each entry shows its top letter row (QWERTY, AZERTY, ЙЦУКЕН…) and its shape. The list starts with 25 common layouts (US, UK, the main European ones, Dvorak, Colemak, Brazil, Japan and Canada) and the design's own; type in the box above it to search all of them by country, language or letters.
   - It sets the legends every key shows unless you've typed your own: Shift character top left, plain bottom left, and the AltGr character bottom right when it's one keycaps usually print (€, @, µ, brackets and the like). Letter keys show just their capital.
   - It sets the shape of the QWERTY preset: ANSI (US style), ISO (most of Europe: tall Enter, extra keys by Z and Enter, 1.25u left Shift), JIS (Japan: ¥ and ろ keys) or ABNT2 (Brazil: extra /? key). The letter stagger is the same in all of them.
   - Keycodes don't change with the layout: they name key positions (as USB HID and PS/2 do), and the computer's own layout setting turns them into characters, so set the computer to match.
@@ -61,13 +61,17 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - units and grids;
   - number of rows and columns, diode scheme, direction, footprint and offset;
   - controller module, USB only or USB and PS/2, and pin assignment, with invalid or duplicate pins flagged;
-  - board outline (rectangle or DXF) and cut-outs;
+  - the starting board outline, a rectangle (once the board is made, its own outline in KiCad wins: each Update KiCad reads it back and the board shows it, curves and cut-outs included, and keys outside it are flagged);
   - firmware layers.
 - **Reference image:**
   - Load a photo or scan of an existing keyboard or PCB behind the board, using the "Reference image" chip above the board, Project settings › Reference image, or by dropping an image file onto the window.
-  - Show or hide it. While it's shown, a slider fades the design (keys, outline and controller) so the image shows through; the image itself stays solid.
+  - Or choose one in **New**, with tick boxes to scale it automatically and to crop it to the keys.
+  - Show or hide it. While it's shown, a slider fades the design (keys, outline and controller) so the image shows through; the image itself stays solid. It starts at 75%.
   - Lock it so clicks go through it, or make it movable so you can drag it or nudge it with the arrow keys.
-  - Set its size directly, from the scan's dpi, or with **Scale from two points**: click two points a known distance apart, such as the centres of the first and last keys in a row. The line is held level or upright as you draw it, and shows its length in keys as you go. Then type the real distance in keys (`9`, or `9 keys`), mm or inches.
+  - **Scaled automatically:** when you load an image, the editor finds the keys in it and scales it so they fit the design's key pitch, across and down separately, and straightens it if the photo is tilted. If the space bar is at the top, it turns the image the right way up; a keyboard without a long space bar, such as the ZX81's, is left the way up it is. It stays centred where it was. Undo puts it back, and **Scale automatically** in the reference image settings does it again, for example after changing the key type. It needs a photo or scan taken from straight above; for a photo, stand back and zoom in, so the far keys don't look smaller than the near ones. It should show at least 6 keys across and 3 rows; the desk around the keyboard doesn't matter. If it can't find clear rows of keys, it leaves the image alone and says so.
+  - **Crop to the keys** cuts off what is round the keyboard, leaving about a key round its keys, wide keys at the ends included; **Remove crop** puts the rest back. The crop moves, scales and turns with the image.
+  - **Board outline to the crop** makes the board outline the size of the image as cropped (or the whole image). Everything moves with it, so keys stay over the image. A new design started with a scaled or cropped image does this automatically.
+  - Or set its size directly, from the scan's dpi, or with **Scale from two points**: click two points a known distance apart, such as the centres of the first and last keys in a row. The line is held level or upright as you draw it, and shows its length in keys as you go. Then type the real distance in keys (`9`, or `9 keys`), mm or inches.
   - Hold Alt while drawing for a free line. It can then also turn the image so that line becomes level or upright, which helps with a photo taken at a slight angle.
   - **Keep the image file in the same folder as the design.** The design holds only its file name and settings. The desktop program finds the image when you open the design. In a web browser you load it yourself.
   - If the image can't be found, you're told, and you can carry on without it or load it. Its position and size are kept.
@@ -93,7 +97,8 @@ For development, run `npm install` and `npx playwright install chromium` once, t
 | `js/layouts-data.js` | The world layout table (generated; don't edit) |
 | `tools/build-layouts.js` | Builds the layout table from the X11 keyboard data, and the back ends' copy, `core/layouts.json` |
 | `js/presets.js` | Preset blocks of keys (QWERTY section, numeric keypad) and placing them |
-| `js/reference.js` | The reference image: loading, sizing, and scaling from two points |
+| `js/autoscale.js` | Finds the keys in a reference image: their pitch across and down, and the image's tilt |
+| `js/reference.js` | The reference image: loading, sizing, and scaling automatically or from two points |
 | `js/inspector.js` | The properties panel |
 | `js/settings.js` | The Project settings dialog |
 | `js/app.js` | Wiring, the sidebar, the status bar and shortcuts |

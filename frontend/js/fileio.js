@@ -25,11 +25,12 @@ VM.fileio = (function ()
 		return window.confirm("You have unsaved changes. Discard them?");
 	}
 
+	// Resolves false if the user kept their unsaved changes instead.
 	function newDesign(example, opts)
 	{
 		if (!confirmDiscard())
 		{
-			return;
+			return false;
 		}
 		const doc = example ? M.createExample() : M.createEmpty(opts && opts.keyType);
 		if (!example && opts && opts.name)
@@ -46,6 +47,7 @@ VM.fileio = (function ()
 			S.state.dirty = true;
 			S.notify("saved");
 		}
+		return true;
 	}
 
 	function loadText(text, name, path)

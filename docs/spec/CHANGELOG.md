@@ -4,6 +4,10 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-09 | The board's outline is read back from KiCad at each Update KiCad, kept in `outline.pcb`, drawn, and used for the keys-outside check (KEY-029 built). |
+| 0.6 | 2026-12-09 | Q20 decided: the design's rectangle starts a new board, then the PCB's outline wins and is read back (KEY-007, KEY-016, PCB-005, PCB-006, PCB-011, PCB-044 changed; KEY-029 proposed; KEY-014, KEY-015, KEY-017, PCB-041, PCB-043 removed; `importOutline` and cut-outs dropped). |
+| 0.6 | 2026-12-09 | The reference image is turned the right way up when its space bar is at the top (GUI-032 changed), can be cropped to its keys (GUI-033 decided), can be chosen in the New design dialog, the design is drawn over it at 75% to start with (GUI-034 decided), and the board outline can be set round it (GUI-035 decided). |
+| 0.6 | 2026-12-09 | The reference image is scaled and straightened automatically, by finding its keys (GUI-032 decided; Q06 updated). |
 | 0.6 | 2026-12-09 | A development build with USB and PS/2 together, swapped from the PC over raw HID ([proposal 0006](../features/0006-dev-dual-connection.md); FW-031 changed; FW-034 and FW-035 decided). |
 | 0.6 | 2026-12-08 | A setting for old or worn switches, which ignores more contact bounce (FW-033 decided). |
 | 0.6 | 2026-12-08 | PS/2 output, sending and receiving, with our own code instead of `BuzzL123/QMK-PS2-USB-Dual-Mode-Keyboard`, which is no longer an upstream project ([proposal 0005](../features/0005-ps2-output.md); LIC-002 reworded; FW-001, FW-005, FW-006, FW-007, FW-020, FW-028 and MAT-024 changed; FW-030 to FW-032 decided). |

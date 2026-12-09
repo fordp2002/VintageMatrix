@@ -106,7 +106,7 @@ VM.app = (function ()
 	{
 		const doc = S.state.doc;
 		const scheme = M.DIODE_SCHEMES.find(function (d) { return d.id === doc.matrix.diodes; });
-		$("chip-outline").textContent = "Board outline · " + (doc.outline.shape === "dxf" ? "DXF" : "rectangle");
+		$("chip-outline").textContent = "Board outline · " + (doc.outline.pcb ? "from KiCad" : U.formatNumber(doc.outline.width, doc.units.display) + " × " + U.format(doc.outline.height, doc.units.display));
 		$("chip-diodes").textContent = "Diodes · " + scheme.label.toLowerCase() + (doc.matrix.diodes === "none" ? "" : ", " + doc.matrix.direction);
 		$("chip-ref").textContent = VM.reference.chipText();
 		$("chip-ref").title = VM.reference.loaded() ? "Click to show or hide the reference image" : VM.reference.has() ? "Find or load the reference image" : "Add a reference image";
@@ -728,11 +728,31 @@ VM.app = (function ()
 		{
 			layoutId = v;
 		});
+		// a reference image to start from, scaled and cropped once the design exists
+		let image = null;
+		const imageName = el("span", { class: "mono small", text: "None", style: "flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap" });
+		const scale = el("input", { type: "checkbox", checked: true });
+		const crop = el("input", { type: "checkbox", checked: true });
+		const choose = el("button", { type: "button", class: "btn small", text: "Choose…" });
+		choose.addEventListener("click", function ()
+		{
+			VM.reference.chooseFile(function (file)
+			{
+				image = file;
+				imageName.textContent = file.name;
+			});
+		});
 		const create = el("button", { type: "button", class: "btn primary", text: "Create" });
 		create.addEventListener("click", function ()
 		{
 			dlg.close();
-			VM.fileio.newDesign(false, { keyType: keyType, layout: layoutId, name: name.value.trim() || "Untitled keyboard" });
+			if (VM.fileio.newDesign(false, { keyType: keyType, layout: layoutId, name: name.value.trim() || "Untitled keyboard" }) && image)
+			{
+				VM.reference.loadFile(image, { scale: scale.checked, crop: crop.checked, outline: true }).catch(function (e)
+				{
+					showError(e.message);
+				});
+			}
 		});
 		dlg.appendChild(el("div", { class: "dialog-body" }, [
 			el("h2", { id: "new-title", text: "New design" }),
@@ -741,6 +761,10 @@ VM.app = (function ()
 			pitchText,
 			el("div", { class: "field" }, ["Layout", lay]),
 			el("p", { class: "hint", text: "The layout your documentation uses. It sets the shape of the presets and the legends keys show; keycodes are the same whatever the layout." }),
+			el("div", { class: "field" }, ["Reference image", el("div", { class: "titlebar" }, [imageName, choose])]),
+			el("label", { class: "titlebar small" }, [scale, el("span", { text: "Scale automatically" })]),
+			el("label", { class: "titlebar small" }, [crop, el("span", { text: "Crop to the keys" })]),
+			el("p", { class: "hint", text: "Optional: a photo or scan of the keyboard to place keys over. Scaling fits its keys to the key pitch, straightens it and turns it the right way up; cropping cuts off what is round the keyboard. The board outline then starts round it. Best taken from straight above, standing back with the camera zoomed in." }),
 			el("div", { class: "actions" }, [el("button", { type: "button", class: "btn", text: "Cancel", onclick: function () { dlg.close(); } }), create])
 		]));
 		dlg.showModal();

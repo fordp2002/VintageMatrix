@@ -76,11 +76,12 @@ class Api:
         # The back end is optional (ARCH-008), so it's only looked for when it's needed
         self._find_back_ends()
         try:
-            from kicad.update import project_for, update
+            from kicad.update import project_for, update_and_read
         except ImportError as e:
-            return {"project": None, "diagnostics": [{"severity": "error", "code": "KICAD_NOT_SET_UP", "path": "", "message": f"The KiCad back end isn't set up. Run the VS Code task \"Desktop: set up KiCad\", or kicad/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "KICAD-009"}]}
+            return {"project": None, "outline": None, "diagnostics": [{"severity": "error", "code": "KICAD_NOT_SET_UP", "path": "", "message": f"The KiCad back end isn't set up. Run the VS Code task \"Desktop: set up KiCad\", or kicad/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "KICAD-009"}]}
         project = project_for(design)
-        return {"project": str(project), "diagnostics": update(design, project)}
+        # the board's outline comes back too, for the design screen to keep (KEY-029)
+        return {"project": str(project), **update_and_read(design, project)}
 
     def open_kicad(self, design):
         """Open the design's KiCad project in KiCad."""

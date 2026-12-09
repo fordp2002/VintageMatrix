@@ -327,7 +327,8 @@ VM.model = (function ()
 			width: 0,
 			height: 0,
 			rot: 0,
-			foreground: 0.5,
+			crop: { left: 0, top: 0, right: 0, bottom: 0 },
+			foreground: 0.75,
 			visible: true,
 			locked: true
 		};
@@ -347,7 +348,7 @@ VM.model = (function ()
 		diode: { footprint: "Diode_SMD:D_SOD-123", offset: { x: U.fromMm("4"), y: U.fromMm("4"), rot: 0 } },
 		defaults: { switch: "mx", keycap: "1u" },
 		controller: { kind: "none", mcu: "", rot: 0, pins: {} },
-		outline: { shape: "rectangle", dxf: null, cutouts: [] },
+		outline: { pcb: null },
 		firmware: { layers: ["Base"], oldSwitches: false },
 		output: { autoroute: false },
 		reference: emptyReference()
@@ -401,11 +402,9 @@ VM.model = (function ()
 			},
 			outline:
 			{
-				shape: "rectangle",
 				width: U.fromIn("10"),
 				height: U.fromIn("4"),
-				dxf: null,
-				cutouts: []
+				pcb: null
 			},
 			firmware: { layers: ["Base", "Layer 1"], oldSwitches: false },
 			output: { autoroute: false },
@@ -511,6 +510,19 @@ VM.model = (function ()
 		return Number.isFinite(n) ? Math.round(n) : dflt;
 	}
 
+	// How many of the reference image's pixels are cut off each side.
+	function crop(raw)
+	{
+		const rc = isObj(raw) ? raw : {};
+		return keep(rc,
+		{
+			left: Math.max(0, int(rc.left, 0)),
+			top: Math.max(0, int(rc.top, 0)),
+			right: Math.max(0, int(rc.right, 0)),
+			bottom: Math.max(0, int(rc.bottom, 0))
+		});
+	}
+
 	function num(v, dflt)
 	{
 		const n = Number(v);
@@ -533,6 +545,173 @@ VM.model = (function ()
 	 * newer file isn't stripped by an older front end. Throws on files
 	 * that aren't VintageMatrix designs at all.
 	 */
+	// ---------------------------------------------------------------- the board's own outline (KEY-029)
+
+	const SHAPE_POINTS = { line: ["start", "end"], arc: ["start", "mid", "end"], circle: ["centre"], curve: ["start", "c1", "c2", "end"] };
+
+	/*
+	 * The board's outline as read back from KiCad: lines, arcs, circles and
+	 * curves in whole nm from the design's origin. null if it hasn't been
+	 * read. Shapes this version doesn't know are kept as they are (CON-005),
+	 * but not drawn or checked.
+	 */
+	function knownShape(sh)
+	{
+		return isObj(sh) && !!SHAPE_POINTS[sh.type] && SHAPE_POINTS[sh.type].every(function (k) { return isObj(sh[k]) && Number.isFinite(Number(sh[k].x)) && Number.isFinite(Number(sh[k].y)); }) && (sh.type !== "circle" || Number(sh.radius) > 0);
+	}
+
+	function boardShapes(raw)
+	{
+		if (!Array.isArray(raw))
+		{
+			return null;
+		}
+		return raw.map(function (sh)
+		{
+			if (!knownShape(sh))
+			{
+				return sh;
+			}
+			const out = { type: sh.type };
+			SHAPE_POINTS[sh.type].forEach(function (k)
+			{
+				out[k] = keep(sh[k], { x: Math.round(Number(sh[k].x)), y: Math.round(Number(sh[k].y)) });
+			});
+			if (sh.type === "circle")
+			{
+				out.radius = Math.round(Number(sh.radius));
+			}
+			return keep(sh, out);
+		});
+	}
+
+	// The centre and radius of the circle through three points, or null if they're in a line.
+	function circleThrough(a, b, c)
+	{
+		const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+		if (!d)
+		{
+			return null;
+		}
+		const a2 = a.x * a.x + a.y * a.y;
+		const b2 = b.x * b.x + b.y * b.y;
+		const c2 = c.x * c.x + c.y * c.y;
+		const x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+		const y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+		return { x: x, y: y, r: Math.hypot(a.x - x, a.y - y) };
+	}
+
+	/*
+	 * An arc from start through mid to end, as its centre, radius, starting
+	 * angle and how far it turns (positive clockwise on the screen, which is
+	 * y down). null if the points are in a line.
+	 */
+	function arcGeometry(sh)
+	{
+		const c = circleThrough(sh.start, sh.mid, sh.end);
+		if (!c)
+		{
+			return null;
+		}
+		const angle = function (p) { return Math.atan2(p.y - c.y, p.x - c.x); };
+		const a0 = angle(sh.start);
+		const turn = function (to) { return ((to - a0) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); };
+		// clockwise from start, does it reach mid before end? If not, it goes the other way
+		const toMid = turn(angle(sh.mid));
+		const toEnd = turn(angle(sh.end));
+		const sweep = toMid <= toEnd ? toEnd : toEnd - 2 * Math.PI;
+		return { cx: c.x, cy: c.y, r: c.r, start: a0, sweep: sweep };
+	}
+
+	// A shape as points along it, close enough for checks and sizes (not for storing).
+	function shapePoints(sh)
+	{
+		if (!knownShape(sh))
+		{
+			return [];
+		}
+		if (sh.type === "line")
+		{
+			return [sh.start, sh.end];
+		}
+		const out = [];
+		if (sh.type === "curve")
+		{
+			for (let i = 0; i <= 32; i++)
+			{
+				const t = i / 32;
+				const u = 1 - t;
+				out.push({
+					x: u * u * u * sh.start.x + 3 * u * u * t * sh.c1.x + 3 * u * t * t * sh.c2.x + t * t * t * sh.end.x,
+					y: u * u * u * sh.start.y + 3 * u * u * t * sh.c1.y + 3 * u * t * t * sh.c2.y + t * t * t * sh.end.y
+				});
+			}
+			return out;
+		}
+		const g = sh.type === "circle" ? { cx: sh.centre.x, cy: sh.centre.y, r: sh.radius, start: 0, sweep: 2 * Math.PI } : arcGeometry(sh);
+		if (!g)
+		{
+			return [sh.start, sh.end];
+		}
+		const n = Math.max(8, Math.ceil(Math.abs(g.sweep) / (Math.PI / 32)));
+		for (let i = 0; i <= n; i++)
+		{
+			const a = g.start + g.sweep * i / n;
+			out.push({ x: g.cx + g.r * Math.cos(a), y: g.cy + g.r * Math.sin(a) });
+		}
+		return out;
+	}
+
+	// The box round the board's outline, or null if there's nothing on the board edge.
+	function boardBox(shapes)
+	{
+		let box = null;
+		shapes.forEach(function (sh)
+		{
+			shapePoints(sh).forEach(function (p)
+			{
+				box = box ? { left: Math.min(box.left, p.x), top: Math.min(box.top, p.y), right: Math.max(box.right, p.x), bottom: Math.max(box.bottom, p.y) } : { left: p.x, top: p.y, right: p.x, bottom: p.y };
+			});
+		});
+		return box ? { left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom) } : null;
+	}
+
+	/*
+	 * Whether a point is on the board: inside its outline and not in a
+	 * cut-out. A line out from the point crosses the board edge an odd number
+	 * of times if it is, however the shapes are joined.
+	 */
+	function onBoard(shapes, x, y)
+	{
+		let inside = false;
+		shapes.forEach(function (sh)
+		{
+			const pts = shapePoints(sh);
+			for (let i = 0; i + 1 < pts.length; i++)
+			{
+				const a = pts[i];
+				const b = pts[i + 1];
+				if ((a.y > y) !== (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y))
+				{
+					inside = !inside;
+				}
+			}
+		});
+		return inside;
+	}
+
+	// What to say about the board's outline once it comes from KiCad (KEY-029), or null if it doesn't yet.
+	function boardOutlineText(doc)
+	{
+		if (!doc.outline.pcb)
+		{
+			return null;
+		}
+		const box = boardBox(doc.outline.pcb);
+		const size = box ? U.formatNumber(box.right - box.left, doc.units.display) + " × " + U.format(box.bottom - box.top, doc.units.display) : null;
+		return (size ? "The board's outline in KiCad, " + size + " across its widest points, as read at the last Update KiCad." : "The board in KiCad has no outline, as read at the last Update KiCad.") + " Change it in KiCad, then update again to see it here.";
+	}
+
 	function normalise(raw)
 	{
 		if (!isObj(raw) || raw.format !== FORMAT)
@@ -622,16 +801,13 @@ VM.model = (function ()
 		});
 
 		const rol = isObj(raw.outline) ? raw.outline : {};
+		// the starting rectangle for a new board; a file from before Q20 was
+		// decided may have shape, dxf and cutouts, which are kept but not used
 		out.outline = keep(rol,
 		{
-			shape: rol.shape === "dxf" ? "dxf" : "rectangle",
 			width: Math.max(1, int(rol.width, d.outline.width)),
 			height: Math.max(1, int(rol.height, d.outline.height)),
-			dxf: typeof rol.dxf === "string" ? rol.dxf : null,
-			cutouts: Array.isArray(rol.cutouts) ? rol.cutouts.filter(isObj).map(function (c, i)
-			{
-				return keep(c, { id: str(c.id, "c_" + (i + 1)), x: int(c.x, 0), y: int(c.y, 0), w: Math.max(1, int(c.w, U.fromIn("1"))), h: Math.max(1, int(c.h, U.fromIn("0.5"))) });
-			}) : []
+			pcb: boardShapes(rol.pcb)
 		});
 
 		const rf = isObj(raw.firmware) ? raw.firmware : {};
@@ -653,6 +829,7 @@ VM.model = (function ()
 			width: Math.max(0, int(rr.width, 0)),
 			height: Math.max(0, int(rr.height, 0)),
 			rot: num(rr.rot, 0),
+			crop: crop(rr.crop),
 			foreground: Math.max(0.1, Math.min(1, num(rr.foreground, er.foreground))),
 			visible: bool(rr.visible, true),
 			locked: bool(rr.locked, true)
@@ -870,6 +1047,9 @@ VM.model = (function ()
 		const half = function (n) { return n / 2; };
 		const ow = doc.outline.width;
 		const oh = doc.outline.height;
+		// the board's own outline once it has been read back (KEY-029); an empty board edge checks nothing
+		const board = doc.outline.pcb;
+		const edged = board && !!boardBox(board);
 		const pairs = {};
 		let notYet = 0;
 		doc.keys.forEach(function (k)
@@ -896,7 +1076,9 @@ VM.model = (function ()
 				}
 			}
 			const s = keySize(k);
-			if (k.x - half(s.w) < 0 || k.y - half(s.h) < 0 || k.x + half(s.w) > ow || k.y + half(s.h) > oh)
+			const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (c) { return { x: k.x + c[0] * half(s.w), y: k.y + c[1] * half(s.h) }; });
+			const outside = board ? edged && corners.some(function (c) { return !onBoard(board, c.x, c.y); }) : corners.some(function (c) { return c.x < 0 || c.y < 0 || c.x > ow || c.y > oh; });
+			if (outside)
 			{
 				out.push({ level: "warning", key: k.id, message: name + " goes outside the board outline." });
 			}
@@ -1026,6 +1208,11 @@ VM.model = (function ()
 		controllerSize: controllerSize,
 		controllerPins: controllerPins,
 		check: check,
+		arcGeometry: arcGeometry,
+		boardBox: boardBox,
+		knownShape: knownShape,
+		boardOutlineText: boardOutlineText,
+		onBoard: onBoard,
 		describeKey: describeKey,
 		range: range
 	};

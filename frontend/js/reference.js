@@ -5,9 +5,10 @@
  *
  * The reference image: a photo or scan of an existing keyboard or PCB
  * shown behind the board so keys can be placed over it. It can be moved,
- * sized, rotated, faded, hidden and locked, sized from a scan's dpi, or
- * calibrated by clicking two points a known distance apart (optionally
- * straightening the line between them at the same time).
+ * sized, rotated, faded, hidden and locked. It is scaled and straightened
+ * automatically when it is loaded (GUI-032), and can also be sized from a
+ * scan's dpi, or calibrated by clicking two points a known distance apart
+ * (optionally straightening the line between them at the same time).
  *
  * The design holds only the image's file name and settings. When a design
  * is opened, the desktop program looks for the image in the design file's
@@ -77,8 +78,15 @@ VM.reference = (function ()
 		});
 	}
 
-	async function loadFile(file)
+	/*
+	 * Load an image file as the reference image. A new picture is scaled
+	 * automatically, and cropped to its keys if what.crop; what.scale false
+	 * leaves it unscaled (the New design dialog's tick boxes). what.outline
+	 * then sets the board outline round it, for a new design.
+	 */
+	async function loadFile(file, what)
 	{
+		what = Object.assign({ scale: true, crop: false }, what);
 		if (!/^image\//.test(file.type))
 		{
 			throw new Error(file.name + " isn't an image.");
@@ -86,6 +94,8 @@ VM.reference = (function ()
 		const url = await readFile(file);
 		const px = await imageSize(url);
 		const replacing = has();
+		// a new picture, rather than the one an opened design already has settings for
+		const fresh = !replacing || loaded();
 		const sameSize = ref().pxW === px.w && ref().pxH === px.h;
 		S.setImage(file.name, url);
 		S.commit(replacing ? "Replace reference image" : "Add reference image", function (doc)
@@ -110,9 +120,16 @@ VM.reference = (function ()
 				// keep the width, follow the new image's shape
 				r.height = Math.round(r.width * px.h / px.w);
 			}
+			if (fresh)
+			{
+				r.crop = { left: 0, top: 0, right: 0, bottom: 0 };
+			}
 			r.visible = true;
 		});
-		ui.toast((replacing ? "Reference image loaded." : "Reference image added. Scale it from two points or from its dpi in the reference image settings.") + " Keep the image file in the same folder as the design.");
+		const done = fresh && (what.scale || what.crop) ? await fitToKeys(what) : null;
+		// a new design starts with its outline round the photo (GUI-035)
+		const fitted = what.outline && done && !done.problem && !S.state.doc.outline.pcb ? fitOutline() : null;
+		ui.toast((done ? done.text : replacing ? "Reference image loaded." : "Reference image added.") + (fitted ? " " + fitted.replace(" Undo puts it back.", "") : "") + " Keep the image file in the same folder as the design.", done ? done.problem : false);
 	}
 
 	// ---------------------------------------------------------------- finding the image beside the design
@@ -153,7 +170,8 @@ VM.reference = (function ()
 		}
 	}
 
-	function pickFile()
+	// Ask for an image file, and give it to then.
+	function chooseFile(then)
 	{
 		const input = document.createElement("input");
 		input.type = "file";
@@ -162,13 +180,21 @@ VM.reference = (function ()
 		{
 			if (input.files && input.files[0])
 			{
-				loadFile(input.files[0]).catch(function (e)
-				{
-					ui.toast(e.message, true);
-				});
+				then(input.files[0]);
 			}
 		});
 		input.click();
+	}
+
+	function pickFile()
+	{
+		chooseFile(function (file)
+		{
+			loadFile(file).catch(function (e)
+			{
+				ui.toast(e.message, true);
+			});
+		});
 	}
 
 	function remove()
@@ -197,6 +223,209 @@ VM.reference = (function ()
 		set(ref().visible ? "Hide reference image" : "Show reference image", function (r)
 		{
 			r.visible = !r.visible;
+		});
+	}
+
+	// ---------------------------------------------------------------- automatic scaling and cropping
+
+	/*
+	 * What turning the image by tilt (from VM.autoscale) did, in words: put it
+	 * the right way up, straighten it, or both. Empty if neither.
+	 */
+	function turnedText(tilt)
+	{
+		const upsideDown = Math.abs(tilt) > 90;
+		const straighten = upsideDown ? tilt - (tilt > 0 ? 180 : -180) : tilt;
+		const parts = [];
+		if (upsideDown)
+		{
+			parts.push("turned the right way up");
+		}
+		if (Math.abs(straighten) >= 0.05)
+		{
+			parts.push("turned " + Math.abs(straighten).toFixed(2) + "° " + (straighten > 0 ? "clockwise" : "anticlockwise") + " to straighten it");
+		}
+		return parts.join(" and ");
+	}
+
+	/*
+	 * Find the keys in the image (GUI-032). With what.scale, scale it so they
+	 * are this design's pitch apart, across and down separately, and turn it
+	 * so their rows are level and the right way up. With what.crop, crop it
+	 * to them, leaving a key round them (GUI-033). It stays
+	 * centred where it is. Resolves to what to tell the user: { text, problem }.
+	 */
+	async function fitToKeys(what)
+	{
+		const name = ref().name;
+		const url = S.getImage(name);
+		if (!url)
+		{
+			return null;
+		}
+		const p = U.pitch();
+		let found;
+		try
+		{
+			found = await VM.autoscale.measure(url, p.x / p.y);
+		}
+		catch (e)
+		{
+			found = { problem: e.message };
+		}
+		if (S.getImage(ref().name) !== url)
+		{
+			return null; // another image arrived meanwhile
+		}
+		if (found.problem || (!what.scale && !found.crop))
+		{
+			const doing = what.scale ? "scaled" : "cropped";
+			return { text: "The reference image couldn't be " + doing + " automatically: " + (found.problem || "the edges of its keys weren't clear enough") + "." + (what.scale ? " Scale it from two points instead, in the reference image settings." : ""), problem: true };
+		}
+		const cropping = what.crop && found.crop;
+		set(what.scale ? (cropping ? "Scale and crop reference image automatically" : "Scale reference image automatically") : "Crop reference image to its keys", function (r)
+		{
+			if (what.scale)
+			{
+				r.width = Math.round(r.pxW * p.x / found.across);
+				r.height = Math.round(r.pxH * p.y / found.down);
+				r.rot = Math.round((((-found.tilt) % 360) + 360) % 360 * 1000) / 1000;
+			}
+			if (cropping)
+			{
+				r.crop = found.crop;
+			}
+		});
+		const parts = [];
+		if (what.scale)
+		{
+			const turned = turnedText(found.tilt);
+			parts.push("Reference image scaled automatically: its keys are " + found.across.toFixed(1) + " pixels apart across and " + found.down.toFixed(1) + " down, so it was scaled to this design's key pitch" + (turned ? " and " + turned : "") + ".");
+			if (what.crop)
+			{
+				parts.push(cropping ? "It was cropped to its keys." : "Its keys weren't clear enough to crop to.");
+			}
+		}
+		else
+		{
+			parts.push("Reference image cropped to its keys.");
+		}
+		parts.push("Undo puts it back.");
+		return { text: parts.join(" "), problem: false };
+	}
+
+	function scaleAutomatically()
+	{
+		return fitToKeys({ scale: true });
+	}
+
+	function cropToKeys()
+	{
+		return fitToKeys({ crop: true });
+	}
+
+	/*
+	 * Run fn from a button in the settings dialog, which is modal: close it
+	 * first, so the image and the message can be seen.
+	 */
+	function fromSettings(fn)
+	{
+		return function ()
+		{
+			if (VM.settings.isOpen())
+			{
+				document.getElementById("dlg-settings").close();
+			}
+			ui.toast("Finding the keys in the reference image…");
+			fn().then(function (done)
+			{
+				if (done)
+				{
+					ui.toast(done.text, done.problem);
+				}
+			});
+		};
+	}
+
+	function cropped()
+	{
+		const c = ref().crop;
+		return !!(c.left || c.top || c.right || c.bottom);
+	}
+
+	/*
+	 * Make the board outline the box round the image as cropped (the whole
+	 * image if it isn't). The outline's corner stays at 0,0, so everything
+	 * (image, keys and controller) moves together to put the box
+	 * there, and keys stay over the image (GUI-035).
+	 */
+	function outlineToImage()
+	{
+		const text = fitOutline();
+		if (text)
+		{
+			ui.toast(text);
+		}
+	}
+
+	// Does the work of outlineToImage, and says what it did, or returns null.
+	function fitOutline()
+	{
+		const r = ref();
+		if (!r.pxW || !r.pxH)
+		{
+			return null;
+		}
+		const fx = r.width / r.pxW;
+		const fy = r.height / r.pxH;
+		const c = r.crop;
+		const left = -r.width / 2 + c.left * fx;
+		const right = r.width / 2 - c.right * fx;
+		const top = -r.height / 2 + c.top * fy;
+		const bottom = r.height / 2 - c.bottom * fy;
+		// drawn turned by -rot on the board, which is y down
+		const t = -r.rot * Math.PI / 180;
+		const xs = [];
+		const ys = [];
+		[[left, top], [right, top], [left, bottom], [right, bottom]].forEach(function (p)
+		{
+			xs.push(r.x + p[0] * Math.cos(t) - p[1] * Math.sin(t));
+			ys.push(r.y + p[0] * Math.sin(t) + p[1] * Math.cos(t));
+		});
+		const x0 = Math.round(Math.min.apply(null, xs));
+		const y0 = Math.round(Math.min.apply(null, ys));
+		const w = Math.round(Math.max.apply(null, xs)) - x0;
+		const h = Math.round(Math.max.apply(null, ys)) - y0;
+		if (w < 1 || h < 1)
+		{
+			return null;
+		}
+		S.commit("Board outline to the reference image", function (doc)
+		{
+			doc.outline.width = w;
+			doc.outline.height = h;
+			doc.keys.forEach(function (k)
+			{
+				k.x -= x0;
+				k.y -= y0;
+			});
+			if (Number.isFinite(doc.controller.x) && Number.isFinite(doc.controller.y))
+			{
+				doc.controller.x -= x0;
+				doc.controller.y -= y0;
+			}
+			doc.reference.x -= x0;
+			doc.reference.y -= y0;
+		});
+		const unit = S.state.doc.units.display;
+		return "Board outline set to " + U.format(w, unit, 3) + " × " + U.format(h, unit, 3) + ", round the reference image" + (cropped() ? " as cropped" : "") + ". Undo puts it back.";
+	}
+
+	function removeCrop()
+	{
+		set("Remove reference image crop", function (r)
+		{
+			r.crop = { left: 0, top: 0, right: 0, bottom: 0 };
 		});
 	}
 
@@ -537,9 +766,20 @@ VM.reference = (function ()
 			})(),
 			el("p", { class: "hint", text: "Width and height keep the image's shape." }),
 			el("div", { class: "eyebrow", text: "SCALE" }),
+			el("button", { type: "button", class: "btn", text: "Scale automatically", onclick: fromSettings(scaleAutomatically) }),
+			el("p", { class: "hint", text: "Finds the keys in the image, then scales it so they fit this design's key pitch, straightens it, and turns it the right way up if its space bar is at the top. This happens by itself when an image is loaded. It needs a photo taken from straight above, standing back with the camera zoomed in, showing at least 6 keys across and 3 rows." }),
 			el("button", { type: "button", class: "btn", text: "Scale from two points…", onclick: startCalibrate }),
 			el("p", { class: "hint", text: "Click two points on the image a known distance apart, such as the centres of the first and last keys in a row, then type the real distance: in keys (for example 9 keys), mm or inches. The line is held level or upright; hold Alt for a free line, which can also straighten a skewed photo." }),
-			dpiRow(r)
+			dpiRow(r),
+			el("div", { class: "eyebrow", text: "CROP" }),
+			el("div", { class: "titlebar" }, [
+				el("button", { type: "button", class: "btn", text: "Crop to the keys", onclick: fromSettings(cropToKeys) }),
+				cropped() ? el("button", { type: "button", class: "btn", text: "Remove crop", onclick: removeCrop }) : null
+			]),
+			el("p", { class: "hint", text: "Cuts off what is round the keyboard, leaving about a key round its keys." }),
+			// only the starting rectangle can be set: once the board exists, its own outline wins (KEY-016)
+			S.state.doc.outline.pcb ? null : el("button", { type: "button", class: "btn", text: cropped() ? "Board outline to the crop" : "Board outline to the image", onclick: outlineToImage }),
+			S.state.doc.outline.pcb ? null : el("p", { class: "hint", text: "Makes the starting board outline the size of the image as it's cropped. Everything moves with it, so keys stay over the image." })
 		];
 	}
 
@@ -563,6 +803,10 @@ VM.reference = (function ()
 		afterOpen: afterOpen,
 		loadFile: loadFile,
 		pickFile: pickFile,
+		chooseFile: chooseFile,
+		scaleAutomatically: scaleAutomatically,
+		cropToKeys: cropToKeys,
+		outlineToImage: outlineToImage,
 		toggleVisible: toggleVisible,
 		startCalibrate: startCalibrate,
 		cancelCalibrate: cancelCalibrate,

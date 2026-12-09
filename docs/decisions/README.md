@@ -23,7 +23,7 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q17](Q17-connecting-other-pins.md) | Connecting controller pins beyond the matrix | Deferred |
 | [Q18](Q18-file-format-reconciliation.md) | Reconciling the front end's file format with the contract | **Decided**: the front end's format, leaving out defaults |
 | [Q19](Q19-front-end-to-back-end.md) | How the front end starts the back end | **Decided**: the desktop program calls it directly |
-| [Q20](Q20-board-outline-owner.md) | Who owns the board outline: the design or KiCad | Deferred (KiCad expected) |
+| [Q20](Q20-board-outline-owner.md) | Who owns the board outline: the design or KiCad | Decided: the design starts a new board, then the PCB wins |
 | [Q21](Q21-switch-footprints.md) | Which switch footprints to use | **Decided**: stem-centred ones, from marbastlib |
 
 ## Rules for contributors and AI agents

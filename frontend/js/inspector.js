@@ -504,11 +504,11 @@ VM.inspector = (function ()
 		root.appendChild(el("section", null, [ui.field("Name", name)]));
 		root.appendChild(el("section", null, [
 			heading("BOARD OUTLINE"),
-			el("div", { class: "grid2" }, [
+			M.boardOutlineText(doc) ? el("p", { class: "hint", text: M.boardOutlineText(doc) }) : el("div", { class: "grid2" }, [
 				ui.lengthField("Width", doc.outline.width, function (v) { S.commit("Outline width", function (d) { d.outline.width = Math.max(1, v); }); }),
 				ui.lengthField("Height", doc.outline.height, function (v) { S.commit("Outline height", function (d) { d.outline.height = Math.max(1, v); }); })
 			]),
-			ui.swapLine([doc.outline.width, doc.outline.height])
+			M.boardOutlineText(doc) ? null : ui.swapLine([doc.outline.width, doc.outline.height])
 		]));
 		root.appendChild(el("section", null, [
 			heading("NEW KEYS"),

@@ -122,10 +122,11 @@ VM.canvas = (function ()
 	function fit()
 	{
 		const doc = S.state.doc;
-		let x0 = 0;
-		let y0 = 0;
-		let x1 = mm(doc.outline.width);
-		let y1 = mm(doc.outline.height);
+		const box = doc.outline.pcb ? M.boardBox(doc.outline.pcb) : { left: 0, top: 0, right: doc.outline.width, bottom: doc.outline.height };
+		let x0 = box ? mm(box.left) : 0;
+		let y0 = box ? mm(box.top) : 0;
+		let x1 = box ? mm(box.right) : 0;
+		let y1 = box ? mm(box.bottom) : 0;
 		doc.keys.forEach(function (k)
 		{
 			const sz = M.keySize(k);
@@ -299,6 +300,66 @@ VM.canvas = (function ()
 		t.textContent = c.ref;
 	}
 
+	// A board-edge shape read back from KiCad (KEY-029), as SVG path data in mm.
+	function shapePath(sh)
+	{
+		const p = function (pt) { return mm(pt.x) + " " + mm(pt.y); };
+		if (sh.type === "line")
+		{
+			return "M " + p(sh.start) + " L " + p(sh.end);
+		}
+		if (sh.type === "curve")
+		{
+			return "M " + p(sh.start) + " C " + p(sh.c1) + " " + p(sh.c2) + " " + p(sh.end);
+		}
+		if (sh.type === "circle")
+		{
+			const r = mm(sh.radius);
+			const cx = mm(sh.centre.x);
+			const cy = mm(sh.centre.y);
+			return "M " + (cx - r) + " " + cy + " A " + r + " " + r + " 0 1 0 " + (cx + r) + " " + cy + " A " + r + " " + r + " 0 1 0 " + (cx - r) + " " + cy;
+		}
+		const g = M.arcGeometry(sh);
+		if (!g)
+		{
+			return "M " + p(sh.start) + " L " + p(sh.end);
+		}
+		const r = mm(g.r);
+		return "M " + p(sh.start) + " A " + r + " " + r + " 0 " + (Math.abs(g.sweep) > Math.PI ? 1 : 0) + " " + (g.sweep > 0 ? 1 : 0) + " " + p(sh.end);
+	}
+
+	/*
+	 * The board's own outline once it has been read back from KiCad
+	 * (KEY-029), otherwise the design's starting rectangle (KEY-007).
+	 */
+	function drawOutline(doc, parent)
+	{
+		const style = { stroke: "#4FD1A5", "stroke-width": 2, "pointer-events": "none", "vector-effect": "non-scaling-stroke" };
+		const unit = doc.units.display;
+		const board = doc.outline.pcb;
+		let text;
+		let at;
+		if (board)
+		{
+			const shapes = board.filter(M.knownShape);
+			const box = M.boardBox(shapes);
+			if (shapes.length)
+			{
+				s("path", Object.assign({ class: "board-edge", d: shapes.map(shapePath).join(" "), fill: "none" }, style), parent);
+			}
+			text = box ? "outline from KiCad · " + U.formatNumber(box.right - box.left, unit) + " × " + U.format(box.bottom - box.top, unit) : "no outline on the board in KiCad";
+			at = box ? { x: box.left, y: box.top } : { x: 0, y: 0 };
+		}
+		else
+		{
+			s("rect", Object.assign({ x: 0, y: 0, width: mm(doc.outline.width), height: mm(doc.outline.height), rx: 1, fill: "rgba(79,209,165,0.04)" }, style), parent);
+			text = "outline · " + U.formatNumber(doc.outline.width, unit) + " × " + U.format(doc.outline.height, unit);
+			at = { x: 0, y: 0 };
+		}
+		const label = s("text", { x: mm(at.x), y: mm(at.y) - 12 / view.scale, "font-size": 11 / view.scale, fill: "#4FD1A5", "pointer-events": "none", "font-family": "JetBrains Mono, DejaVu Sans Mono, monospace" }, parent);
+		label.textContent = text;
+	}
+
 	function drawReference(parent)
 	{
 		const r = S.state.doc.reference;
@@ -315,11 +376,22 @@ VM.canvas = (function ()
 		{
 			g.setAttribute("pointer-events", "none");
 		}
+		// what is left after cropping, in the image's own frame
+		const c = r.crop;
+		const fx = r.pxW ? w / r.pxW : 0;
+		const fy = r.pxH ? h / r.pxH : 0;
+		const kept = { x: -w / 2 + c.left * fx, y: -h / 2 + c.top * fy, width: Math.max(0, w - (c.left + c.right) * fx), height: Math.max(0, h - (c.top + c.bottom) * fy) };
 		const img = s("image", { x: -w / 2, y: -h / 2, width: w, height: h, preserveAspectRatio: "none" }, g);
 		img.setAttribute("href", url);
+		if (c.left || c.top || c.right || c.bottom)
+		{
+			const clip = s("clipPath", { id: "reference-crop" }, g);
+			s("rect", kept, clip);
+			img.setAttribute("clip-path", "url(#reference-crop)");
+		}
 		if (!r.locked)
 		{
-			s("rect", { x: -w / 2, y: -h / 2, width: w, height: h, fill: "none", stroke: selected ? "#F5A524" : "#6EA8FF", "stroke-width": selected ? 2 : 1, "stroke-dasharray": "6 4", "vector-effect": "non-scaling-stroke" }, g);
+			s("rect", Object.assign({ fill: "none", stroke: selected ? "#F5A524" : "#6EA8FF", "stroke-width": selected ? 2 : 1, "stroke-dasharray": "6 4", "vector-effect": "non-scaling-stroke" }, kept), g);
 		}
 	}
 
@@ -474,16 +546,7 @@ VM.canvas = (function ()
 		const fgOpacity = S.getImage(r.name) && r.visible ? r.foreground : 1;
 		const fg = s("g", { opacity: fgOpacity }, svg);
 
-		// outline
-		const ow = mm(doc.outline.width);
-		const oh = mm(doc.outline.height);
-		s("rect", { x: 0, y: 0, width: ow, height: oh, rx: 1, fill: "rgba(79,209,165,0.04)", stroke: "#4FD1A5", "stroke-width": 2, "pointer-events": "none", "vector-effect": "non-scaling-stroke" }, fg);
-		doc.outline.cutouts.forEach(function (c)
-		{
-			s("rect", { x: mm(c.x), y: mm(c.y), width: mm(c.w), height: mm(c.h), fill: "rgba(11,13,16,0.6)", stroke: "#4FD1A5", "stroke-dasharray": "5 4", "pointer-events": "none", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }, fg);
-		});
-		const label = s("text", { x: 0, y: -12 / view.scale, "font-size": 11 / view.scale, fill: "#4FD1A5", "pointer-events": "none", "font-family": "JetBrains Mono, DejaVu Sans Mono, monospace" }, fg);
-		label.textContent = "outline · " + U.formatNumber(doc.outline.width, doc.units.display) + " × " + U.format(doc.outline.height, doc.units.display) + (doc.outline.shape === "dxf" ? " · from DXF" : "");
+		drawOutline(doc, fg);
 
 		const sel = {};
 		S.state.selection.forEach(function (id)

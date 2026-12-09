@@ -7,6 +7,7 @@ without its window, started and stopped by this module. Lengths are whole
 nanometres, as in the design (DIM-010), and angles are degrees.
 """
 
+import math
 import os
 import re
 import shutil
@@ -16,8 +17,7 @@ from pathlib import Path
 
 from kipy import KiCad
 from kipy.annotation import AnnotationMatchMode, ForwardAnnotationSettings
-from kipy.board_types import ArcTrack, BoardLayer, BoardRectangle, Field, Footprint3DModel, Track, Zone
-from kipy.common_types import CustomProperty
+from kipy.board_types import ArcTrack, BoardArc, BoardBezier, BoardCircle, BoardLayer, BoardPolygon, BoardRectangle, BoardSegment, Field, Footprint3DModel, Track, Zone
 from kipy.errors import ApiError
 from kipy.geometry import Angle, Vector2, Vector3D
 from kipy.proto.board import board_commands_pb2, board_jobs_pb2
@@ -401,35 +401,43 @@ class Project:
         variables[ORIGIN] = f"{x} {y}"
         project.set_text_variables(variables)
 
-    def edges(self):
-        """The board edge: (our rectangles by tag, whether there is anything else)."""
-        ours, others = {}, False
+    def draw_outline(self, x, y, w, h):
+        """Draw the starting outline: one rectangle on the board edge, neither locked nor marked, as it's the user's from now on (PCB-044)."""
+        shape = BoardRectangle()
+        shape.layer = BoardLayer.BL_Edge_Cuts
+        shape.top_left, shape.bottom_right = Vector2.from_xy(x, y), Vector2.from_xy(x + w, y + h)
+        shape.attributes.stroke.width = 50000
+        self._board.create_items(shape)
+
+    def edge_shapes(self):
+        """What is on the board edge, exactly, in board nanometres (KEY-029).
+
+        Returns (shapes, skipped): shapes as lines, arcs, circles and curves,
+        rectangles and polygons broken into those; skipped, the kinds of shape
+        that can't be described that way, such as ellipses.
+        """
+        shapes, skipped = [], []
         for shape in self._board.get_shapes():
             if shape.layer != BoardLayer.BL_Edge_Cuts:
                 continue
-            tags = [p.value for p in shape.custom_properties if p.key == TAG]
-            if tags and isinstance(shape, BoardRectangle):
-                a, b = shape.top_left, shape.bottom_right
-                ours[tags[0]] = (min(a.x, b.x), min(a.y, b.y), abs(b.x - a.x), abs(b.y - a.y))
+            if isinstance(shape, BoardSegment):
+                shapes.append(_line(shape.start, shape.end))
+            elif isinstance(shape, BoardArc):
+                shapes.append({"type": "arc", "start": _xy(shape.start), "mid": _xy(shape.mid), "end": _xy(shape.end)})
+            elif isinstance(shape, BoardCircle):
+                c, r = shape.center, shape.radius_point
+                shapes.append({"type": "circle", "centre": _xy(c), "radius": round(math.hypot(r.x - c.x, r.y - c.y))})
+            elif isinstance(shape, BoardRectangle):
+                shapes += _rectangle(shape)
+            elif isinstance(shape, BoardPolygon):
+                for polygon in shape.polygons:
+                    for line in (polygon.outline, *polygon.holes):
+                        shapes += _polyline(line)
+            elif isinstance(shape, BoardBezier):
+                shapes.append({"type": "curve", "start": _xy(shape.start), "c1": _xy(shape.control1), "c2": _xy(shape.control2), "end": _xy(shape.end)})
             else:
-                others = True
-        return ours, others
-
-    def set_edges(self, rectangles):
-        """Replace our rectangles on the board edge with these: {tag: (left, top, width, height)}."""
-        old = [s for s in self._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts and any(p.key == TAG for p in s.custom_properties)]
-        if old:
-            self._board.remove_items(old)
-        for tag, (x, y, w, h) in rectangles.items():
-            shape = BoardRectangle()
-            shape.layer = BoardLayer.BL_Edge_Cuts
-            shape.top_left, shape.bottom_right = Vector2.from_xy(x, y), Vector2.from_xy(x + w, y + h)
-            shape.attributes.stroke.width = 50000
-            shape.locked = True
-            mark = CustomProperty()
-            mark.key, mark.value = TAG, tag
-            shape.custom_properties = [mark]
-            self._board.create_items(shape)
+                skipped.append(type(shape).__name__.removeprefix("Board").lower())
+        return shapes, skipped
 
     def _tagged(self):
         """Our footprints, as (tag, footprint), those belonging to a symbol on our sheet first.
@@ -603,3 +611,49 @@ class Project:
         command.board.CopyFrom(self._board.document)
         command.session_path = str(path)
         return self._kicad._client.send(command, board_commands_pb2.ImportSpecctraSessionResponse).report
+
+
+def _xy(point):
+    return {"x": point.x, "y": point.y}
+
+
+def _line(a, b):
+    return {"type": "line", "start": _xy(a), "end": _xy(b)}
+
+
+def _rectangle(shape):
+    """A rectangle as lines, and arcs at its corners if they are rounded."""
+    a, b = shape.top_left, shape.bottom_right
+    left, right, top, bottom = min(a.x, b.x), max(a.x, b.x), min(a.y, b.y), max(a.y, b.y)
+    r = shape._graphic_proto.rectangle.corner_radius.value_nm if shape._graphic_proto.rectangle.HasField("corner_radius") else 0
+    r = min(r, (right - left) // 2, (bottom - top) // 2)
+    v = Vector2.from_xy
+    out = [_line(v(left + r, top), v(right - r, top)), _line(v(right, top + r), v(right, bottom - r)), _line(v(right - r, bottom), v(left + r, bottom)), _line(v(left, bottom - r), v(left, top + r))]
+    if r:
+        d = round(r * (1 - math.sqrt(0.5)))
+        for (x, y, sx, sy) in ((left, top, 1, 1), (right, top, -1, 1), (right, bottom, -1, -1), (left, bottom, 1, -1)):
+            out.append({"type": "arc", "start": {"x": x, "y": y + sy * r}, "mid": {"x": x + sx * d, "y": y + sy * d}, "end": {"x": x + sx * r, "y": y}})
+    return [s for s in out if s["type"] != "line" or s["start"] != s["end"]]
+
+
+def _polyline(line):
+    """A polygon's outline or hole as lines and arcs. A node is a corner, or an arc with its own ends."""
+    out, first, last = [], None, None
+    for node in line.nodes:
+        if node.has_point:
+            start = end = node.point
+        elif node.has_arc:
+            arc = node.arc
+            start, end = arc.start, arc.end
+        else:
+            continue
+        if last is not None:
+            out.append(_line(last, start))
+        else:
+            first = start
+        if node.has_arc:
+            out.append({"type": "arc", "start": _xy(arc.start), "mid": _xy(arc.mid), "end": _xy(arc.end)})
+        last = end
+    if line.closed and first is not None:
+        out.append(_line(last, first))
+    return [s for s in out if s["type"] != "line" or s["start"] != s["end"]]

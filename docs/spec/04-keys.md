@@ -62,15 +62,14 @@
 
 ## PCB outline
 
-> **Under review:** the outline will probably move to KiCad ([Q20](../decisions/Q20-board-outline-owner.md)). Do no more work on DXF import or cut-outs until that is decided.
+The design's outline only starts a new board. Once the board exists, the PCB's outline wins ([Q20](../decisions/Q20-board-outline-owner.md)).
 
-- **KEY-007** [Decided] Two kinds of outline are supported:
-  - **Rectangle**, the standard built-in outline: `width` and `height`, with its top-left corner at the origin (KEY-004). It is drawn in KiCad as one rectangle, not four lines.
-  - **Imported** from a file (KEY-014): a closed path of line and arc segments with dimension-value vertices.
-- **KEY-016** [Decided] **Every aspect of the board outline, including cut-outs, is defined in the design**, never in KiCad. `outline` holds the outer edge plus an optional list of `cutouts`, each a rectangle or a closed path like the outline itself.
-- **KEY-017** [Proposed] On DXF import, the largest closed path becomes the outer edge, and closed paths inside it become cut-outs.
-- **KEY-014** [Decided] An outline can be imported from a DXF file. The geometry is copied into the design (a single source of truth); the DXF file is not needed afterwards.
-- **KEY-015** [Proposed] Import keeps lines, arcs, and circles. Anything else (e.g. splines, text) is rejected with a diagnostic naming it. If the DXF does not state its units, the user is asked. Coordinates become whole nanometres at import (DIM-001); the conversion from DXF's binary floats happens once, there.
+- **KEY-007** [Decided] The design's outline is a **rectangle**: `width` and `height`, with its top-left corner at the origin (KEY-004). It is the starting outline for a new board (PCB-006).
+- **KEY-016** [Decided] **The PCB's outline wins.** Once the board exists, its outline, cut-outs and slots are whatever is on KiCad's board-edge layer, drawn or imported there by the user. The design's rectangle no longer changes the board.
+- **KEY-029** [Proposed] **The PCB's outline is read back.** Update KiCad reports the shapes on the board-edge layer exactly, as lines, arcs and circles in whole nanometres from the design's origin, and the design screen keeps them in `outline.pcb`, saves the design, and shows them as the board; the check for keys outside the outline uses them too, with cut-outs counting as outside. While it has them, the rectangle isn't used. Rectangles and polygons come back as their lines and arcs, rounded corners included; shapes that can't be described that way, such as ellipses, are reported and left out.
+- ~~**KEY-014** An outline can be imported from a DXF file.~~ [Removed in 0.6]: KiCad imports DXF onto the board (KEY-016).
+- ~~**KEY-015** Import keeps lines, arcs, and circles.~~ [Removed in 0.6]: with KEY-014.
+- ~~**KEY-017** On DXF import, the largest closed path becomes the outer edge.~~ [Removed in 0.6]: with KEY-014.
 
 ## Extension points
 
@@ -80,6 +79,4 @@
 
 **Add a key field.** Add a row to the table above with a new ID if it carries rules, plus its schema entry and its default.
 
-**Richer outlines** (e.g. mounting holes). Extend KEY-007/KEY-016 with new segment or feature types; everything on the board edge stays defined in the design.
-
-**Another import format** (e.g. SVG). Add it beside DXF in KEY-014, with the same rules (KEY-015).
+**Richer outlines** (e.g. mounting holes, shaped boards). Draw them in KiCad (KEY-016). To show a new kind of board-edge shape in the design screen, add it to what KEY-029 reads back.

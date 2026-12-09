@@ -28,6 +28,235 @@ function check(name, ok, detail)
 // A 4 x 2 pixel PNG
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEElEQVR4nGP4z8AARwzEcQCukw/x0F8jngAAAABJRU5ErkJggg==", "base64");
 
+/*
+ * The reference image is scaled, straightened, turned the right way up and
+ * cropped by finding its keys; from the settings and from New design.
+ * Covers: GUI-032, GUI-033, GUI-034, GUI-035
+ */
+async function testAutoscale(page)
+{
+	// a drawn keyboard: 5 staggered rows of 15 keys, 40 × 36 px apart, and a
+	// space bar row, tilted 4° anticlockwise (and the same upside down)
+	const drawn = await page.evaluate(async () =>
+	{
+		function picture(turn)
+		{
+			const c = document.createElement("canvas");
+			c.width = 900;
+			c.height = 460;
+			const g = c.getContext("2d");
+			g.fillStyle = "#222";
+			g.fillRect(0, 0, c.width, c.height);
+			g.translate(450, 230);
+			g.rotate((turn - 4) * Math.PI / 180);
+			g.fillStyle = "#ddd";
+			[0, 20, 10, 30, 20].forEach((stagger, row) =>
+			{
+				for (let n = 0; n < 15; n++)
+				{
+					g.fillRect(-320 + stagger + n * 40, -113 + row * 36, 32, 28);
+				}
+			});
+			for (const n of [0, 1, 2, 3, 11, 12, 13, 14])
+			{
+				g.fillRect(-320 + 30 + n * 40, -113 + 5 * 36, 32, 28);
+			}
+			g.fillRect(-320 + 30 + 4 * 40, -113 + 5 * 36, 7 * 40 - 8, 28);
+			return c.toDataURL("image/png").split(",")[1];
+		}
+		const plain = document.createElement("canvas");
+		plain.width = 900;
+		plain.height = 460;
+		return { upright: picture(0), upsideDown: picture(180), plain: plain.toDataURL("image/png").split(",")[1] };
+	});
+	const result = await page.evaluate(async drawn =>
+	{
+		async function file(base64, name)
+		{
+			const blob = await (await fetch("data:image/png;base64," + base64)).blob();
+			return new File([blob], name || "drawn.png", { type: "image/png" });
+		}
+		const out = {};
+		await VM.reference.loadFile(await file(drawn.upright));
+		const r = VM.store.state.doc.reference;
+		const p = VM.store.state.doc.pitch;
+		out.across = r.width / (r.pxW * p.x / 40);
+		out.down = r.height / (r.pxH * p.y / 36);
+		out.rot = r.rot;
+		out.uncropped = r.crop.left + r.crop.top + r.crop.right + r.crop.bottom === 0;
+		out.message = document.getElementById("toast").textContent;
+		out.opacity = r.foreground;
+		VM.store.undo();
+		out.undone = VM.store.state.doc.reference.rot === 0 && VM.store.state.doc.reference.name === "drawn.png";
+		VM.store.undo();
+		await VM.reference.loadFile(await file(drawn.upsideDown, "flipped.png"));
+		out.flipped = { rot: VM.store.state.doc.reference.rot, message: document.getElementById("toast").textContent };
+		VM.store.undo();
+		VM.store.undo();
+		await VM.reference.loadFile(await file(drawn.plain, "plain.png"));
+		out.plain = { rot: VM.store.state.doc.reference.rot, error: document.getElementById("toast").classList.contains("error") };
+		VM.store.undo();
+		VM.store.undo();
+		await VM.reference.loadFile(await file(drawn.upright));
+		VM.store.undo(); // as loaded, before scaling
+		VM.settings.open("reference");
+		return out;
+	}, drawn);
+	check("a keyboard photo is scaled to the key pitch, across and down", Math.abs(result.across - 1) < 0.01 && Math.abs(result.down - 1) < 0.01, result);
+	check("and straightened", Math.abs(result.rot - 356) < 0.2, result);
+	check("and says so", /scaled automatically/.test(result.message), result.message);
+	check("but isn't cropped unless asked", result.uncropped, result);
+	check("the design is drawn over a new image at 75%", result.opacity === 0.75, result);
+	check("undo puts it back", result.undone, result);
+	check("an upside-down photo is turned the right way up", Math.abs(result.flipped.rot - 176) < 0.2 && /right way up/.test(result.flipped.message), result.flipped);
+	check("an image without keys is left as it is", result.plain.rot === 0 && result.plain.error, result.plain);
+
+	await page.click("#dlg-settings button:text('Scale automatically')");
+	await page.waitForFunction(() => /scaled automatically/.test(document.getElementById("toast").textContent));
+	const button = await page.evaluate(() => ({ closed: !document.getElementById("dlg-settings").open, rot: VM.store.state.doc.reference.rot }));
+	check("the button scales it too, where it can be seen", button.closed && Math.abs(button.rot - 356) < 0.2, button);
+
+	await page.evaluate(() => VM.settings.open("reference"));
+	await page.click("#dlg-settings button:text('Crop to the keys')");
+	await page.waitForFunction(() => /cropped to its keys/.test(document.getElementById("toast").textContent));
+	const crop = await page.evaluate(() =>
+	{
+		const c = VM.store.state.doc.reference.crop;
+		const clip = document.querySelector("#canvas .reference image").getAttribute("clip-path");
+		return { c: c, clip: clip };
+	});
+	// the keys are about 120 to 780 across and 95 to 345 down, allowing for
+	// the tilt; a key is 40 by 36, and the crop leaves about one round them
+	const c = crop.c;
+	check("crop to the keys leaves about a key round them", c.left > 30 && c.left < 115 && c.right > 30 && c.right < 115 && c.top > 15 && c.top < 90 && c.bottom > 15 && c.bottom < 110 && crop.clip, crop);
+	// board outline to the crop: everything moves together so its corner is at 0,0
+	const before = await page.evaluate(() =>
+	{
+		VM.store.commit("a key", d => d.keys.push(VM.model.newKey(d, 50000000, 40000000)));
+		const d = VM.store.state.doc;
+		return { key: { x: d.keys[d.keys.length - 1].x, y: d.keys[d.keys.length - 1].y }, ref: { x: d.reference.x, y: d.reference.y } };
+	});
+	await page.evaluate(() => VM.settings.open("reference"));
+	await page.click("#dlg-settings button:text('Board outline to the crop')");
+	const outline = await page.evaluate(before =>
+	{
+		const d = VM.store.state.doc;
+		const r = d.reference;
+		const k = d.keys[d.keys.length - 1];
+		// the crop's width and height on the board, along the image's own sides
+		const w = r.width * (r.pxW - r.crop.left - r.crop.right) / r.pxW;
+		const h = r.height * (r.pxH - r.crop.top - r.crop.bottom) / r.pxH;
+		const t = r.rot * Math.PI / 180;
+		return {
+			// turned by the image's rotation, the box round it
+			wide: Math.abs(d.outline.width / (w * Math.abs(Math.cos(t)) + h * Math.abs(Math.sin(t))) - 1),
+			high: Math.abs(d.outline.height / (w * Math.abs(Math.sin(t)) + h * Math.abs(Math.cos(t))) - 1),
+			together: k.x - before.key.x === r.x - before.ref.x && k.y - before.key.y === r.y - before.ref.y,
+			moved: r.x !== before.ref.x
+		};
+	}, before);
+	check("the board outline can be set round the crop, keys moving with the image", outline.wide < 0.01 && outline.high < 0.01 && outline.together && outline.moved, outline);
+	await page.evaluate(() => { VM.store.undo(); VM.store.undo(); });
+	await page.evaluate(() => VM.settings.open("reference"));
+	await page.click("#dlg-settings button:text('Remove crop')");
+	await page.waitForFunction(() => !document.querySelector("#canvas .reference image").getAttribute("clip-path"), null, { timeout: 2000 }).catch(() => {});
+	const removed = await page.evaluate(() =>
+	{
+		const c = VM.store.state.doc.reference.crop;
+		const out = c.left + c.top + c.right + c.bottom === 0 && !document.querySelector("#canvas .reference image").getAttribute("clip-path");
+		document.getElementById("dlg-settings").close();
+		VM.store.undo();
+		VM.store.undo();
+		VM.store.undo();
+		VM.store.undo();
+		return out;
+	});
+	check("and the crop can be removed", removed);
+
+	// New design with a reference image, scaled and cropped
+	await page.click("#btn-new");
+	const layouts = await page.evaluate(() => document.querySelectorAll("#dlg-new select[aria-label='Layout'] option").length);
+	await page.fill("#dlg-new input[aria-label='Find a layout']", "english");
+	const english = await page.evaluate(() => document.querySelectorAll("#dlg-new select[aria-label='Layout'] option").length);
+	check("the layout list starts with the common layouts, and searches them all", layouts === 25 && english > 20, { layouts: layouts, english: english });
+	await page.fill("#dlg-new input[aria-label='Find a layout']", "");
+	const chooser = page.waitForEvent("filechooser");
+	await page.click("#dlg-new button:text('Choose…')");
+	await (await chooser).setFiles({ name: "start.png", mimeType: "image/png", buffer: Buffer.from(drawn.upright, "base64") });
+	check("New design shows the chosen image", (await page.textContent("#dlg-new")).includes("start.png"));
+	await page.click("#dlg-new .btn.primary");
+	await page.waitForFunction(() => VM.store.state.doc.reference.name === "start.png" && VM.store.state.doc.reference.rot !== 0 && VM.store.state.doc.outline.width !== 254000000);
+	const started = await page.evaluate(() =>
+	{
+		const d = VM.store.state.doc;
+		const r = d.reference;
+		const before = { w: d.outline.width, h: d.outline.height, x: r.x, y: r.y };
+		// fitting again must change nothing if the outline already fits the crop
+		VM.reference.outlineToImage();
+		const after = VM.store.state.doc;
+		const moved = Math.abs(after.reference.x - before.x) + Math.abs(after.reference.y - before.y) + Math.abs(after.outline.width - before.w) + Math.abs(after.outline.height - before.h);
+		return { name: r.name, rot: r.rot, cropped: r.crop.left > 0, moved: moved };
+	});
+	check("New design starts with the image, scaled and cropped", started.name === "start.png" && Math.abs(started.rot - 356) < 0.2 && started.cropped, started);
+	check("New design starts with the board outline round the cropped image (GUI-035)", started.moved < 10, started);
+}
+
+/*
+ * The board's own outline, as Update KiCad reads it back, is kept, drawn and
+ * checked against instead of the starting rectangle. Covers: KEY-029, GUI-003
+ */
+async function testBoardOutline(page)
+{
+	const result = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const mm = 1000000;
+		const p = (x, y) => ({ x: x * mm, y: y * mm });
+		VM.fileio.newDesign(false, {});
+		VM.store.commit("keys", d =>
+		{
+			d.keys = [M.newKey(d, 30 * mm, 30 * mm), M.newKey(d, 70 * mm, 30 * mm), M.newKey(d, 130 * mm, 30 * mm)];
+		});
+		// a board 100 mm across with a rounded right end, and a round hole where the second key is
+		const shapes = [
+			{ type: "line", start: p(0, 0), end: p(80, 0) },
+			{ type: "arc", start: p(80, 0), mid: p(110, 30), end: p(80, 60) },
+			{ type: "line", start: p(80, 60), end: p(0, 60) },
+			{ type: "line", start: p(0, 60), end: p(0, 0) },
+			{ type: "circle", centre: p(70, 30), radius: 15 * mm },
+			{ type: "ellipse", centre: p(5, 5), future: true }
+		];
+		const out = {};
+		out.kept = VM.kicad.keepBoardOutline(shapes);
+		out.again = VM.kicad.keepBoardOutline(shapes);
+		const d = VM.store.state.doc;
+		out.box = M.boardBox(d.outline.pcb);
+		const warned = M.check(d).filter(w => /outside the board outline/.test(w.message)).map(w => d.keys.findIndex(k => k.id === w.key));
+		out.warned = warned.sort();
+		const back = M.normalise(JSON.parse(M.serialise(d))).outline.pcb;
+		out.roundTrip = JSON.stringify(back) === JSON.stringify(d.outline.pcb) && back[5].future === true;
+		return out;
+	});
+	await page.waitForSelector("#canvas path.board-edge", { timeout: 2000 }).catch(() => {});
+	Object.assign(result, await page.evaluate(() =>
+	{
+		const out = {
+			drawn: !!document.querySelector("#canvas path.board-edge"),
+			label: document.getElementById("canvas").textContent.includes("outline from KiCad"),
+			chip: document.getElementById("chip-outline").textContent
+		};
+		VM.store.undo();
+		out.undone = VM.store.state.doc.outline.pcb === null;
+		return out;
+	}));
+	check("the board's outline from KiCad is kept, once", result.kept && !result.again, result);
+	check("its size includes the arc", result.box && result.box.left === 0 && result.box.right === 110000000 && result.box.bottom === 60000000, result.box);
+	check("keys outside it or in a cut-out are flagged", JSON.stringify(result.warned) === "[1,2]", result.warned);
+	check("it is drawn and labelled as from KiCad", result.drawn && result.label && /from KiCad/.test(result.chip), result);
+	check("it survives saving, with shapes this version doesn't know", result.roundTrip, result);
+	check("undo goes back to the starting rectangle", result.undone, result);
+}
+
 async function openFile(page, file)
 {
 	const chooser = page.waitForEvent("filechooser");
@@ -61,7 +290,9 @@ async function testFiles(page)
 		await (await chooser).setFiles(image);
 		await page.waitForSelector("#canvas .reference image", { state: "attached" });
 		const after = await page.evaluate(() => VM.store.state.doc.reference);
-		check("image settings are kept for when it's loaded", JSON.stringify(after) === JSON.stringify(reference), after);
+		const expected = Object.assign({ crop: { left: 0, top: 0, right: 0, bottom: 0 } }, reference);
+		const sorted = o => JSON.stringify(Object.entries(o).sort());
+		check("image settings are kept for when it's loaded", sorted(after) === sorted(expected), after);
 
 		const download = page.waitForEvent("download");
 		await page.click("#btn-save");
@@ -202,7 +433,7 @@ async function testFiles(page)
 	{
 		const M = VM.model;
 		const d = M.createExample();
-		d.outline.cutouts.push({ id: "c_1", x: 0, y: 0, w: 1000000, h: 1000000 });
+		d.outline.cutouts = [{ id: "c_1", x: 0, y: 0, w: 1000000, h: 1000000 }]; // from before Q20 was decided
 		d.reference.name = "photo.png";
 		d.keys = d.keys.slice(0, 1);
 		const marked = [];
@@ -375,6 +606,8 @@ async function testFiles(page)
 	check("parts bin: function keys touch, others don't", bin.fn === 22 && bin.touching === 22 && bin.wrong.length === 0, bin);
 	await page.keyboard.press("Escape");
 
+	await testAutoscale(page);
+	await testBoardOutline(page);
 	await testFiles(page);
 
 	check("still no page errors", errors.length === 0, errors);

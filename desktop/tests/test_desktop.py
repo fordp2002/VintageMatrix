@@ -35,6 +35,9 @@ def design(**reference):
     return json.dumps({"format": "vintagematrix", "version": 1, "name": "test £", "reference": {**ref, **reference}, "keys": [], "x-test": 1}, ensure_ascii=False)
 
 
+# a board-edge shape, as the KiCad back end reads it back (KEY-029)
+BOARD_EDGE = {"type": "line", "start": {"x": 0, "y": 0}, "end": {"x": 1000000, "y": 0}}
+
 class FilesTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -63,7 +66,7 @@ class FilesTest(unittest.TestCase):
 
 class WindowTest(unittest.TestCase):
     def test_open_save_image_and_close(self):
-        """Covers: GUI-002, GUI-010, GUI-028, GUI-030, GUI-031, FW-018"""
+        """Covers: GUI-002, GUI-010, GUI-028, GUI-030, GUI-031, FW-018, KEY-029"""
         try:
             import main
         except ImportError as e:
@@ -137,7 +140,10 @@ class WindowTest(unittest.TestCase):
                 finish.set()
                 wait("!!document.getElementById('kicad-close')", "result shown")
                 self.assertEqual(window.evaluate_js("document.getElementById('kicad-summary').textContent"), "2 parts added, 1 part moved.")
-                self.assertEqual(json.loads((root / "missing.json").read_text(encoding="utf-8"))["name"], "for KiCad")
+                saved = json.loads((root / "missing.json").read_text(encoding="utf-8"))
+                self.assertEqual(saved["name"], "for KiCad")
+                # the board's outline comes back, and is kept and saved (KEY-029)
+                self.assertEqual(saved["outline"]["pcb"], [BOARD_EDGE])
                 self.assertEqual(updated, [(str(root / "missing.json"), root / "missing-kicad" / "missing.kicad_pro")])
                 click("#kicad-open")
                 wait("!document.getElementById('dlg-kicad').open && !document.getElementById('toast').hidden", "KiCad opened")
@@ -179,16 +185,17 @@ class WindowTest(unittest.TestCase):
             # stands in for the KiCad back end, which has its own tests and may not be installed
             finish, updated = threading.Event(), []
 
-            def update(design, project):
+            def update_and_read(design, project):
                 updated.append((design, project))
                 finish.wait(15)
-                return [{"severity": "info", "code": code, "path": "", "message": code, "requirement": ""} for code in ("PART_ADDED", "PART_ADDED", "PART_MOVED")]
+                found = [{"severity": "info", "code": code, "path": "", "message": code, "requirement": ""} for code in ("PART_ADDED", "PART_ADDED", "PART_MOVED")]
+                return {"diagnostics": found, "outline": [BOARD_EDGE]}
 
             def project_for(design):
                 return Path(design).parent / "missing-kicad" / "missing.kicad_pro"
 
             stand_in = types.ModuleType("kicad.update")
-            stand_in.update, stand_in.project_for = update, project_for
+            stand_in.update_and_read, stand_in.project_for = update_and_read, project_for
             opened = []
             adapter = types.ModuleType("kicad.adapter")
             adapter.open_in_kicad = opened.append

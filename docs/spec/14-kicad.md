@@ -34,7 +34,7 @@
 | 1 to 4 | Board-only parts joined to the user's schematic by net name | Not needed (KICAD-006) |
 | 5 | The tracks connected to a footprint can be ripped up (PCB-027, PCB-028) | **Passes**, but there is no single call: the adapter lists what is joined to a pad and deletes the tracks that end on it |
 | 6 | Specctra DSN export and SES import (PCB-031) | **Passes.** Import deletes every unlocked track first |
-| 7 | Drawing and locking the outline | Not needed unless VintageMatrix keeps the outline ([Q20](../decisions/Q20-board-outline-owner.md)) |
+| 7 | Drawing the starting outline on a new board (PCB-006) | **Passes** (`test_outline_on_a_new_board_only`). Reading lines, arcs, circles, polygons and rounded rectangles back (KEY-029) **passes** (`test_outline_read_back`) |
 | 8 | Creating a sheet, placing symbols with custom fields, connecting them by label, and updating the board from them | **Passes** |
 | 9 | Working without KiCad's window | **Passes** |
 

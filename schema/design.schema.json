@@ -274,15 +274,8 @@
 		},
 		"outline": {
 			"type": "object",
-			"description": "The board outline. Under review (Q20).",
+			"description": "The starting board outline, a rectangle, drawn only on a new board. After that the PCB's own outline wins (KEY-007, KEY-016, Q20).",
 			"properties": {
-				"shape": {
-					"enum": [
-						"rectangle",
-						"dxf"
-					],
-					"default": "rectangle"
-				},
 				"width": {
 					"$ref": "#/$defs/length",
 					"description": "Width.",
@@ -293,48 +286,50 @@
 					"description": "Height.",
 					"exclusiveMinimum": 0
 				},
-				"dxf": {
+				"pcb": {
 					"type": [
-						"string",
+						"array",
 						"null"
 					],
-					"default": null
-				},
-				"cutouts": {
-					"type": "array",
-					"default": [],
+					"default": null,
+					"description": "The board's own outline, read back from KiCad at each Update KiCad: what is on the board-edge layer, from the design's origin. null until it has been read; an empty list if the board has no outline. While it is there, width and height aren't used (KEY-029).",
 					"items": {
 						"type": "object",
-						"description": "A rectangular cut-out.",
+						"description": "A line (start, end), an arc (start, mid, end), a circle (centre, radius) or a curve (start, c1, c2, end; a cubic Bézier).",
 						"properties": {
-							"id": {
-								"type": "string",
-								"description": "Stable id."
+							"type": {
+								"enum": [
+									"line",
+									"arc",
+									"circle",
+									"curve"
+								]
 							},
-							"x": {
-								"$ref": "#/$defs/length",
-								"description": "Left."
+							"start": {
+								"$ref": "#/$defs/point"
 							},
-							"y": {
-								"$ref": "#/$defs/length",
-								"description": "Top."
+							"mid": {
+								"$ref": "#/$defs/point"
 							},
-							"w": {
-								"$ref": "#/$defs/length",
-								"description": "Width.",
-								"exclusiveMinimum": 0
+							"end": {
+								"$ref": "#/$defs/point"
 							},
-							"h": {
+							"centre": {
+								"$ref": "#/$defs/point"
+							},
+							"c1": {
+								"$ref": "#/$defs/point"
+							},
+							"c2": {
+								"$ref": "#/$defs/point"
+							},
+							"radius": {
 								"$ref": "#/$defs/length",
-								"description": "Height.",
 								"exclusiveMinimum": 0
 							}
 						},
 						"required": [
-							"x",
-							"y",
-							"w",
-							"h"
+							"type"
 						]
 					}
 				}
@@ -435,11 +430,37 @@
 					"description": "Rotation in degrees, anticlockwise.",
 					"default": 0
 				},
+				"crop": {
+					"type": "object",
+					"description": "How many of the image's own pixels are cut off each side, along the image's own edges (GUI-033).",
+					"properties": {
+						"left": {
+							"type": "integer",
+							"minimum": 0,
+							"default": 0
+						},
+						"top": {
+							"type": "integer",
+							"minimum": 0,
+							"default": 0
+						},
+						"right": {
+							"type": "integer",
+							"minimum": 0,
+							"default": 0
+						},
+						"bottom": {
+							"type": "integer",
+							"minimum": 0,
+							"default": 0
+						}
+					}
+				},
 				"foreground": {
 					"type": "number",
 					"minimum": 0.1,
 					"maximum": 1,
-					"default": 0.5,
+					"default": 0.75,
 					"description": "How solid the design is drawn over the image."
 				},
 				"visible": {
@@ -472,6 +493,22 @@
 			"minimum": -9007199254740991,
 			"maximum": 9007199254740991,
 			"description": "Whole nanometres (DIM-001)."
+		},
+		"point": {
+			"type": "object",
+			"description": "A point from the design's origin.",
+			"properties": {
+				"x": {
+					"$ref": "#/$defs/length"
+				},
+				"y": {
+					"$ref": "#/$defs/length"
+				}
+			},
+			"required": [
+				"x",
+				"y"
+			]
 		},
 		"angle": {
 			"type": "number",

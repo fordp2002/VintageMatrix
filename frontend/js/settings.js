@@ -450,65 +450,34 @@ VM.settings = (function ()
 		return items;
 	}
 
+	/*
+	 * The starting outline for a new board (KEY-007). Once the board exists
+	 * its own outline, drawn in KiCad, wins (KEY-016).
+	 */
 	function outlinePane(doc)
 	{
 		const o = doc.outline;
-		const dxf = el("input", { type: "text", class: "mono", value: o.dxf || "", placeholder: "path/to/outline.dxf", "aria-label": "DXF file" });
-		dxf.addEventListener("change", function ()
+		const fromBoard = VM.model.boardOutlineText(doc);
+		if (fromBoard)
 		{
-			const v = dxf.value.trim();
-			set("Outline DXF", function (d) { d.outline.dxf = v || null; });
-		});
-		const cutRows = o.cutouts.map(function (c, i)
-		{
-			function setCut(label, fn)
-			{
-				set(label, function (d) { fn(d.outline.cutouts[i]); });
-			}
-			return el("div", { class: "card" }, [
-				el("div", { class: "titlebar" }, [
-					el("span", { class: "small", text: "Cut-out " + (i + 1) + " · rectangle" }),
-					el("span", { class: "spacer" }),
-					el("button", { type: "button", class: "btn small", text: "Remove", onclick: function () { set("Remove cut-out", function (d) { d.outline.cutouts.splice(i, 1); }); } })
-				]),
-				el("div", { class: "grid2" }, [
-					ui.lengthField("X (left)", c.x, function (v) { setCut("Move cut-out", function (cc) { cc.x = v; }); }),
-					ui.lengthField("Y (top)", c.y, function (v) { setCut("Move cut-out", function (cc) { cc.y = v; }); }),
-					ui.lengthField("Width", c.w, function (v) { setCut("Resize cut-out", function (cc) { cc.w = Math.max(1, v); }); }),
-					ui.lengthField("Height", c.h, function (v) { setCut("Resize cut-out", function (cc) { cc.h = Math.max(1, v); }); })
-				]),
-				ui.swapLine([c.x, c.y, c.w, c.h])
-			]);
-		});
+			return [
+				el("h3", { text: "Board outline" }),
+				el("div", { class: "card" }, [
+					el("p", { text: fromBoard }),
+					el("p", { class: "hint", text: "The rectangle the board started with, " + U.formatNumber(o.width, doc.units.display) + " × " + U.format(o.height, doc.units.display) + ", isn't used any more: the board's own outline wins." })
+				])
+			];
+		}
 		return [
 			el("h3", { text: "Board outline" }),
 			el("div", { class: "card" }, [
-				ui.seg([{ id: "rectangle", label: "Rectangle" }, { id: "dxf", label: "Imported DXF" }], o.shape, function (v)
-				{
-					set("Outline shape", function (d) { d.outline.shape = v; });
-				}, "", "Outline shape"),
 				el("div", { class: "grid2" }, [
-					ui.lengthField(o.shape === "dxf" ? "Width (bounding box)" : "Width", o.width, function (v) { set("Outline width", function (d) { d.outline.width = Math.max(1, v); }); }),
-					ui.lengthField(o.shape === "dxf" ? "Height (bounding box)" : "Height", o.height, function (v) { set("Outline height", function (d) { d.outline.height = Math.max(1, v); }); })
+					ui.lengthField("Width", o.width, function (v) { set("Outline width", function (d) { d.outline.width = Math.max(1, v); }); }),
+					ui.lengthField("Height", o.height, function (v) { set("Outline height", function (d) { d.outline.height = Math.max(1, v); }); })
 				]),
 				ui.swapLine([o.width, o.height]),
-				o.shape === "dxf" ? ui.field("DXF file (read when KiCad is updated)", dxf) : null,
-				el("p", { class: "hint", text: "Board origin is the top-left corner of the outline; Y increases downwards, as in KiCad. Locked in KiCad: edit the outline and cut-outs here." })
-			]),
-			el("div", { class: "titlebar" }, [
-				el("span", { class: "small", text: "Cut-outs" }),
-				el("span", { class: "spacer" }),
-				el("button", {
-					type: "button", class: "btn", text: "Add cut-out", onclick: function ()
-					{
-						set("Add cut-out", function (d)
-						{
-							d.outline.cutouts.push({ id: "c_" + (d.outline.cutouts.length + 1) + "_" + Date.now().toString(36), x: U.fromIn("1"), y: U.fromIn("1"), w: U.fromIn("1"), h: U.fromIn("0.5") });
-						});
-					}
-				})
-			]),
-			cutRows.length ? el("div", { class: "grid2" }, cutRows) : el("p", { class: "hint", text: "No cut-outs." })
+				el("p", { class: "hint", text: "The rectangle a new board starts with. Board origin is its top-left corner; Y increases downwards, as in KiCad. Once the board has been made, its outline is the board's own: change its shape, add cut-outs or import a DXF in KiCad. Changing it here then doesn't change the board." })
+			])
 		];
 	}
 

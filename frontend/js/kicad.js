@@ -22,7 +22,7 @@ VM.kicad = (function ()
 		["PART_CHANGED", "part changed", "parts changed"],
 		["NET_CHANGED", "part reconnected", "parts reconnected"],
 		["PART_REMOVED", "part removed", "parts removed"],
-		["OUTLINE_CHANGED", "board outline drawn", "board outlines drawn"],
+		["OUTLINE_DRAWN", "starting board outline drawn", "starting board outlines drawn"],
 		["BOARD_ROUTED", "board autorouted", "boards autorouted"]
 	];
 	let busy = false;
@@ -103,6 +103,28 @@ VM.kicad = (function ()
 		show(errors.length ? "KiCad wasn't updated" : "KiCad updated", content);
 	}
 
+	/*
+	 * Keep the board's outline as Update KiCad read it back (KEY-029), as one
+	 * undo step, if it has changed. Returns whether it had.
+	 */
+	function keepBoardOutline(shapes)
+	{
+		if (!Array.isArray(shapes))
+		{
+			return false;
+		}
+		const now = VM.model.normalise({ format: "vintagematrix", outline: { pcb: shapes } }).outline.pcb;
+		if (JSON.stringify(now) === JSON.stringify(VM.store.state.doc.outline.pcb))
+		{
+			return false;
+		}
+		VM.store.commit("Board outline from KiCad", function (d)
+		{
+			d.outline.pcb = now;
+		});
+		return true;
+	}
+
 	async function update()
 	{
 		const api = VM.desktop.api();
@@ -124,7 +146,13 @@ VM.kicad = (function ()
 			}
 			const wait = VM.store.state.doc.output.autoroute ? "With autorouting, this can take several minutes." : "This can take up to a minute.";
 			show("Updating KiCad…", [el("p", { text: wait }), el("progress")]);
-			showResult(await api.update_kicad(VM.store.state.filePath));
+			const result = await api.update_kicad(VM.store.state.filePath);
+			// the board's outline wins once it exists, so the design keeps a copy of it, saved straight away
+			if (keepBoardOutline(result.outline))
+			{
+				await VM.fileio.save();
+			}
+			showResult(result);
 		}
 		catch (e)
 		{
@@ -149,6 +177,7 @@ VM.kicad = (function ()
 
 	return {
 		update: update,
+		keepBoardOutline: keepBoardOutline,
 		busy: function () { return busy; }
 	};
 })();

@@ -11,8 +11,8 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from kipy.board_types import BoardLayer, BoardRectangle, Track
-from kipy.geometry import Vector2
+from kipy.board_types import BoardArc, BoardCircle, BoardLayer, BoardPolygon, BoardRectangle, BoardSegment, Track
+from kipy.geometry import PolygonWithHoles, PolyLine, PolyLineNode, Vector2
 from kipy.schematic_types import GlobalLabel
 
 from kicad import route as router
@@ -120,34 +120,116 @@ class UpdateTest(unittest.TestCase):
         self.assertNotEqual(moved[:2], places[0][:2])
         self.assertEqual(moved[2:], places[0][2:])
 
-    def test_outline_in_the_middle_of_the_paper(self):
-        """Covers: PCB-044, PCB-052"""
+    def test_outline_on_a_new_board_only(self):
+        """Covers: PCB-006, PCB-044, PCB-052, KEY-016, KICAD-010 check 7"""
         mm = 1000000
-        outline = {"width": 300 * mm, "height": 100 * mm, "cutouts": [{"id": "c", "x": 10 * mm, "y": 20 * mm, "w": 5 * mm, "h": 6 * mm}]}
-        self.assertEqual(self.update([key(0)], outline=outline)["OUTLINE_CHANGED"], ["outline"])
+
+        def edge(project):
+            return [(type(s).__name__, s.locked) for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts]
+
+        outline = {"width": 300 * mm, "height": 100 * mm}
+        self.assertEqual(self.update([key(0)], outline=outline)["OUTLINE_DRAWN"], ["outline"])
         with Project(self.path) as project:
             left, top = project.origin()
             self.assertEqual(project.paper(), "A3")
             self.assertLess(abs(left - 60 * mm), 2 * mm)
             self.assertLess(abs(top - 98.5 * mm), 2 * mm)
-            self.assertEqual(project.edges(), ({"outline": (left, top, 300 * mm, 100 * mm), "cutout:c": (left + 10 * mm, top + 20 * mm, 5 * mm, 6 * mm)}, False))
+            # one rectangle, not locked: the user's from now on
+            self.assertEqual(edge(project), [("BoardRectangle", False)])
+            shape = next(s for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts)
+            self.assertEqual((shape.top_left.x, shape.top_left.y, shape.bottom_right.x, shape.bottom_right.y), (left, top, left + 300 * mm, top + 100 * mm))
             switch = project.footprints()["key:k_0/switch"]
             self.assertEqual((switch.x, switch.y), (left, top + U))
         self.assertEqual(self.update([key(0)], outline=outline), {})
-        # a new size changes the outline, and moves nothing
-        self.assertEqual(self.update([key(0)], outline={"width": 200 * mm, "height": 90 * mm}), {"OUTLINE_CHANGED": ["outline"]})
+        # a new size in the design doesn't change the board's outline
+        self.assertEqual(self.update([key(0)], outline={"width": 200 * mm, "height": 90 * mm}), {})
         with Project(self.path) as project:
-            self.assertEqual(project.edges(), ({"outline": (left, top, 200 * mm, 90 * mm)}, False))
-            # the user draws their own instead
-            project.set_edges({})
-            edge = BoardRectangle()
-            edge.layer = BoardLayer.BL_Edge_Cuts
-            edge.top_left, edge.bottom_right = Vector2.from_xy(0, 0), Vector2.from_xy(50 * mm, 50 * mm)
-            project._board.create_items(edge)
+            self.assertEqual(edge(project), [("BoardRectangle", False)])
+            # the user replaces it with their own, and adds a cut-out
+            project._board.remove_items([s for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts])
+            for a, b in (((0, 0), (50 * mm, 50 * mm)), ((10 * mm, 10 * mm), (20 * mm, 20 * mm))):
+                drawn = BoardRectangle()
+                drawn.layer = BoardLayer.BL_Edge_Cuts
+                drawn.top_left, drawn.bottom_right = Vector2.from_xy(*a), Vector2.from_xy(*b)
+                project._board.create_items(drawn)
             project.save()
         self.assertEqual(self.update([key(0)], outline=outline), {})
         with Project(self.path) as project:
-            self.assertEqual(project.edges(), ({}, True))
+            self.assertEqual(edge(project), [("BoardRectangle", False), ("BoardRectangle", False)])
+        # removing it altogether doesn't bring the design's back either
+        with Project(self.path) as project:
+            project._board.remove_items([s for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts])
+            project.save()
+        self.assertEqual(self.update([key(0)], outline=outline), {})
+        with Project(self.path) as project:
+            self.assertEqual(edge(project), [])
+
+    def test_outline_read_back(self):
+        """Covers: KEY-029"""
+        mm = 1000000
+        design = self.folder / "design.json"
+
+        def read():
+            design.write_text(json.dumps({**BASE, "outline": {"width": 30 * mm, "height": 20 * mm}, "keys": [key(0)]}), encoding="utf-8")
+            result = updater.update_and_read(design, self.path)
+            return result["outline"], [d["code"] for d in result["diagnostics"] if d["code"] != "NO_PIN"]
+
+        def p(x, y):
+            return {"x": x, "y": y}
+
+        def line(a, b):
+            return {"type": "line", "start": p(*a), "end": p(*b)}
+
+        def edge(shape):
+            shape.layer = BoardLayer.BL_Edge_Cuts
+            return shape
+
+        shapes, codes = read()
+        # the starting rectangle, from the design's origin
+        self.assertEqual(shapes, [line((0, 0), (30 * mm, 0)), line((30 * mm, 0), (30 * mm, 20 * mm)), line((30 * mm, 20 * mm), (0, 20 * mm)), line((0, 20 * mm), (0, 0))])
+        with Project(self.path) as project:
+            left, top = project.origin()
+            project._board.remove_items([s for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts])
+            # the user's own: a line and an arc, a round hole, and a triangle
+            segment = edge(BoardSegment())
+            segment.start, segment.end = Vector2.from_xy(left, top), Vector2.from_xy(left + 10 * mm, top)
+            arc = edge(BoardArc())
+            arc.start, arc.mid, arc.end = Vector2.from_xy(left + 10 * mm, top), Vector2.from_xy(left + 15 * mm, top + 5 * mm), Vector2.from_xy(left + 10 * mm, top + 10 * mm)
+            circle = edge(BoardCircle())
+            circle.center, circle.radius_point = Vector2.from_xy(left + 5 * mm, top + 5 * mm), Vector2.from_xy(left + 6 * mm, top + 5 * mm)
+            outline = PolyLine()
+            for x, y in ((0, 0), (4 * mm, 0), (0, 3 * mm)):
+                outline.nodes.append(PolyLineNode.from_xy(left + 20 * mm + x, top + y))
+            outline.closed = True
+            triangle = PolygonWithHoles()
+            triangle.outline = outline
+            polygon = edge(BoardPolygon())
+            polygon.polygons.append(triangle)
+            project._board.create_items([segment, arc, circle, polygon])
+            project.save()
+        shapes, codes = read()
+        self.assertNotIn("OUTLINE_SHAPES_NOT_READ", codes)
+        expected = [
+            line((0, 0), (10 * mm, 0)),
+            {"type": "arc", "start": p(10 * mm, 0), "mid": p(15 * mm, 5 * mm), "end": p(10 * mm, 10 * mm)},
+            {"type": "circle", "centre": p(5 * mm, 5 * mm), "radius": mm},
+            line((20 * mm, 0), (24 * mm, 0)), line((24 * mm, 0), (20 * mm, 3 * mm)), line((20 * mm, 3 * mm), (20 * mm, 0)),
+        ]
+        key_of = json.dumps
+        self.assertEqual(sorted(map(key_of, shapes)), sorted(map(key_of, expected)))
+        # a rectangle with rounded corners: its sides, and an arc at each corner
+        with Project(self.path) as project:
+            project._board.remove_items([s for s in project._board.get_shapes() if s.layer == BoardLayer.BL_Edge_Cuts])
+            rounded = edge(BoardRectangle())
+            rounded.top_left, rounded.bottom_right = Vector2.from_xy(left, top), Vector2.from_xy(left + 30 * mm, top + 20 * mm)
+            rounded._graphic_proto.rectangle.corner_radius.value_nm = 2 * mm
+            project._board.create_items(rounded)
+            project.save()
+        shapes, codes = read()
+        self.assertEqual(sorted(s["type"] for s in shapes), ["arc"] * 4 + ["line"] * 4)
+        self.assertIn(line((2 * mm, 0), (28 * mm, 0)), shapes)
+        d = round(2 * mm * (1 - 0.5 ** 0.5))
+        self.assertIn({"type": "arc", "start": p(0, 2 * mm), "mid": p(d, d), "end": p(2 * mm, 0)}, shapes)
 
     def test_date_in_the_title_blocks(self):
         """Covers: KICAD-017"""
@@ -296,12 +378,21 @@ class UpdateTest(unittest.TestCase):
         """Covers: PCB-054, PCB-055"""
         keys = [key(n % 2, id=f"k_{n}", x=(1 + n % 2) * U, y=(1 + n // 2) * U, row=f"ROW{n // 2}") for n in range(6)]
         rows = ["ROW0", "ROW1", "ROW2"]
-        self.update(
-            keys, matrix={"rows": rows, "cols": ["COL0", "COL1"]}, output={"autoroute": True},
-            controller={"kind": "module", "module": "pico", "x": 5 * U, "y": 2 * U, "pins": {"ROW0": "GP2", "ROW1": "GP9", "ROW2": "GP15", "COL0": "GP5", "COL1": "GP12"}},
-            # a cut-out in the way of every track to the controller
-            outline={"width": 6 * U, "height": 4 * U, "cutouts": [{"id": "c", "x": 3 * U, "y": U, "w": U // 2, "h": 2 * U}]},
-        )
+        more = {
+            "matrix": {"rows": rows, "cols": ["COL0", "COL1"]},
+            "controller": {"kind": "module", "module": "pico", "x": 5 * U, "y": 2 * U, "pins": {"ROW0": "GP2", "ROW1": "GP9", "ROW2": "GP15", "COL0": "GP5", "COL1": "GP12"}},
+            "outline": {"width": 6 * U, "height": 4 * U},
+        }
+        self.update(keys, **more)
+        # the user draws a cut-out in KiCad, in the way of every track to the controller (KEY-016)
+        with Project(self.path) as project:
+            left, top = project.origin()
+            cut = BoardRectangle()
+            cut.layer = BoardLayer.BL_Edge_Cuts
+            cut.top_left, cut.bottom_right = Vector2.from_xy(left + 3 * U, top + U), Vector2.from_xy(left + 3 * U + U // 2, top + 3 * U)
+            project._board.create_items(cut)
+            project.save()
+        self.update(keys, output={"autoroute": True}, **more)
         report = self.folder / "drc.json"
         subprocess.run([find_kicad_cli(), "pcb", "drc", "--format", "json", "-o", report, self.path.with_suffix(".kicad_pcb")], check=True, stdout=subprocess.DEVNULL)
         found = json.loads(report.read_text(encoding="utf-8"))
