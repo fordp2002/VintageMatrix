@@ -543,9 +543,11 @@ async function testFiles(page)
 				}
 			}
 		}
-		return { n: d.keys.length, overlaps };
+		const bin = VM.presets.list.find(p => p.id === "others").build({});
+		return { n: d.keys.length, overlaps, space: d.keys.filter(k => k.keycap === "6.25u").length, binSpace: bin.filter(k => k.cap === "6.25u").length };
 	});
 	check("QWERTY preset placed", placed.n > 30, placed);
+	check("the QWERTY section has the space bar to start with, and the parts bin doesn't", placed.space === 1 && placed.binSpace === 0, placed);
 	check("QWERTY preset has no overlaps", placed.overlaps === 0, placed);
 	await page.keyboard.press("Control+z");
 	await page.waitForTimeout(100);

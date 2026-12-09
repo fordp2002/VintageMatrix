@@ -225,7 +225,7 @@ VM.presets = (function ()
 		[["KC_PSCR", "1u"], ["KC_SCRL", "1u"], ["KC_PAUS", "1u"], ["KC_INS", "1u"], ["KC_HOME", "1u"], ["KC_PGUP", "1u"], ["KC_DEL", "1u"], ["KC_END", "1u"], ["KC_PGDN", "1u"], ["KC_UP", "1u"], ["KC_LEFT", "1u"], ["KC_DOWN", "1u"], ["KC_RGHT", "1u"]],
 		[["KC_LCTL", "1.25u"], ["KC_LGUI", "1.25u"], ["KC_LALT", "1.25u"], ["KC_RALT", "1.25u"], ["KC_RGUI", "1.25u"], ["KC_APP", "1.25u"], ["KC_RCTL", "1.25u"], ["KC_LSFT", "2.25u"], ["KC_RSFT", "2.75u"]],
 		[["KC_TAB", "1.5u"], ["KC_CAPS", "1.75u"], ["KC_BSPC", "2u"], ["KC_ENT", "2.25u"], ["KC_BSLS", "1.5u"], ["KC_NUBS", "1u"], ["KC_NUHS", "1u"], ["KC_ENT", "iso-enter"]],
-		[["KC_SPC", "6.25u"], ["KC_SPC", "2.25u"], ["KC_SPC", "2.75u"], ["KC_NUM", "1u"], ["KC_PSLS", "1u"], ["KC_PAST", "1u"], ["KC_PMNS", "1u"], ["KC_PPLS", "2u-v"], ["KC_PENT", "2u-v"]]
+		[["KC_SPC", "2.25u"], ["KC_SPC", "2.75u"], ["KC_NUM", "1u"], ["KC_PSLS", "1u"], ["KC_PAST", "1u"], ["KC_PMNS", "1u"], ["KC_PPLS", "2u-v"], ["KC_PENT", "2u-v"]]
 	];
 
 	const F13_24 = [["KC_F13", "1u"], ["KC_F14", "1u"], ["KC_F15", "1u"], ["KC_F16", "1u"], ["KC_F17", "1u"], ["KC_F18", "1u"], ["KC_F19", "1u"], ["KC_F20", "1u"], ["KC_F21", "1u"], ["KC_F22", "1u"], ["KC_F23", "1u"], ["KC_F24", "1u"]];
@@ -292,7 +292,7 @@ VM.presets = (function ()
 			[
 				{ id: "numbers", label: "Number row (` 1 2 … - =)", on: true },
 				{ id: "mods", label: "Edge keys: Backspace, Tab, Caps Lock, Enter, Shifts", on: false },
-				{ id: "space", label: "Space bar (6.25u, ANSI position)", on: false }
+				{ id: "space", label: "Space bar (6.25u, ANSI position)", on: true }
 			],
 			build: qwerty
 		},
@@ -321,7 +321,7 @@ VM.presets = (function ()
 		{
 			id: "others",
 			label: "Other keys (parts bin)",
-			description: "Every other key of a full PC keyboard, with ISO extras and spare space bars and modifiers, spread out with gaps between them. The function keys touch, so you can drag a box round some and move them as a set. Drop it off the board, drag in the keys you want, then delete the rest.",
+			description: "Every other key of a full PC keyboard, with ISO extras, split space bars and spare modifiers, spread out with gaps between them. The function keys touch, so you can drag a box round some and move them as a set. Drop it off the board, drag in the keys you want, then delete the rest.",
 			options:
 			[
 				{ id: "missing", label: "Leave out keys already in the design (same keycode and size)", on: true },
