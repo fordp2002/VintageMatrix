@@ -87,6 +87,10 @@ This hasn't been tried yet. It uses one of the common four-channel modules marke
 
 PS/2 +5V also goes through the Schottky diode to the Pico's VSYS. In the controller settings, choose **USB or PS/2**, and put `PS2_CLOCK` on GP26 and `PS2_DATA` on GP27.
 
+### Trying it without a PS/2 socket
+
+A Raspberry Pi Pico 2 running the [PS/2 to USB test adapter](../../tools/ps2-to-usb/README.md) can stand in for the computer. It works at 3.3V, so it is wired straight to the keyboard's Pico, with no level shifter and no diode: pins 31, 32 and 33 (GP26, GP27 and GND) on each board. With the keyboard's development build, its USB goes into the same PC; the adapter's README has the other ways to power it. Tried on 2026-12-09: reset, identify, lights and typing all worked.
+
 ## Before you connect it
 
 Acorn's diagram shows a rechargeable battery on the keyboard, for the Master's clock. Old ones leak and eat through tracks. It isn't used here, so check it, and remove it if it is still there.
