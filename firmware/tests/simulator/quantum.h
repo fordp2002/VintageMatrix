@@ -92,6 +92,7 @@ void housekeeping_task_user(void);
 uint16_t timer_read(void);
 uint16_t timer_elapsed(uint16_t since);
 void clear_keyboard(void);
+void reset_keyboard(void);
 void matrix_scan_user(void);
 
 #define gpio_write_pin_low(pin) gpio_write_pin(pin, false)

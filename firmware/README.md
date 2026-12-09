@@ -61,6 +61,38 @@ Leave 2 and 6 unconnected. Check the pins with a meter, because a plug's numbers
 - Media and mouse keys do nothing over PS/2.
 - Over USB, a keyboard whose design has PS/2 can't wake a sleeping computer.
 
+## USB and PS/2 together, for development
+
+The development build keeps USB and PS/2 both working, so PS/2 can be tested with the keyboard on USB (FW-034). It is powered from USB only. PS/2 answers the computer all the time, but key presses go to one connection at a time, starting with USB. Build it with:
+
+```sh
+firmware/.venv/bin/python -m firmware desktop/master-128-ps2.json --dev-dual --format text
+```
+
+It is named `<design>-dev`, as `master-128-ps2-dev.uf2`, beside the normal one.
+
+Swap where key presses go from the PC (FW-035). On Linux:
+
+```sh
+tools/dev_mode.py ps2     # key presses go to PS/2
+tools/dev_mode.py usb     # back to USB
+tools/dev_mode.py         # shows which
+tools/dev_mode.py boot    # restarts it ready for new firmware, as BOOTSEL does
+```
+
+So after the development build is loaded once, new firmware needs no button.
+
+A swap releases every key held on the old connection, and keys still held don't reach the new one. Shift Lock keeps its mode.
+
+`dev_mode.py` needs permission to open the keyboard's raw HID device. Add this rule once, then unplug the keyboard and plug it in again:
+
+```sh
+echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="feed", MODE="0660", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-vintagematrix.rules
+sudo udevadm control --reload
+```
+
+**Wiring.** The PS/2 lead's +5V is never connected. For a Pico keyboard, the simplest PS/2 computer is the [PS/2 to USB test adapter](../tools/ps2-to-usb/README.md), a second Pico. It needs three wires and no level shifter: GP26, GP27 and GND, pins 31, 32 and 33 on both boards. A real PS/2 socket needs the level shifter, with its 5V side fed from the keyboard's USB 5V (VBUS on a Pico) instead of from PS/2. Either way, both go to the same computer.
+
 ## Shift Lock
 
 Give a key the keycode `VM_SHIFT_LOCK` (FW-026). It has two modes, and **Ctrl+Shift Lock** swaps them. On USB the keyboard remembers which it was in, and a new one is in PC mode. On PS/2 it always starts in BBC mode (FW-028).
@@ -113,7 +145,7 @@ firmware/.venv/bin/python -m unittest discover -s firmware/tests -t .
 | `plan.py` | Works out `keyboard.json` and `keymap.json` from a design; needs no QMK |
 | `generate.py` | Writes them, has QMK build them, and traces its errors back to the design |
 | `addressed.c` | Scans keyboards with their own decoder chips; copied into their firmware as `matrix.c` |
-| `ps2_output.c` | Makes it a PS/2 keyboard; copied into firmware that has PS/2 |
+| `ps2_output.c` | Makes it a PS/2 keyboard, and has the development build with USB too; copied into firmware that has PS/2 |
 | `shift_lock.c` | The Shift Lock key and its light; copied into firmware that has them |
 | `setup.sh` | Gets QMK, at one release |
 

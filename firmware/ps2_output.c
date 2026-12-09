@@ -13,12 +13,20 @@
 // keyboard makes the clock, whichever way the data is going. The computer holds
 // the clock low to stop the keyboard, and the data low to send it a command.
 //
+// The development build (VM_DEV_DUAL, FW-034 and FW-035) keeps USB and PS/2
+// both going. PS/2 always answers the computer, but key presses go to just one
+// of them, starting with USB. The PC swaps them over raw HID, and can restart
+// the keyboard ready for new firmware.
+//
 // The generator copies this into the keyboard's folder, and puts the pins in
 // config.h.
 
 #include "quantum.h"
 #include "host.h"
 #include "usb_device_state.h"
+#ifdef VM_DEV_DUAL
+#include "raw_hid.h"
+#endif
 
 #define HALF_PULSE_US 20 // a bit is four of these, which makes 12.5 kHz
 #define BYTE_GAP_US 1000 // some computers need this between bytes
@@ -88,7 +96,8 @@ static const uint16_t PROGMEM modifier_codes[] = {0x14, 0x12, 0x11, 0xE01F, 0xE0
 static const uint8_t PROGMEM pause_code[] = {0xE1, 0x14, 0x77, 0xE1, 0xF0, 0x14, 0xF0, 0x77};
 // clang-format on
 
-static bool in_use;
+static bool alive;  // answering the computer
+static bool in_use; // getting the key presses
 static host_driver_t *usb_driver;
 
 static report_keyboard_t wanted; // the keys that are down
@@ -527,31 +536,153 @@ static void send_keyboard(report_keyboard_t *report)
 	}
 }
 
+#ifndef VM_DEV_DUAL
 static host_driver_t ps2_driver = {.keyboard_leds = get_lights, .send_keyboard = send_keyboard};
+#endif
 
 bool ps2_is_in_use(void)
 {
 	return in_use;
 }
 
+#ifdef VM_DEV_DUAL
+// ------------------------------------------------------ the development build
+
+enum dev_commands
+{
+	USE_USB = 0x01,
+	USE_PS2 = 0x02,
+	WHICH = 0x03,
+	RESTART_FOR_FIRMWARE = 0x04,
+	NOT_UNDERSTOOD = 0xFF
+};
+
+#define RESTART_WAIT_MS 50 // for the reply to reach the PC
+
+static bool restart_due;
+static uint16_t restart_time;
+
+static uint8_t get_dual_lights(void)
+{
+	return in_use ? get_lights() : usb_driver->keyboard_leds();
+}
+
+static void send_dual_keyboard(report_keyboard_t *report)
+{
+	if (in_use)
+	{
+		send_keyboard(report);
+	}
+	else
+	{
+		usb_driver->send_keyboard(report);
+	}
+}
+
+// keys that PS/2 doesn't have go nowhere while it is in use
+static void send_dual_nkro(report_nkro_t *report)
+{
+	if (!in_use && usb_driver->send_nkro)
+	{
+		usb_driver->send_nkro(report);
+	}
+}
+
+static void send_dual_mouse(report_mouse_t *report)
+{
+	if (!in_use && usb_driver->send_mouse)
+	{
+		usb_driver->send_mouse(report);
+	}
+}
+
+static void send_dual_extra(report_extra_t *report)
+{
+	if (!in_use && usb_driver->send_extra)
+	{
+		usb_driver->send_extra(report);
+	}
+}
+
+static host_driver_t dual_driver = {
+	.keyboard_leds = get_dual_lights,
+	.send_keyboard = send_dual_keyboard,
+	.send_nkro = send_dual_nkro,
+	.send_mouse = send_dual_mouse,
+	.send_extra = send_dual_extra
+};
+
+static void swap(bool to_ps2)
+{
+	if (!alive || to_ps2 == in_use)
+	{
+		return;
+	}
+	// release every key on the old connection; QMK then forgets them, so keys
+	// still held never reach the new one
+	clear_keyboard();
+	uint16_t start = timer_read();
+	while (in_use && !update() && timer_elapsed(start) <= 5 * SEND_TIMEOUT_MS)
+	{
+	}
+	in_use = to_ps2;
+}
+
+void raw_hid_receive(uint8_t *data, uint8_t length)
+{
+	uint8_t command = data[0];
+
+	if (command == USE_USB || command == USE_PS2)
+	{
+		swap(command == USE_PS2);
+	}
+	else if (command == RESTART_FOR_FIRMWARE)
+	{
+		restart_due = true;
+		restart_time = timer_read();
+	}
+	memset(data, 0, length);
+	data[0] = command;
+	data[1] = command >= USE_USB && command <= RESTART_FOR_FIRMWARE ? in_use : NOT_UNDERSTOOD;
+	raw_hid_send(data, length);
+}
+#endif
+
 void matrix_scan_kb(void)
 {
 	if (!usb_driver && host_get_driver())
 	{
 		usb_driver = host_get_driver();
-		host_set_driver(&ps2_driver);
 		let_go(VM_PS2_CLOCK);
 		let_go(VM_PS2_DATA);
 		reset();
+		alive = true;
+#ifdef VM_DEV_DUAL
+#ifdef RAW_ENABLE
+		dual_driver.send_raw_hid = usb_driver->send_raw_hid;
+#endif
+		host_set_driver(&dual_driver);
+#else
 		in_use = true;
+		host_set_driver(&ps2_driver);
+#endif
 	}
+#ifdef VM_DEV_DUAL
+	if (restart_due && timer_elapsed(restart_time) >= RESTART_WAIT_MS)
+	{
+		restart_due = false;
+		reset_keyboard(); // releases the keys, and restarts in the bootloader
+	}
+#else
 	if (in_use && usb_device_state_get_configure_state() == USB_DEVICE_STATE_CONFIGURED)
 	{
 		clear_keyboard();
 		host_set_driver(usb_driver);
 		in_use = false;
+		alive = false;
 	}
-	if (in_use)
+#endif
+	if (alive)
 	{
 		update();
 	}

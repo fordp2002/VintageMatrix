@@ -21,6 +21,7 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 | [`core/`](core/README.md) | Reading and checking a design, shared by the Python back ends. |
 | [`kicad/`](kicad/README.md) | The KiCad back end: schematic and board, through KiCad 11. Separate from firmware (ARCH-008). |
 | [`firmware/`](firmware/README.md) | The firmware back end: builds USB keyboard firmware with QMK. Separate from KiCad (ARCH-008). |
+| `tools/` | Test tools that aren't part of the framework: a [Pico 2 PS/2 to USB adapter](tools/ps2-to-usb/README.md) for trying keyboards over PS/2, and `dev_mode.py` for the development build (FW-035). |
 | `collections/` | Reusable key collections, one design file each. *(Not yet created.)* |
 | `controllers/` | Controller module definitions (name, MCU, QMK `development_board`, optional footprint), one file each. *(Not yet created.)* |
 | `generated/` | Generator output. Disposable; never hand-edit, never commit by default. *(Not yet created.)* |

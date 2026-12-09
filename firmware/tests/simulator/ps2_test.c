@@ -183,10 +183,12 @@ static void test_starting(void)
 	driver = &usb_driver;
 	run(5);
 	EXPECT("starting", 0xAA);
+#ifndef VM_DEV_DUAL
 	if (!ps2_is_in_use())
 	{
 		fail("PS/2 isn't in use");
 	}
+#endif
 	// what BeebFpga does, which stops for good at any other reply
 	command(0xFF);
 	EXPECT("reset", 0xFA, 0xAA);
@@ -428,6 +430,7 @@ static void test_interruptions(void)
 	}
 }
 
+#ifndef VM_DEV_DUAL
 static void test_usb(void)
 {
 	set(KC_A, true);
@@ -447,15 +450,195 @@ static void test_usb(void)
 	}
 	expect_nothing("on USB");
 }
+#endif
+
+#ifdef VM_DEV_DUAL
+// ------------------------------------------------- the development build
+
+#include "raw_hid.h"
+
+static report_keyboard_t usb_report;
+static int usb_reports;
+static int usb_extras;
+static uint8_t raw_reply[32];
+static bool raw_replied;
+static int restarts;
+
+void reset_keyboard(void)
+{
+	restarts++;
+}
+
+static uint8_t usb_lights(void)
+{
+	return 2; // Caps Lock, in QMK's order
+}
+
+static void send_usb_keyboard(report_keyboard_t *sent)
+{
+	usb_report = *sent;
+	usb_reports++;
+}
+
+static void send_usb_extra(report_extra_t *sent)
+{
+	(void)sent;
+	usb_extras++;
+}
+
+void raw_hid_send(uint8_t *data, uint8_t length)
+{
+	memcpy(raw_reply, data, length);
+	raw_replied = true;
+}
+
+// Returns byte 1 of the reply.
+static uint8_t raw(uint8_t command)
+{
+	uint8_t data[32] = {command, 0xAA}; // the rest must be cleared
+
+	raw_replied = false;
+	raw_hid_receive(data, sizeof(data));
+	if (!raw_replied || raw_reply[0] != command || raw_reply[2] || raw_reply[31])
+	{
+		fail("the wrong raw HID reply");
+	}
+	return raw_reply[1];
+}
+
+static void expect_usb(const char *when, uint8_t key, int reports)
+{
+	if (usb_reports != reports || usb_report.keys[0] != key)
+	{
+		fprintf(stderr, "%s: %d USB reports, key %02X\n", when, usb_reports, usb_report.keys[0]);
+		exit(1);
+	}
+}
+
+static void test_dev_dual(void)
+{
+	report_extra_t extra = {0};
+
+	usb_driver.keyboard_leds = usb_lights;
+	usb_driver.send_keyboard = send_usb_keyboard;
+	usb_driver.send_extra = send_usb_extra;
+	raw(0x02);
+	if (ps2_is_in_use())
+	{
+		fail("swapped before starting");
+	}
+
+	test_starting(); // PS/2 answers the computer
+	if (ps2_is_in_use())
+	{
+		fail("didn't start on USB");
+	}
+	usb_state = USB_DEVICE_STATE_CONFIGURED;
+	run(5);
+	if (driver == &usb_driver)
+	{
+		fail("USB took over");
+	}
+	if (raw(0x03) != 0)
+	{
+		fail("not on USB");
+	}
+
+	set(KC_A, true);
+	run(5);
+	expect_nothing("a key on USB");
+	expect_usb("a key on USB", KC_A, 1);
+	driver->send_extra(&extra);
+	if (usb_extras != 1)
+	{
+		fail("a media key didn't reach USB");
+	}
+	command(0xED);
+	command(0x01);
+	EXPECT("lights while on USB", 0xFA, 0xFA);
+	if (driver->keyboard_leds() != 2)
+	{
+		fail("not USB's lights");
+	}
+
+	// to PS/2 with A held
+	if (raw(0x02) != 1)
+	{
+		fail("not on PS/2");
+	}
+	expect_usb("A released on USB", 0, 2);
+	run(5);
+	expect_nothing("A held, on PS/2");
+	if (driver->keyboard_leds() != 4)
+	{
+		fail("not PS/2's lights");
+	}
+	set(KC_A, false);
+	expect_nothing("A released, on PS/2");
+	set(KC_B, true);
+	EXPECT("a key on PS/2", 0x32);
+	expect_usb("a key on PS/2", 0, 2);
+	driver->send_extra(&extra);
+	if (usb_extras != 1)
+	{
+		fail("a media key reached USB from PS/2");
+	}
+	if (raw(0x02) != 1)
+	{
+		fail("asking again changed the mode");
+	}
+	expect_usb("asking again", 0, 2);
+	expect_nothing("asking again");
+
+	// back to USB with B held
+	if (raw(0x01) != 0)
+	{
+		fail("not back on USB");
+	}
+	EXPECT("B released on PS/2", 0xF0, 0x32);
+	set(KC_B, false);
+	run(5);
+	expect_nothing("B released, on USB");
+	command(0xEE);
+	EXPECT("PS/2 still answers", 0xEE);
+	if (raw(0x55) != 0xFF)
+	{
+		fail("an unknown command was understood");
+	}
+
+	// ready for new firmware, once the reply has gone
+	if (raw(0x04) != 0 || restarts)
+	{
+		fail("restarted before replying");
+	}
+	run(60);
+	if (restarts != 1)
+	{
+		fail("didn't restart for new firmware");
+	}
+	run(60);
+	if (restarts != 1)
+	{
+		fail("restarted twice");
+	}
+}
+#endif
 
 int main(void)
 {
+#ifdef VM_DEV_DUAL
+	test_dev_dual();
+	raw(0x02); // and then PS/2 must work as it always does
+#else
 	test_starting();
+#endif
 	test_lights();
 	test_keys();
 	test_repeating();
 	test_commands();
 	test_interruptions();
+#ifndef VM_DEV_DUAL
 	test_usb();
+#endif
 	return 0;
 }

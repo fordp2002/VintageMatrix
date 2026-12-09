@@ -11,7 +11,8 @@
 //   Alt, and the computer controls the light, as Num Lock's.
 //
 // PS/2 and USB each have a mode. USB's is saved, and PS/2 always starts in BBC
-// mode.
+// mode. The development build, which has both at once, has only USB's, so a
+// swap keeps the mode (FW-035).
 //
 // The generator copies this into the keyboard's folder, and puts the light's
 // pin, if there is one, in config.h.
@@ -21,7 +22,7 @@
 static bool usb_bbc_mode;
 static bool alt_is_down;
 
-#ifdef VM_PS2_CLOCK
+#if defined(VM_PS2_CLOCK) && !defined(VM_DEV_DUAL)
 static bool ps2_bbc_mode = true;
 
 bool ps2_is_in_use(void); // in ps2_output.c
@@ -29,7 +30,7 @@ bool ps2_is_in_use(void); // in ps2_output.c
 
 static bool is_bbc_mode(void)
 {
-#ifdef VM_PS2_CLOCK
+#if defined(VM_PS2_CLOCK) && !defined(VM_DEV_DUAL)
 	if (ps2_is_in_use())
 	{
 		return ps2_bbc_mode;
@@ -40,7 +41,7 @@ static bool is_bbc_mode(void)
 
 static void swap_modes(void)
 {
-#ifdef VM_PS2_CLOCK
+#if defined(VM_PS2_CLOCK) && !defined(VM_DEV_DUAL)
 	if (ps2_is_in_use())
 	{
 		ps2_bbc_mode = !ps2_bbc_mode;

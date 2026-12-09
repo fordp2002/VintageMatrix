@@ -47,13 +47,14 @@ class ShiftLockTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("cc"), "there is no C compiler")
     def test_behaviour(self):
-        """The real code, with a stand-in for QMK. Covers: FW-026, FW-027, FW-028"""
+        """The real code, with a stand-in for QMK. Covers: FW-026, FW-027, FW-028, FW-035"""
         for name, text in self.files(json.loads(BBC.read_text(encoding="utf-8"))).items():
             (self.path.parent / name).write_text(text, encoding="utf-8")
         program = self.path.parent / "test"
-        subprocess.run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", '-DQMK_KEYBOARD_H="quantum.h"', f"-I{self.path.parent}", f"-I{HERE / 'simulator'}",
-                        self.path.parent / "shift_lock.c", HERE / "simulator" / "shift_lock_test.c", "-o", program], check=True)
-        subprocess.run([program], check=True)
+        for extra in ([], ["-DVM_DEV_DUAL"]):  # the development build keeps one mode (FW-035)
+            subprocess.run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", '-DQMK_KEYBOARD_H="quantum.h"', *extra, f"-I{self.path.parent}", f"-I{HERE / 'simulator'}",
+                            self.path.parent / "shift_lock.c", HERE / "simulator" / "shift_lock_test.c", "-o", program], check=True)
+            subprocess.run([program], check=True)
 
     @unittest.skipUnless(SET_UP and shutil.which("arm-none-eabi-gcc"), "QMK or the ARM compiler isn't installed")
     def test_build_for_a_pico(self):

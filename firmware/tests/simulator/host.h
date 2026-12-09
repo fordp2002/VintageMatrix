@@ -9,6 +9,9 @@
 #define KEYBOARD_REPORT_KEYS 6
 
 typedef struct report_keyboard_t report_keyboard_t;
+typedef struct report_nkro_t report_nkro_t;
+typedef struct report_mouse_t report_mouse_t;
+typedef struct report_extra_t report_extra_t;
 typedef struct host_driver_t host_driver_t;
 
 struct report_keyboard_t
@@ -18,10 +21,28 @@ struct report_keyboard_t
 	uint8_t keys[KEYBOARD_REPORT_KEYS];
 };
 
+struct report_nkro_t
+{
+	uint8_t mods;
+};
+
+struct report_mouse_t
+{
+	uint8_t buttons;
+};
+
+struct report_extra_t
+{
+	uint16_t usage;
+};
+
 struct host_driver_t
 {
 	uint8_t (*keyboard_leds)(void);
 	void (*send_keyboard)(report_keyboard_t *);
+	void (*send_nkro)(report_nkro_t *);
+	void (*send_mouse)(report_mouse_t *);
+	void (*send_extra)(report_extra_t *);
 };
 
 host_driver_t *host_get_driver(void);

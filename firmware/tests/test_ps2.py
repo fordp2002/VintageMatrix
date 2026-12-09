@@ -48,10 +48,9 @@ class Ps2Test(unittest.TestCase):
         keyboard, _, found = planned(content)
         self.assertEqual(("no_startup_check" in keyboard["usb"], found), (False, []))
 
-    @unittest.skipUnless(SET_UP and shutil.which("cc"), "QMK or a C compiler isn't installed")
-    def test_behaviour(self):
-        """The real code, with a simulated computer. Covers: FW-007, FW-031, FW-032"""
-        for name, text in sources(*load(BBC)[:2]).items():
+    def simulate(self, dev_dual=False):
+        """Builds the real code with a simulated computer, and runs its tests."""
+        for name, text in sources(*load(BBC)[:2], dev_dual).items():
             (self.path.parent / name).write_text(text, encoding="utf-8")
         (self.path.parent / "keycodes.h").write_bytes((back_end.QMK / "quantum" / "keycodes.h").read_bytes())
         program = self.path.parent / "test"
@@ -59,12 +58,46 @@ class Ps2Test(unittest.TestCase):
                         self.path.parent / "ps2_output.c", HERE / "simulator" / "ps2_test.c", "-o", program], check=True)
         subprocess.run([program], check=True)
 
+    @unittest.skipUnless(SET_UP and shutil.which("cc"), "QMK or a C compiler isn't installed")
+    def test_behaviour(self):
+        """The real code, with a simulated computer. Covers: FW-007, FW-031, FW-032"""
+        self.simulate()
+
+    def test_dev_dual_plan(self):
+        """Covers: FW-034"""
+        self.path.write_text(json.dumps(ps2_design()), encoding="utf-8")
+        files = sources(*load(self.path)[:2], dev_dual=True)
+        self.assertIn("#define VM_DEV_DUAL\n", files["config.h"])
+        self.assertIn("RAW_ENABLE = yes\n", files["rules.mk"])
+        normal = sources(*load(self.path)[:2])
+        self.assertNotIn("VM_DEV_DUAL", normal["config.h"])
+        self.assertNotIn("RAW_ENABLE", normal["rules.mk"])
+        # it needs PS/2
+        content = ps2_design()
+        content["interfaces"].pop()
+        self.path.write_text(json.dumps(content), encoding="utf-8")
+        file, found = generate(self.path, folder_for(self.path), dev_dual=True)
+        self.assertEqual((file, codes(found)), (None, [("error", "DEV_DUAL_WITHOUT_PS2")]))
+
+    @unittest.skipUnless(SET_UP and shutil.which("cc"), "QMK or a C compiler isn't installed")
+    def test_dev_dual_behaviour(self):
+        """USB and PS/2 together, with a simulated computer. Covers: FW-034, FW-035"""
+        self.simulate(dev_dual=True)
+
     @unittest.skipUnless(SET_UP and shutil.which("arm-none-eabi-gcc"), "QMK or the ARM compiler isn't installed")
     def test_build_for_a_pico(self):
         """Covers: FW-002, FW-007"""
         self.path.write_text(json.dumps(ps2_design()), encoding="utf-8")
         file, found = generate(self.path, folder_for(self.path))
         self.assertTrue(file, found)
+
+    @unittest.skipUnless(SET_UP and shutil.which("arm-none-eabi-gcc"), "QMK or the ARM compiler isn't installed")
+    def test_build_dev_dual_for_a_pico(self):
+        """Covers: FW-034"""
+        self.path.write_text(json.dumps(ps2_design()), encoding="utf-8")
+        file, found = generate(self.path, folder_for(self.path), dev_dual=True)
+        self.assertTrue(file, found)
+        self.assertEqual(file.name, "ps2-dev.uf2")
 
 
 if __name__ == "__main__":

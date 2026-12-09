@@ -186,6 +186,7 @@ static void test_bbc_mode(void)
 	expect("PC mode is remembered too", MOD_BIT(KC_RSFT), true);
 }
 
+#ifndef VM_DEV_DUAL
 static void test_ps2(void)
 {
 	mods = 0;
@@ -208,12 +209,35 @@ static void test_ps2(void)
 	tap(VM_SHIFT_LOCK);
 	expect("USB keeps its own mode", MOD_BIT(KC_RSFT), true);
 }
+#endif
+
+#ifdef VM_DEV_DUAL
+static void test_dev_dual(void)
+{
+	mods = 0;
+	saved = 0;
+	on_ps2 = true;
+	keyboard_post_init_kb();
+	tap(VM_SHIFT_LOCK);
+	expect("the development build keeps USB's mode on PS/2", MOD_BIT(KC_RSFT), true);
+	tap(VM_SHIFT_LOCK);
+	press_ctrl_shift_lock();
+	on_ps2 = false;
+	key(VM_SHIFT_LOCK, true);
+	expect("and a swap on PS/2 carries over to USB", MOD_BIT(KC_LALT), false);
+	key(VM_SHIFT_LOCK, false);
+}
+#endif
 
 int main(void)
 {
 	keyboard_post_init_kb();
 	test_pc_mode();
 	test_bbc_mode();
+#ifdef VM_DEV_DUAL
+	test_dev_dual();
+#else
 	test_ps2();
+#endif
 	return 0;
 }

@@ -108,10 +108,12 @@ def _has_shift_lock(design):
     return bool(design["controller"]["pins"].get(SHIFT_LOCK)) or any(code.strip() == SHIFT_LOCK_KEY for key in design["keys"] for code in key["keycodes"])
 
 
-def sources(design, fingerprint):
-    """The C files, by name, for what QMK can't do from its JSON files. Most designs need none (FW-001)."""
+def sources(design, fingerprint, dev_dual=False):
+    """The C files, by name, for what QMK can't do from its JSON files. Most designs need none (FW-001).
+
+    dev_dual asks for the development build with USB and PS/2 together (FW-034), for a design with PS/2."""
     pins = design["controller"]["pins"]
-    settings, copied = [], {}
+    settings, copied, rules = [], {}, []
     if design["matrix"]["type"] == "addressed":
         own = [pins[key["id"]] for key in design["keys"] if has_own_pin(design, key)]
         bits = {side: [pins[name] for name in needs_pins(design) if name.startswith(side + "_BIT")] for side in ("COL", "ROW")}
@@ -125,6 +127,9 @@ def sources(design, fingerprint):
     if has_ps2(design):
         settings += [f"#define VM_{name} {pins[name]}" for name in PS2]
         copied["ps2_output.c"] = "ps2_output.c"
+        if dev_dual:
+            settings.append("#define VM_DEV_DUAL")
+            rules.append("RAW_ENABLE = yes")
     if _has_shift_lock(design):
         if pins.get(SHIFT_LOCK):
             settings.append(f"#define VM_SHIFT_LOCK_PIN {pins[SHIFT_LOCK]}")
@@ -133,7 +138,7 @@ def sources(design, fingerprint):
         return {}
     return {
         "config.h": "\n".join([f"// VintageMatrix {VERSION}. Generated. Do not edit.", f"// Design {fingerprint}.", "#pragma once", "", *settings]) + "\n",
-        "rules.mk": f"# VintageMatrix {VERSION}. Generated. Do not edit.\nSRC += {' '.join(copied)}\n",
+        "rules.mk": "\n".join([f"# VintageMatrix {VERSION}. Generated. Do not edit.", f"SRC += {' '.join(copied)}", *rules]) + "\n",
         **{name: Path(__file__).with_name(source).read_text(encoding="utf-8") for name, source in copied.items()},
     }
 

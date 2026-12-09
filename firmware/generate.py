@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from core.design import diagnostic, has_errors, load
+from core.design import diagnostic, has_errors, has_ps2, load
 
 from .plan import KEYBOARD, SOURCES, blame, plan, sources
 
@@ -25,27 +25,32 @@ def folder_for(design):
     return design.with_name(design.stem + "-firmware")
 
 
-def generate(path, folder, allow_missing_keycodes=False):
-    """Write the QMK files for a design and build them. Returns (firmware file or None, diagnostics)."""
+def generate(path, folder, allow_missing_keycodes=False, dev_dual=False):
+    """Write the QMK files for a design and build them. Returns (firmware file or None, diagnostics).
+
+    dev_dual builds the development firmware with USB and PS/2 together (FW-034), named <design>-dev."""
     path, folder = Path(path), Path(folder)
     design, fingerprint, found = load(path)
     if has_errors(found):
         return None, found
+    if dev_dual and not has_ps2(design):
+        return None, found + [diagnostic("error", "DEV_DUAL_WITHOUT_PS2", "/interfaces", "The development build with USB and PS/2 together needs a design with PS/2.", "FW-034")]
     keyboard, keymap, more = plan(design, fingerprint, allow_missing_keycodes)
     # having no pin is only a warning for a board, but an error here
     found = [d for d in found if d["code"] != "NO_PIN"] + more
     if has_errors(found):
         return None, found
     # firmware from an older design must not be mistaken for this one's
+    name = path.stem + ("-dev" if dev_dual else "")
     for kind in KINDS:
-        (folder / (path.stem + kind)).unlink(missing_ok=True)
-    files = sources(design, fingerprint)
+        (folder / (name + kind)).unlink(missing_ok=True)
+    files = sources(design, fingerprint, dev_dual)
     _write(folder, keyboard, keymap, files)
     built, more = _build(design, keyboard, keymap, files)
     found += more
     if not built:
         return None, found
-    firmware = folder / (path.stem + built[0])
+    firmware = folder / (name + built[0])
     firmware.write_bytes(built[1])
     found.append(diagnostic("info", "FIRMWARE_BUILT", "", f"Built {firmware}", "FW-001"))
     return firmware, found

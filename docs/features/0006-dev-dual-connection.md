@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Accepted 2026-12-09, and built without the parts listed under **As built**. Tested in simulation, not yet on real hardware |
 | **Author(s)** | Simon Ellwood, Claude Opus 5.5 |
 | **Spec areas** | 10-firmware |
 
@@ -98,6 +98,17 @@ It is a firmware build option, not part of the design: the generator's `--dev-du
 - Swapping by any automatic rule: in this build, the mode only changes when asked.
 - Using two different computers. It would work electrically, but isn't what this is for, and the power and ground notes above assume one computer.
 - Anything in the design file, the editor or KiCad.
+
+## As built
+
+Built on 2026-12-09, with the open questions answered as proposed: Shift Lock keeps its mode across a swap, and the build starts on USB. Where it differs from the design above:
+
+- **No key combination yet.** On the BBC Micro and Master 128 designs, both Shift keys are one place in the matrix (row 0, column 0), so Left Shift + Right Shift can't be told apart. The swap is over raw HID only, until another combination is chosen.
+- **The PS/2 computer can be the [PS/2 to USB test adapter](../../tools/ps2-to-usb/README.md)**, a Pico 2 wired straight to a Pico keyboard with three wires and no level shifter. A real PS/2 socket still needs the level shifter described above.
+- **A raw HID message it doesn't know** gets `0xFF` in byte 1.
+- **A fourth raw HID command**, `0x04`, restarts the keyboard ready for new firmware, as its BOOTSEL button would (`dev_mode.py boot`), so loading firmware needs no button.
+- **Media and mouse keys** go nowhere while PS/2 has the key presses, as PS/2 has none.
+- **Not built yet:** QMK's console, and `tools/compare_connections.py`. The adapter's own log shows the PS/2 traffic meanwhile.
 
 ## Spec changes
 
