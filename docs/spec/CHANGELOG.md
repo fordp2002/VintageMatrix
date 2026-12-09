@@ -6,6 +6,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 |---|---|---|
 | 0.6 | 2026-12-09 | The board's outline is read back from KiCad at each Update KiCad, kept in `outline.pcb`, drawn, and used for the keys-outside check (KEY-029 built). |
 | 0.6 | 2026-12-09 | Q20 decided: the design's rectangle starts a new board, then the PCB's outline wins and is read back (KEY-007, KEY-016, PCB-005, PCB-006, PCB-011, PCB-044 changed; KEY-029 proposed; KEY-014, KEY-015, KEY-017, PCB-041, PCB-043 removed; `importOutline` and cut-outs dropped). |
+| 0.6 | 2026-12-09 | A key's keycode is chosen from a searchable list of QMK's keycodes, or by pressing the key; typing it as it is still works (GUI-036 decided). |
 | 0.6 | 2026-12-09 | The reference image is turned the right way up when its space bar is at the top (GUI-032 changed), can be cropped to its keys (GUI-033 decided), can be chosen in the New design dialog, the design is drawn over it at 75% to start with (GUI-034 decided), and the board outline can be set round it (GUI-035 decided). |
 | 0.6 | 2026-12-09 | The reference image is scaled and straightened automatically, by finding its keys (GUI-032 decided; Q06 updated). |
 | 0.6 | 2026-12-09 | A development build with USB and PS/2 together, swapped from the PC over raw HID ([proposal 0006](../features/0006-dev-dual-connection.md); FW-031 changed; FW-034 and FW-035 decided). |

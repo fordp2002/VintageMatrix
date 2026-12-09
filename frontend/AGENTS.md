@@ -11,7 +11,7 @@ VintageMatrix is a keyboard matrix design tool. This folder is its **front end**
 ## Hard rules
 
 - **Never write KiCad files directly.** VintageMatrix drives KiCad only through its IPC API. This is the project's design philosophy, not a temporary limit.
-- **No build step and no server.** The page must keep working when `index.html` is opened from disk. Scripts are plain `<script>` tags in a fixed order (units, layouts-data, model, store, desktop, fileio, ui, autoscale, reference, presets, canvas, inspector, settings, kicad, firmware, app), each adding to `window.VM`. Don't add bundlers, frameworks or ES modules without asking.
+- **No build step and no server.** The page must keep working when `index.html` is opened from disk. Scripts are plain `<script>` tags in a fixed order (units, layouts-data, keycodes-data, model, store, desktop, fileio, ui, autoscale, reference, keycodes, presets, canvas, inspector, settings, kicad, firmware, app), each adding to `window.VM`. Don't add bundlers, frameworks or ES modules without asking.
 - **Lengths are whole nanometres** (KiCad's unit), parsed exactly with BigInt in `js/units.js`. Never store floats in mm or inches. Imperial and metric are both first class, and neither is the default.
 - **The keys unit** uses the design's `pitch` {x, y}, which can differ across and down. Anything typed in keys is converted to nm on entry; the file never stores keys.
 - **Every change to the design goes through `VM.store.commit(label, fn)`** (or a gesture: `beginGesture` / `liveChange` / `endGesture`) so undo works.
@@ -20,6 +20,7 @@ VintageMatrix is a keyboard matrix design tool. This folder is its **front end**
 - **Modal UI:** adding keys, row/column allocation, property editing, preset placing and calibration are modes. Each one ends with right-click, Esc or Done. New interactions should follow the same pattern.
 - **No user-facing grid offset.** Grid origins are only temporary and contextual (the reference key, or the key being touched).
 - **`js/layouts-data.js` is generated.** Change `tools/build-layouts.js` and run `npm run layouts` instead.
+- **`js/keycodes-data.js` is generated** from QMK's keycode tables. Change `tools/build-keycodes.js` and run `npm run keycodes` instead.
 
 ## House style
 
@@ -37,6 +38,7 @@ npm run check               # node --check on every script
 npm test                    # headless smoke test (tests/smoke.js)
 npm run example             # regenerate examples/terminal-40.json
 npm run layouts             # rebuild js/layouts-data.js (needs xkb-data, x11-xkb-utils, x11proto-dev)
+npm run keycodes            # rebuild js/keycodes-data.js (needs the firmware back end set up: firmware/.qmk and desktop/.venv)
 ```
 
 Run these from `frontend/`. Run `npm run check` and `npm test` before saying a change is finished. When behaviour changes on purpose, update the smoke test, README.md and docs/file-format.md in the same change.

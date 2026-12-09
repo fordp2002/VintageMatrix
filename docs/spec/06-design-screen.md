@@ -69,6 +69,10 @@
 - **GUI-012** [Decided] The UI stores only whole nanometres (DIM-001) and converts typed text exactly (DIM-007). Floating-point numbers may be used for rendering and pointer positions, and are rounded before being stored.
 - ~~**GUI-013** The engine's result is authoritative after a drag.~~ [Removed in v0.6]: the UI edits the design directly (GUI-001).
 
+## Choosing a keycode
+
+- **GUI-036** [Decided] A key's **keycode is chosen, not typed from memory**. Each layer's keycode box searches QMK's keycodes by plain name ("page down"), by legend in the design's layout ("£" finds `KC_3` in a UK design) or by QMK name, and lists the matches under it with their legends. Before anything is typed it lists the common ones by group. Beside it, **Press a key** takes the next key pressed on the computer's own keyboard, by its position, whatever the computer's layout. A modifier pressed on its own is taken when it is let go, so shortcuts such as Ctrl+Z still work, and Esc finishes. Anything else QMK accepts can still be **typed as it is**. In property mode the same box or button is ready for the next key clicked, so a whole keyboard can be done by clicking each key and pressing it. The list is generated from QMK's own keycode tables, with the design's layer keys and VintageMatrix's Shift Lock added. The design file is unchanged: it still holds QMK names.
+
 ## Extension points
 
 **Add a GUI feature.** What it produces must be ordinary design data (GUI-001). If it needs a new field, add that to the contract first ([01-contract](01-contract.md#extension-points)).

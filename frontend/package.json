@@ -8,7 +8,8 @@
 		"check": "for f in js/*.js tools/*.js tests/*.js; do node --check \"$f\" || exit 1; done; echo 'All files OK'",
 		"test": "node tests/smoke.js",
 		"example": "node tools/make-example.js",
-		"layouts": "node tools/build-layouts.js"
+		"layouts": "node tools/build-layouts.js",
+		"keycodes": "node tools/build-keycodes.js"
 	},
 	"devDependencies": {
 		"playwright": "^1.47.0"

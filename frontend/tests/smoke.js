@@ -270,6 +270,93 @@ async function openFile(page, file)
  * load the reference image by hand. The desktop program's side is tested
  * in desktop/tests. Covers: GUI-010, GUI-029
  */
+// GUI-036: choosing a keycode by search, by pressing the key, or typed as it is
+async function testKeycodePicker(page)
+{
+	await page.evaluate(() =>
+	{
+		VM.store.commit("two keys", d =>
+		{
+			d.layout = "gb";
+			d.firmware.layers = ["Base", "Fn"];
+			d.keys = [VM.model.newKey(d, 25400000, 25400000), VM.model.newKey(d, 50800000, 25400000)];
+		});
+		VM.store.select([VM.store.state.doc.keys[0].id]);
+	});
+	await page.waitForTimeout(100);
+	const codes = () => page.evaluate(() => VM.store.state.doc.keys.map(k => k.keycodes));
+	const data = await page.evaluate(() =>
+	{
+		const all = VM.keycodes.entries();
+		return { n: all.length, layers: all.filter(e => e.group === "layers").map(e => e.code), shift: !!VM.keycodes.find(all, "vm_shift_lock"), long: (VM.keycodes.find(all, "KC_ENTER") || {}).code };
+	});
+	check("the picker offers QMK's keycodes, the layer keys and Shift Lock", data.n > 290 && data.layers.join() === "MO(1),TG(1),TO(1),TO(0)" && data.shift && data.long === "KC_ENT", data);
+
+	const box = page.locator("#inspector input[aria-label='Keycode, Base']");
+	await box.click();
+	const browse = await page.evaluate(() =>
+	{
+		const list = document.querySelector("#inspector select[aria-label='Matching keycodes, Base']");
+		return { shown: !list.hidden, groups: list.querySelectorAll("optgroup").length, options: list.options.length };
+	});
+	check("clicking in the box lists the common keycodes by group", browse.shown && browse.groups >= 10 && browse.options > 90 && browse.options < 150, browse);
+	await box.fill("£");
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(100);
+	check("searching by legend in the design's layout finds it (£ is KC_3 in the UK)", (await codes())[0][0] === "KC_3", await codes());
+	await box.click();
+	await box.fill("page d");
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(100);
+	check("searching by plain name finds it", (await codes())[0][0] === "KC_PGDN", await codes());
+	await box.click();
+	await box.fill("page");
+	await page.click("#inspector .titlebar, #inspector h2");
+	await page.waitForTimeout(100);
+	const left = await page.evaluate(() => [VM.store.state.doc.keys[0].keycodes[0], document.querySelector("#inspector input[aria-label='Keycode, Base']").value]);
+	check("leaving the box half typed changes nothing", left[0] === "KC_PGDN" && left[1] === "KC_PGDN", left);
+	await box.click();
+	await box.fill("kc_enter");
+	await box.press("Tab");
+	await page.waitForTimeout(100);
+	check("a keycode typed in full is kept, by its short name", (await codes())[0][0] === "KC_ENT", await codes());
+
+	const fn = page.locator("#inspector input[aria-label='Keycode, Fn']");
+	await fn.click();
+	await fn.fill("lt(1, kc_a)");
+	const typed = await page.evaluate(() => document.querySelector("#inspector select[aria-label='Matching keycodes, Fn']").options[0].textContent);
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(100);
+	check("anything else can be used as typed", /as typed/.test(typed) && (await codes())[0][1] === "LT(1, KC_A)", { typed: typed, codes: await codes() });
+
+	await page.click("#inspector button[aria-label='Press a key, Base']");
+	await page.keyboard.press("F7");
+	await page.waitForTimeout(100);
+	check("Press a key takes the key pressed", (await codes())[0][0] === "KC_F7", await codes());
+	await page.keyboard.down("Shift");
+	await page.keyboard.up("Shift");
+	await page.waitForTimeout(100);
+	check("a Shift pressed on its own is taken when let go", (await codes())[0][0] === "KC_LSFT", await codes());
+	await page.keyboard.press("Control+z");
+	await page.waitForTimeout(100);
+	check("Ctrl+Z still undoes, rather than being taken", (await codes())[0][0] === "KC_F7", await codes());
+	// property mode: click the next key, and the button is listening again
+	const next = await page.evaluate(() => document.querySelector("#canvas g.key[data-id='" + VM.store.state.doc.keys[1].id + "']").getBoundingClientRect().toJSON());
+	await page.mouse.click(next.x + next.width / 2, next.y + next.height / 2);
+	await page.waitForTimeout(150);
+	await page.keyboard.press("q");
+	await page.waitForTimeout(100);
+	const flow = await codes();
+	check("click the next key and press its key: it goes to that key", flow[1][0] === "KC_Q" && flow[0][0] === "KC_F7", flow);
+	await page.keyboard.press("Escape");
+	await page.waitForTimeout(100);
+	const after = await page.evaluate(() => ({ mode: !!VM.store.state.propMode, codes: VM.store.state.doc.keys.map(k => k.keycodes[0]) }));
+	check("Esc finishes without taking a key", !after.mode && after.codes[1] === "KC_Q", after);
+	await page.evaluate(() => VM.store.commit("layout back", d => { d.layout = "us"; d.firmware.layers = ["Base"]; d.keys = []; }));
+}
+
 async function testFiles(page)
 {
 	const root = fs.mkdtempSync(path.join(os.tmpdir(), "vm-smoke-"));
@@ -610,6 +697,7 @@ async function testFiles(page)
 
 	await testAutoscale(page);
 	await testBoardOutline(page);
+	await testKeycodePicker(page);
 	await testFiles(page);
 
 	check("still no page errors", errors.length === 0, errors);

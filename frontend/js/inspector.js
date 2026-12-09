@@ -295,33 +295,32 @@ VM.inspector = (function ()
 	function firmwareSection(keys)
 	{
 		const doc = S.state.doc;
+		// GUI-036: search by name, legend or QMK name, or press the key itself
 		const fields = doc.firmware.layers.map(function (name, i)
 		{
 			const v = common(keys, function (k) { return k.keycodes[i] || ""; });
-			const input = el("input", { type: "text", class: "mono", value: v === MIXED ? "" : v, spellcheck: "false", "aria-label": "Keycode, " + name });
-			input.placeholder = v === MIXED ? "mixed" : (i === 0 ? "KC_…" : "KC_TRNS");
-			const ids = S.state.selection.slice();
-			liveText(input, "Set keycode", function (doc, text)
-			{
-				const code = text.trim().toUpperCase();
-				if (code === "" && v === MIXED)
+			return VM.keycodes.field({
+				name: name,
+				label: i === 0 ? "Keycode · " + name : name,
+				value: v === MIXED ? null : v,
+				placeholder: i === 0 ? "Type a name, a legend or KC_…" : "KC_TRNS: as the layer below",
+				pick: function (code)
 				{
-					return;
-				}
-				doc.keys.forEach(function (k)
-				{
-					if (ids.indexOf(k.id) >= 0)
+					setKeys("Set keycode", function (k)
 					{
+						while (k.keycodes.length < i)
+						{
+							k.keycodes.push(k.keycodes.length === 0 ? "" : "KC_TRNS");
+						}
 						k.keycodes[i] = code;
-					}
-				});
+					});
+				}
 			});
-			return ui.field(i === 0 ? "Keycode · " + name : name, input);
 		});
 		return el("section", null, [
 			heading("FIRMWARE"),
-			el("div", { class: "grid2" }, fields),
-			el("p", { class: "hint", text: "QMK keycodes. Add or rename layers in Project settings." })
+			el("div", null, fields),
+			el("p", { class: "hint", text: "QMK keycodes: type to search, or click Press a key and press it on this computer's keyboard. Anything else QMK accepts can be typed as it is. Add or rename layers in Project settings." })
 		]);
 	}
 

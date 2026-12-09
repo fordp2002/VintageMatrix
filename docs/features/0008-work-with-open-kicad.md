@@ -59,7 +59,7 @@ The outline is read from the open board, so it includes changes the user hasn't 
 | `KICAD-015` (modified) | No longer refused while the project is open; refused only if it's open in a KiCad VintageMatrix can't reach (the API server is off). |
 | `KICAD-019` (new) | After an update, KiCad's board window is brought to the front. |
 | `KICAD-020` (new) | The saving rule, once decided. |
-| `GUI-036` (new) | When VintageMatrix gets the focus and the project is open in KiCad, the board outline is read and kept if it has changed. KiCad itself is changed only by Update KiCad. |
+| `GUI-0NN` (new, the next free number) | When VintageMatrix gets the focus and the project is open in KiCad, the board outline is read and kept if it has changed. KiCad itself is changed only by Update KiCad. |
 | `KEY-029` (modified) | The outline is also read back when VintageMatrix gets the focus. |
 
 ## Schema changes
