@@ -24,6 +24,8 @@ The keyboard already knows which key of the original matrix was pressed. Sending
 
 On Linux an emulator can open the keyboard's input device (`/dev/input/eventN`) and take it with `EVIOCGRAB`. It then gets every key whatever has the focus, and the desktop gets none. That solves focus on Linux today, but not translation or lights, and Windows has no equivalent that also stops other programs getting the keys. It is worth recommending in the meantime.
 
+Tried on 2026-12-09 with the Master 128 keyboard and `tools/grab_test.py`: every key reached the grabbing program and none reached the desktop, while another keyboard typed normally. The script also sets Caps Lock's light this way, but whether the keyboard showed it wasn't checked.
+
 ## Design
 
 ### Turning it on
