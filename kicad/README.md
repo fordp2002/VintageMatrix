@@ -8,7 +8,9 @@ Turns a design into a KiCad schematic and board. It needs **KiCad 11** (KICAD-00
 kicad/.venv/bin/python -m kicad design.json --format text
 ```
 
-This is what the desktop program's **Update KiCad** button does. Run it from the repository's top folder. The project goes in the folder `design-kicad` beside the design, unless you add the path of a `.kicad_pro` file (KICAD-016). It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away. Close the project in KiCad first.
+This is what the desktop program's **Update KiCad** button does. Run it from the repository's top folder. The project goes in the folder `design-kicad` beside the design, unless you add the path of a `.kicad_pro` file (KICAD-016). It creates the project if there isn't one, and otherwise changes only what is different. It says what it added, moved and removed, and which tracks it had to take away.
+
+**If the project is open in KiCad**, the changes are made there, in front of you (KICAD-008). Have the **board** open; the schematic is opened for you. The KiCad API must be on, in KiCad's **Preferences > Plugins > Enable KiCad API**. Your open work is saved before the update and again after it, and if the update fails KiCad goes back to the first save (KICAD-020). If the project isn't open, a KiCad without a window does the work.
 
 **What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). On a new board the design's outline rectangle is drawn too, in the middle of the paper. After that the outline is the board's: change it, add cut-outs or import a DXF in KiCad, and VintageMatrix leaves it alone (PCB-006, PCB-044). Each update reads it back for the design screen (KEY-029). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
 
@@ -44,7 +46,7 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
 kicad/.venv/bin/python -m unittest discover -s kicad/tests -t .
 ```
 
-Run them from the top folder. Most run the real KiCad on a throwaway project, and are skipped if KiCad 11 or marbastlib isn't found. Those in `test_adapter.py` are also the checks in KICAD-010, so run them again for each new KiCad build.
+Run them from the top folder. Most run the real KiCad on a throwaway project, and are skipped if KiCad 11 or marbastlib isn't found. Those in `test_adapter.py` are also the checks in KICAD-010, so run them again for each new KiCad build. Those in `test_open_kicad.py` run KiCad with its windows, on a hidden display, and need KDE's `kwin_wayland`.
 
 ## Files
 
@@ -57,13 +59,16 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | `route.py` | Autorouting: runs Freerouting |
 | `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
+| `window.py` | Brings KiCad's board window to the front, on Linux |
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
 | `tests/` | Tests, including the KICAD-010 checks |
 
 ## Things to know about KiCad
 
 - **Diodes and the Pico use KiCad's own 3D models**, which some KiCad packages leave out. They only show if those models are installed. The Pro Micro and Elite-C have none.
-- **The project must be closed in KiCad.** The adapter refuses a project that is open.
+- **The API only reaches open editors.** With just the project manager open, it can't see or open anything. The board editor can open the schematic, but not the other way round.
+- **Don't group changes into a commit** to make them one undo step. A symbol placed in a commit can't be changed in it, and moved footprints can be duplicated.
+- **KiCad gives the board's project folder without its final slash**, and then doesn't recognise it. The adapter adds the slash.
 - **Update PCB from Schematic covers the whole board.** It also brings across the user's own schematic changes, as it does when they run it themselves. Its options to delete extra footprints and override locks would change the user's parts too, so the adapter never uses them.
 - **Changing the footprint of a locked part fails**, and can mark the part "Do not place". The adapter unlocks our parts before an update and locks them afterwards.
 - **KiCad reads a symbol back under the name of its copy in the schematic**, such as `D_1` for `Device:D`. The adapter gives the library name again on every change, or KiCad would save the wrong one.

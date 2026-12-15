@@ -78,7 +78,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - If the image can't be found, you're told, and you can carry on without it or load it. Its position and size are kept.
 - **Checks:** the status bar counts warnings and errors. Click it, or **Validate**, for the list; clicking an item takes you to the key.
 - **Generate firmware** (desktop program only): saves the design, builds QMK firmware for it as a USB keyboard, and shows where the file is. It goes in the folder `<name>-firmware` beside the design. See the [firmware back end](../firmware/README.md).
-- **Update KiCad** (desktop program only): saves the design, updates its KiCad project, and shows what changed, with a button to open the project in KiCad. The project is in the folder `<name>-kicad` beside the design, and is created the first time. Close it in KiCad before updating again. See the [KiCad back end](../kicad/README.md).
+- **Update KiCad** (desktop program only): saves the design, updates its KiCad project, and shows what changed, with a button to open the project in KiCad. The project is in the folder `<name>-kicad` beside the design, and is created the first time. See the [KiCad back end](../kicad/README.md). If the project is open in KiCad with its board showing, the changes are made there, and saved. When you come back to VintageMatrix, a board outline you have changed in KiCad is picked up by itself.
 - **Undo and redo:** every change can be undone (Ctrl+Z, Ctrl+Y). Closing the window with unsaved changes asks first.
 
 ## Files

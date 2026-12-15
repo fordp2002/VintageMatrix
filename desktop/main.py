@@ -78,17 +78,36 @@ class Api:
         try:
             from kicad.update import project_for, update_and_read
         except ImportError as e:
-            return {"project": None, "outline": None, "diagnostics": [{"severity": "error", "code": "KICAD_NOT_SET_UP", "path": "", "message": f"The KiCad back end isn't set up. Run the VS Code task \"Desktop: set up KiCad\", or kicad/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "KICAD-009"}]}
+            return {"project": None, "outline": None, "open": False, "diagnostics": [{"severity": "error", "code": "KICAD_NOT_SET_UP", "path": "", "message": f"The KiCad back end isn't set up. Run the VS Code task \"Desktop: set up KiCad\", or kicad/setup.sh desktop/.venv, then start VintageMatrix again. ({e})", "requirement": "KICAD-009"}]}
         project = project_for(design)
         # the board's outline comes back too, for the design screen to keep (KEY-029)
-        return {"project": str(project), **update_and_read(design, project)}
+        result = {"project": str(project), **update_and_read(design, project)}
+        if result["open"]:
+            from kicad.window import show_board
+            show_board(project)  # KICAD-019
+        return result
 
     def open_kicad(self, design):
-        """Open the design's KiCad project in KiCad."""
+        """Show the design's board if it's open in KiCad, or else open the project there. Returns whether the board was shown."""
         self._check(design)
-        from kicad.adapter import open_in_kicad
+        from kicad.adapter import find_locks, open_in_kicad
         from kicad.update import project_for
-        open_in_kicad(project_for(design))
+        from kicad.window import show_board
+        project = project_for(design)
+        if find_locks(project) and show_board(project):
+            return True
+        open_in_kicad(project)
+        return False
+
+    def read_outline(self, design):
+        """The board's outline in the open KiCad, or None if there's nothing to read (GUI-037)."""
+        self._check(design)
+        self._find_back_ends()
+        try:
+            from kicad.update import project_for, read_outline
+        except ImportError:
+            return None  # the back end isn't set up
+        return read_outline(project_for(design))
 
     def generate_firmware(self, design, allow_missing_keycodes):
         """Build firmware from the saved file (GUI-031)."""

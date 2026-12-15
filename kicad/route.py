@@ -16,7 +16,7 @@ from pathlib import Path
 
 from core.design import diagnostic
 
-from .adapter import ApiError, KiCadError
+from .adapter import ApiProblem, KiCadError
 
 JAR = Path(sys.prefix) / "freerouting.jar"  # where setup.sh puts it
 MINUTES = 10  # then it stops, and what it has done so far is used
@@ -39,12 +39,13 @@ def route(project):
                 project.export_for_router(board)
                 _add_edge_rule(board, project.edge_clearance())
                 left = _run(java, board, project.path, routed)
+                held |= project.hold_tracks()  # any that the user has drawn in the meantime, as importing deletes unlocked ones
                 project.import_from_router(routed)
         finally:
             project.release_tracks(held)
             project.save()
         added = project.count_tracks() - before
-    except (KiCadError, ApiError, OSError) as e:
+    except (KiCadError, ApiProblem, OSError) as e:
         return [diagnostic("warning", "AUTOROUTE_FAILED", "/output/autoroute", f"The board wasn't autorouted. {e}", "PCB-029")]
     found = []
     if added:

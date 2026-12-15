@@ -4,9 +4,22 @@
 
 | | |
 |---|---|
-| **Status** | Draft: a future change, not yet scheduled |
+| **Status** | Accepted 2026-12-15, and built, with the differences listed under **As built** |
 | **Author(s)** | Simon Ellwood, Claude Opus 5.5 |
 | **Spec areas** | 14-kicad, 06-design-screen, 04-keys |
+
+## As built
+
+Tested on the KiCad 11 nightly of 2026-12-14, in `kicad/tests/test_open_kicad.py`.
+
+- **Saving is decided** (Simon Ellwood, 2026-12-15): the update saves before and after its changes (KICAD-020). If it fails, KiCad goes back to the first save.
+- **The board must be open**, not only the project. KiCad's API reaches no documents while only the project manager is open, and can't open any. With the board open, VintageMatrix opens the schematic itself.
+- **An update is many undo steps in KiCad**, not one. KiCad 11's API has a way to group changes, but it fails for ours (KICAD-010, check 11).
+- **The board window is brought to the front** on Linux only, under X11 and Wayland, with KiCad in English.
+- **On focus the design is saved only if it had no unsaved changes**, so that coming back to the window never saves work the user hasn't saved.
+- Tracks the user draws while the autorouter runs are kept.
+
+The rest of this proposal is as it was written before that.
 
 ## Summary
 

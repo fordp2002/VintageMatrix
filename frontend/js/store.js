@@ -131,6 +131,11 @@ VM.store = (function ()
 		notify("live");
 	}
 
+	function inGesture()
+	{
+		return gesture !== null;
+	}
+
 	function endGesture(label)
 	{
 		if (gesture === null)
@@ -306,6 +311,7 @@ VM.store = (function ()
 		load: load,
 		commit: commit,
 		beginGesture: beginGesture,
+		inGesture: inGesture,
 		liveChange: liveChange,
 		endGesture: endGesture,
 		undo: undo,

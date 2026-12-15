@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-15 | Update KiCad works in the KiCad the user has open ([proposal 0008](../features/0008-work-with-open-kicad.md); KICAD-008, KICAD-015, GUI-030 and KEY-029 changed; KICAD-019 and GUI-037 proposed; KICAD-020 decided; checks 10 to 12 added to KICAD-010). |
 | 0.6 | 2026-12-09 | The board's outline is read back from KiCad at each Update KiCad, kept in `outline.pcb`, drawn, and used for the keys-outside check (KEY-029 built). |
 | 0.6 | 2026-12-09 | Q20 decided: the design's rectangle starts a new board, then the PCB's outline wins and is read back (KEY-007, KEY-016, PCB-005, PCB-006, PCB-011, PCB-044 changed; KEY-029 proposed; KEY-014, KEY-015, KEY-017, PCB-041, PCB-043 removed; `importOutline` and cut-outs dropped). |
 | 0.6 | 2026-12-09 | A key's keycode is chosen from a searchable list of QMK's keycodes, or by pressing the key; typing it as it is still works (GUI-036 decided). |

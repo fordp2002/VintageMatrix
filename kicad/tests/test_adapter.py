@@ -127,7 +127,7 @@ class AdapterTest(unittest.TestCase):
 
     def test_a_lock_left_behind(self):
         """Covers: KICAD-015"""
-        locks = self.project._find_locks()
+        locks = adapter.find_locks(self.project.path)
         self.assertTrue(locks)
         self.project.close()
         for left, stays in ((dict(locks), False), ({lock: b"someone else's" for lock in locks}, True)):

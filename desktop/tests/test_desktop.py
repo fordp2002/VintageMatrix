@@ -66,7 +66,7 @@ class FilesTest(unittest.TestCase):
 
 class WindowTest(unittest.TestCase):
     def test_open_save_image_and_close(self):
-        """Covers: GUI-002, GUI-010, GUI-028, GUI-030, GUI-031, FW-018, KEY-029"""
+        """Covers: GUI-002, GUI-010, GUI-028, GUI-030, GUI-031, GUI-037, FW-018, KEY-029, KICAD-019"""
         try:
             import main
         except ImportError as e:
@@ -149,6 +149,36 @@ class WindowTest(unittest.TestCase):
                 wait("!document.getElementById('dlg-kicad').open && !document.getElementById('toast').hidden", "KiCad opened")
                 self.assertEqual(opened, [root / "missing-kicad" / "missing.kicad_pro"])
 
+                # coming back to VintageMatrix takes a changed outline from the open board, once, and saves it (GUI-037)
+                steps_before = window.evaluate_js("VM.store.state.doc.outline.pcb.length")
+                self.assertEqual(steps_before, 1)
+                edge.append(BOARD_EDGE)
+                window.evaluate_js("window.dispatchEvent(new Event('focus'))")
+                wait("VM.store.state.doc.outline.pcb.length === 2 && !VM.store.state.dirty", "outline read on focus")
+                self.assertEqual(len(json.loads((root / "missing.json").read_text(encoding="utf-8"))["outline"]["pcb"]), 2)
+                count = len(read)
+                window.evaluate_js("window.dispatchEvent(new Event('focus'))")
+                wait("!VM.store.state.dirty", "still saved")
+                while len(read) == count:
+                    time.sleep(0.05)
+                window.evaluate_js("VM.store.undo()")
+                self.assertEqual(window.evaluate_js("VM.store.state.doc.outline.pcb.length"), 1)  # one undo step, not two
+                # unsaved changes aren't saved along with it
+                window.evaluate_js("window.dispatchEvent(new Event('focus'))")
+                wait("VM.store.state.doc.outline.pcb.length === 2", "outline read again")
+                time.sleep(0.3)
+                self.assertTrue(window.evaluate_js("VM.store.state.dirty"))
+
+                # with the project open in KiCad, its board is brought to the front
+                is_open.append(True)
+                click("#btn-kicad")
+                wait("!!document.getElementById('kicad-live')", "updated in the open KiCad")
+                self.assertEqual(shown_boards, [root / "missing-kicad" / "missing.kicad_pro"])
+                click("#kicad-open")
+                wait("!document.getElementById('dlg-kicad').open", "shown in KiCad")
+                time.sleep(0.3)
+                self.assertEqual((len(shown_boards), len(opened)), (2, 1))
+
                 # Generate firmware asks about keys without keycodes, then shows the file
                 window.evaluate_js("VM.store.commit('rename', function (d) { d.name = 'for QMK'; })")
                 click("#btn-firmware")
@@ -189,16 +219,29 @@ class WindowTest(unittest.TestCase):
                 updated.append((design, project))
                 finish.wait(15)
                 found = [{"severity": "info", "code": code, "path": "", "message": code, "requirement": ""} for code in ("PART_ADDED", "PART_ADDED", "PART_MOVED")]
-                return {"diagnostics": found, "outline": [BOARD_EDGE]}
+                return {"diagnostics": found, "outline": list(edge), "open": bool(is_open)}
+
+            # the board's edge, whether it's open in KiCad, and what was asked for
+            edge, is_open, read, shown_boards = [BOARD_EDGE], [], [], []
+
+            def read_outline(project):
+                read.append(project)
+                return list(edge) if finish.is_set() else None
+
+            def show_board(project):
+                shown_boards.append(project)
+                return True
 
             def project_for(design):
                 return Path(design).parent / "missing-kicad" / "missing.kicad_pro"
 
             stand_in = types.ModuleType("kicad.update")
-            stand_in.update_and_read, stand_in.project_for = update_and_read, project_for
+            stand_in.update_and_read, stand_in.project_for, stand_in.read_outline = update_and_read, project_for, read_outline
             opened = []
             adapter = types.ModuleType("kicad.adapter")
-            adapter.open_in_kicad = opened.append
+            adapter.open_in_kicad, adapter.find_locks = opened.append, lambda project: list(is_open)
+            kicad_window = types.ModuleType("kicad.window")
+            kicad_window.show_board = show_board
             generated = []
 
             def generate(design, folder, allow):
@@ -209,7 +252,7 @@ class WindowTest(unittest.TestCase):
 
             firmware = types.ModuleType("firmware.generate")
             firmware.generate, firmware.folder_for = generate, lambda design: Path(design).parent / "missing-firmware"
-            with unittest.mock.patch.dict(sys.modules, {"firmware.generate": firmware, "kicad.update": stand_in, "kicad.adapter": adapter}):
+            with unittest.mock.patch.dict(sys.modules, {"firmware.generate": firmware, "kicad.update": stand_in, "kicad.adapter": adapter, "kicad.window": kicad_window}):
                 main.run(drive)
             self.assertTrue(api._closing)
             self.assertEqual(errors, [], "\n".join(errors))

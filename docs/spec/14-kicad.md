@@ -21,13 +21,15 @@
 
 - **KICAD-006** [Decided] **The matrix goes into generated schematic sheets**, and the board is updated from the schematic with KiCad's own *Update PCB from Schematic*. KiCad 11's API can do this (KICAD-010, check 8), so the board-only route in [Q14](../decisions/Q14-kicad-api-schematic.md) is not built. No netlist file is produced.
 - **KICAD-007** [Decided] **The target is KiCad 11. KiCad 10 and earlier are not supported**, and nothing is built to work around their limits ([Q16](../decisions/Q16-minimum-kicad-version.md)). Until KiCad 11 is released, work uses its nightly builds or release candidates.
-- **KICAD-008** [Decided] **Running KiCad.** VintageMatrix starts KiCad without its window (`kicad-cli api-server`) and stops it afterwards, so KiCad output is headless too (PRIN-003). KiCad 11 must be installed.
-- **KICAD-015** [Proposed] The project must not be open in KiCad during an update. If it is, the update is refused with a message saying so, because two programs would be changing the same files.
+- **KICAD-008** [Decided] **Running KiCad.** If the project is open in the user's KiCad, VintageMatrix works in that KiCad, and neither starts nor stops anything. Otherwise it starts KiCad without its window (`kicad-cli api-server`) and stops it afterwards, so KiCad output is headless too (PRIN-003). KiCad 11 must be installed. Either way the steps and the ownership rules are the same. The open KiCad is recognised by its project's folder and name, so another open project is never changed.
+- **KICAD-015** [Proposed] In an open KiCad the **board** must be open, with the KiCad API turned on in KiCad's preferences. VintageMatrix opens the schematic from it if needed; KiCad offers no way to do the reverse. If the project is open but its board can't be reached, the update is refused with a message saying what to do, because two programs would be changing the same files.
 - **KICAD-016** [Proposed] A design's KiCad project is `<name>-kicad/<name>.kicad_pro` beside the design file, where `<name>` is the design's file name without its extension. Each design has a folder of its own, so two designs never share a generated sheet. A script may give another path.
 - **KICAD-017** [Decided] The **date in the title block** of the generated sheet and of the board is when the design was last saved (`modified`). Sheets that belong to the user, including the root sheet, are left alone. [Proposed] It is written in UTC, such as `2026-12-07 16:32 UTC`, so the same design always gives the same date. If the design doesn't say, the date is left alone. The rest of the title block is the user's.
 - **KICAD-018** [Decided] A design with an `addressed` matrix (MAT-024) is refused with the error `MATRIX_TYPE_UNSUPPORTED`. It describes a keyboard that already has its own board and chips.
+- **KICAD-019** [Proposed] After an update without errors in an open KiCad, the desktop program brings KiCad's **board window to the front**. Where that can't be done (so far it works on Linux only, with KiCad in English), the result says to switch to KiCad.
+- **KICAD-020** [Decided] An update in an open KiCad **saves the schematic and board before and after** it. If it fails partway, both go back to the first save, so the user's work is kept and the update leaves nothing behind. KiCad can't make the changes one undo step (KICAD-010, check 11), so undo isn't the way back.
 - **KICAD-009** [Proposed] When KiCad is not reachable, KiCad-dependent operations fail with a clear diagnostic (CON-013) and never fall back to writing files.
-- **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07):
+- **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07), and for checks 10 to 12 on 10.99.0-f29c404733 (2026-12-14), where the others still pass:
 
 | Check | What is assumed | Result |
 |---|---|---|
@@ -37,6 +39,9 @@
 | 7 | Drawing the starting outline on a new board (PCB-006) | **Passes** (`test_outline_on_a_new_board_only`). Reading lines, arcs, circles, polygons and rounded rectangles back (KEY-029) **passes** (`test_outline_read_back`) |
 | 8 | Creating a sheet, placing symbols with custom fields, connecting them by label, and updating the board from them | **Passes** |
 | 9 | Working without KiCad's window | **Passes** |
+| 10 | Making the same changes in the KiCad the user has open, *Update PCB from Schematic* included (KICAD-008) | **Passes** once the board editor is open. With only the project manager open, the API reaches no documents and can't open any |
+| 11 | Making the changes one step in KiCad's undo | **Fails.** Inside a commit, a symbol that was just placed can't be changed, and moved footprints can be duplicated. So the adapter doesn't use commits |
+| 12 | Going back to the saved schematic and board in an open KiCad (KICAD-020) | **Passes** |
 
   If a check fails on a later KiCad, raise it against [Q14](../decisions/Q14-kicad-api-schematic.md) before working around it.
 
@@ -49,7 +54,7 @@
 
 | Supported minimum | Determined by | Verified |
 |---|---|---|
-| **KiCad 11** | KICAD-007 | Nightly of 2026-12-07; to be repeated on the release |
+| **KiCad 11** | KICAD-007 | Nightlies of 2026-12-07 and 2026-12-14; to be repeated on the release |
 
 ## Extension points
 

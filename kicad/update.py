@@ -12,7 +12,7 @@ from pathlib import Path
 
 from core.design import VERSION, diagnostic, has_errors, load
 
-from .adapter import GRID, SHEET_FILE, ApiError, KiCadError, Project
+from .adapter import GRID, SHEET_FILE, ApiProblem, KiCadError, OpenBoard, Project
 from .arrange import arrange, runs
 from .plan import between, outline, plan
 from .route import route
@@ -47,39 +47,77 @@ def update(design_path, project_path):
 def update_and_read(design_path, project_path):
     """Update KiCad, then read the board's outline back (KEY-029).
 
-    Returns {"diagnostics": [...], "outline": shapes or None}: the shapes on
-    the board edge from the design's origin, as the design keeps them in
-    outline.pcb, or None if there were errors.
+    Returns {"diagnostics": [...], "outline": shapes or None, "open": bool}:
+    the shapes on the board edge from the design's origin, as the design keeps
+    them in outline.pcb, or None if there were errors; and whether the changes
+    were made in the user's own KiCad.
     """
     design, fingerprint, found = load(design_path)
     if has_errors(found):
-        return {"diagnostics": found, "outline": None}
+        return _failed(found)
     parts, more = plan(design)
     found += more
     if has_errors(found):
-        return {"diagnostics": found, "outline": None}
+        return _failed(found)
     try:
         with Project(project_path) as project:
-            changes = _update(project, parts, outline(design), design["pitch"], fingerprint)
-            if has_errors(changes):
-                return {"diagnostics": found + changes, "outline": None}
-            date = _saved(design)
-            if date:
-                project.sheet().set_date(date)
-                project.set_date(date)
-            _write_models(project.path.parent / MODELS, parts)
-            project.save()
-            if design["output"]["autoroute"]:
-                changes += route(project)
-            shapes, skipped = project.edge_shapes()
-            if skipped:
-                changes.append(diagnostic("warning", "OUTLINE_SHAPES_NOT_READ", "/outline", f"The board edge has shapes the design screen can't show ({', '.join(sorted(set(skipped)))}). They are still on the board.", "KEY-029"))
-            left, top = project.origin()
-            return {"diagnostics": found + changes, "outline": [_moved(shape, -left, -top) for shape in shapes]}
+            if project.is_users:
+                project.save()  # the user's work so far, so that a failed update can go back to it (KICAD-020)
+            try:
+                return _update_and_save(project, design, parts, fingerprint, found)
+            except BaseException as e:
+                _go_back(project, e)
+                raise
     except KiCadError as e:
-        return {"diagnostics": [*found, diagnostic("error", "KICAD", "", str(e), "KICAD-009")], "outline": None}
-    except ApiError as e:
-        return {"diagnostics": [*found, diagnostic("error", "KICAD", "", f"KiCad reported a problem, so nothing was saved: {e}", "KICAD-009")], "outline": None}
+        return _failed([*found, diagnostic("error", "KICAD", "", str(e), "KICAD-009")])
+    except ApiProblem as e:
+        return _failed([*found, diagnostic("error", "KICAD", "", f"KiCad reported a problem, so nothing was changed: {e}", "KICAD-009")])
+
+
+def _failed(found):
+    return {"diagnostics": found, "outline": None, "open": False}
+
+
+def _go_back(project, problem):
+    try:
+        project.revert()
+    except ApiProblem as e:
+        raise KiCadError(f"The update stopped partway: {problem}. KiCad couldn't go back to the saved project either. In KiCad, choose File > Revert in both the schematic and the board.") from e
+
+
+def _update_and_save(project, design, parts, fingerprint, found):
+    changes = _update(project, parts, outline(design), design["pitch"], fingerprint)
+    if has_errors(changes):
+        return _failed(found + changes)
+    date = _saved(design)
+    if date:
+        project.sheet().set_date(date)
+        project.set_date(date)
+    _write_models(project.path.parent / MODELS, parts)
+    project.save()
+    if design["output"]["autoroute"]:
+        changes += route(project)
+    shapes, skipped = project.edge_shapes()
+    if skipped:
+        changes.append(diagnostic("warning", "OUTLINE_SHAPES_NOT_READ", "/outline", f"The board edge has shapes the design screen can't show ({', '.join(sorted(set(skipped)))}). They are still on the board.", "KEY-029"))
+    return {"diagnostics": found + changes, "outline": _from_origin(shapes, project.origin()), "open": project.is_users}
+
+
+def read_outline(project_path):
+    """The board's outline as it is now in the user's open KiCad, saved or not, or None if it can't be read (GUI-037). It changes nothing."""
+    try:
+        board = OpenBoard.find(project_path)
+        if not board:
+            return None
+        with board:
+            origin = board.origin()
+            return _from_origin(board.edge_shapes()[0], origin) if origin else None
+    except (ApiProblem, OSError):
+        return None  # such as when KiCad is busy, or is just closing. It's asked again next time.
+
+
+def _from_origin(shapes, origin):
+    return [_moved(shape, -origin[0], -origin[1]) for shape in shapes]
 
 
 def _moved(shape, dx, dy):
