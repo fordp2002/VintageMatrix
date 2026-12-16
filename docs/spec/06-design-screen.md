@@ -30,6 +30,7 @@
 - ~~**GUI-015** Controller placement is not snapped.~~ [Removed in 0.5]: superseded by GUI-006 (everything snaps).
 
 - **GUI-017** [Proposed] With the `per_row` or `per_column` diode scheme, the user places each line's diode on the canvas like a controller. Key diodes are not placed by hand; they follow their key (KEY-011).
+- **GUI-038** [Decided] Settings have a **Connections** page, with USB, PS/2, the PS/2 pins, and whether the PS/2 socket is on the board ([proposal 0009](../features/0009-ps2-socket.md)). Turning PS/2 on fills in the module's usual pins if they are free. The socket and its diode are drawn on the canvas, and are selected, moved, turned and snapped like a controller. The box for the socket can't be ticked for a controller that can't have one (FW-043), and says why. [Proposed] The socket starts beside the controller, on the side where it fits on the board.
 
 ## Connecting rows and columns
 

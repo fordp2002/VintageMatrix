@@ -73,15 +73,18 @@ VM.model = (function ()
 
 	const PROMICRO_PINS = ["D3", "D2", "D1", "D0", "D4", "C6", "D7", "E6", "B4", "B5", "B6", "B2", "B3", "B1", "F7", "F6", "F5", "F4"];
 
+	// the usual pins for PS/2. Only 5V modules have this, and only they can have a PS/2 socket (FW-043)
+	const PS2_AVR = { PS2_CLOCK: "D0", PS2_DATA: "D1" };
+
 	const MODULES =
 	[
 		{
 			id: "promicro", label: "Pro Micro", processor: "atmega32u4", bootloader: "caterina", board: "promicro",
-			ref: "U1", w: U.fromIn("0.7"), h: U.fromIn("1.3"), pins: PROMICRO_PINS
+			ref: "U1", w: U.fromIn("0.7"), h: U.fromIn("1.3"), pins: PROMICRO_PINS, ps2: PS2_AVR
 		},
 		{
 			id: "elite_c", label: "Elite-C", processor: "atmega32u4", bootloader: "atmel-dfu", board: "elite_c",
-			ref: "U1", w: U.fromIn("0.7"), h: U.fromIn("1.3"), pins: PROMICRO_PINS.concat(["B7", "D5", "C7", "F1", "F0"])
+			ref: "U1", w: U.fromIn("0.7"), h: U.fromIn("1.3"), pins: PROMICRO_PINS.concat(["B7", "D5", "C7", "F1", "F0"]), ps2: PS2_AVR
 		},
 		{
 			id: "pico", label: "Raspberry Pi Pico (RP2040)", processor: "RP2040", bootloader: "rp2040", board: "",
@@ -942,6 +945,7 @@ VM.model = (function ()
 			}
 			prune(k, Object.assign({ switch: doc.defaults.switch }, KEY_DEFAULTS));
 		});
+		(Array.isArray(copy.interfaces) ? copy.interfaces : []).filter(isPs2).forEach(function (i) { prune(i, { rot: 0 }); });
 		prune(copy, Object.assign({ pitch: switchType(doc.defaults.switch).pitch }, DEFAULTS));
 		return JSON.stringify(copy, null, "\t") + "\n";
 	}
@@ -977,6 +981,9 @@ VM.model = (function ()
 
 	const PS2_PINS = ["PS2_CLOCK", "PS2_DATA"];
 
+	// QMK's media, system and mouse keycodes, by any of their names: PS/2 doesn't send them (FW-044). core/design.py has the same
+	const NOT_ON_PS2 = /^(MS_\w+|QK_MOUSE_\w+|KC_(MS_\w+|MUTE|AUDIO_\w+|VOL[UD]|MEDIA_\w+|M(NXT|PRV|STP|PLY|SEL|FFD|RWD|AIL|YCM|CTL)|EJCT|CALC(ULATOR)?|MY_COMPUTER|W(SCH|HOM|BAK|FWD|STP|REF|FAV)|WWW_\w+|BRI[UD]|BRIGHTNESS_\w+|CPNL|CONTROL_PANEL|ASST|ASSISTANT|MISSION_CONTROL|LPAD|LAUNCHPAD|PWR|SLEP|WAKE|SYSTEM_(POWER|SLEEP|WAKE)))$/;
+
 	function controllerPins(doc)
 	{
 		const c = doc.controller;
@@ -1003,6 +1010,75 @@ VM.model = (function ()
 	{
 		const others = (Array.isArray(doc.interfaces) ? doc.interfaces : [{ type: "usb-hid" }]).filter(function (i) { return !isPs2(i); });
 		doc.interfaces = on ? others.concat({ type: "ps2" }) : others;
+		const usual = on && fiveVolt(doc) ? module(doc.controller.module).ps2 : {};
+		const pins = doc.controller.pins;
+		Object.keys(usual).forEach(function (net)
+		{
+			if (!pins[net] && !Object.keys(pins).some(function (n) { return pins[n] === usual[net]; }))
+			{
+				pins[net] = usual[net];
+			}
+		});
+	}
+
+	// Whether the controller is one that can have a PS/2 socket (FW-043)
+	function fiveVolt(doc)
+	{
+		const m = module(doc.controller.module);
+		return doc.controller.kind === "module" && !!m && !!m.ps2;
+	}
+
+	// PS/2's entry in interfaces if its socket is on the board, otherwise null (FW-043)
+	function ps2Socket(doc)
+	{
+		const i = hasPs2(doc) ? doc.interfaces.find(isPs2) : null;
+		return i && fiveVolt(doc) && Number.isFinite(i.x) && Number.isFinite(i.y) ? i : null;
+	}
+
+	// Put the PS/2 socket on the board, beside the controller, or take it off
+	function setPs2Socket(doc, on)
+	{
+		const i = doc.interfaces.find(isPs2);
+		if (!on)
+		{
+			delete i.x;
+			delete i.y;
+			delete i.rot;
+			return;
+		}
+		const size = controllerSize(doc);
+		const gap = Math.round(Math.max(size.w, size.h) / 2) + U.fromMm("12");
+		// on the right, or on the left if that would hang over the edge of the board
+		i.x = doc.controller.x + (doc.controller.x + gap + U.fromMm("7") > doc.outline.width ? -gap : gap);
+		i.y = doc.controller.y;
+		i.rot = 0;
+	}
+
+	/*
+	 * Whatever can be placed on the canvas, by its id: "controller", "ps2"
+	 * (its socket), "reference", or a key's. Each has x, y and rot.
+	 */
+	function placed(doc, id)
+	{
+		switch (id)
+		{
+			case "controller":
+			{
+				return doc.controller.kind === "none" ? null : doc.controller;
+			}
+			case "ps2":
+			{
+				return ps2Socket(doc);
+			}
+			case "reference":
+			{
+				return doc.reference;
+			}
+			default:
+			{
+				return doc.keys.find(function (k) { return k.id === id; }) || null;
+			}
+		}
 	}
 
 	/*
@@ -1159,6 +1235,18 @@ VM.model = (function ()
 				}
 				used[pin] = net;
 			});
+			if (hasPs2(doc))
+			{
+				if (!fiveVolt(doc) && doc.interfaces.some(function (i) { return isPs2(i) && Number.isFinite(i.x); }))
+				{
+					out.push({ level: "warning", message: "The PS/2 socket only works with a 5V Pro Micro or an Elite-C so far, so it is left off the board." });
+				}
+				const unsent = doc.keys.filter(function (k) { return k.keycodes.some(function (code) { return NOT_ON_PS2.test(code.trim()); }); });
+				if (unsent.length)
+				{
+					out.push({ level: "warning", key: unsent[0].id, message: "These do nothing over PS/2, only over USB: " + unsent.map(describeKey).join(", ") + "." });
+				}
+			}
 		}
 		return out;
 	}
@@ -1189,6 +1277,12 @@ VM.model = (function ()
 		MODULES: MODULES,
 		hasPs2: hasPs2,
 		setPs2: setPs2,
+		PS2_PINS: PS2_PINS,
+		NOT_ON_PS2: NOT_ON_PS2,
+		fiveVolt: fiveVolt,
+		ps2Socket: ps2Socket,
+		setPs2Socket: setPs2Socket,
+		placed: placed,
 		neededPins: neededPins,
 		hasOwnPin: hasOwnPin,
 		keycap: keycap,

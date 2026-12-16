@@ -368,7 +368,28 @@
 				"properties": {
 					"type": {
 						"type": "string"
+					},
+					"x": {
+						"$ref": "#/$defs/length",
+						"description": "ps2 only: the socket's position across. Without a position there is no socket on the board (FW-043)."
+					},
+					"y": {
+						"$ref": "#/$defs/length",
+						"description": "ps2 only: the socket's position down."
+					},
+					"rot": {
+						"$ref": "#/$defs/angle",
+						"description": "ps2 only: the socket's rotation in degrees (KEY-003).",
+						"default": 0
 					}
+				},
+				"dependentRequired": {
+					"x": [
+						"y"
+					],
+					"y": [
+						"x"
+					]
 				}
 			}
 		},

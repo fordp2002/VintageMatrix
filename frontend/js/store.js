@@ -220,9 +220,9 @@ VM.store = (function ()
 		});
 		state.selection = state.selection.filter(function (id)
 		{
-			if (id === "controller")
+			if (id === "controller" || id === "ps2")
 			{
-				return state.doc.controller.kind !== "none";
+				return !!VM.model.placed(state.doc, id);
 			}
 			if (id === "reference")
 			{

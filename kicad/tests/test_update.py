@@ -18,6 +18,7 @@ from kipy.schematic_types import GlobalLabel
 from kicad import route as router
 from kicad import update as updater
 from kicad.adapter import KiCadError, Project, find_kicad_cli
+from kicad.plan import SOCKET
 from kicad.tests.test_plan import BASE, U, key, parts
 
 
@@ -302,6 +303,46 @@ class UpdateTest(unittest.TestCase):
             self.update([], controller=controller)
             with Project(self.path) as project:
                 self.assertEqual({tag: f.nets for tag, f in project.footprints().items()}, {f"controller:{module}/module": pads})
+
+    def test_ps2_socket(self):
+        """Covers: PCB-022, PCB-023, PCB-056, SCH-006, SCH-014"""
+        with Project(self.folder / "check.kicad_pro") as project:
+            if project.missing_footprints({SOCKET[1]}):
+                self.skipTest("The VintageMatrix library isn't in KiCad")
+        socket, diode = "interface:ps2/socket", "interface:ps2/diode"
+        nets = {socket: {"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}, diode: {"1": "+5V", "2": "PS2_5V"}}
+        for module in ("promicro", "elite_c"):
+            tag = f"controller:{module}/module"
+            controller = {"kind": "module", "module": module, "ref": "U1", "x": 4 * U, "y": 2 * U, "pins": {"ROW0": "B5", "COL0": "F4", "COL1": "F5", "PS2_CLOCK": "D0", "PS2_DATA": "D1"}}
+            place = {"type": "ps2", "x": 6 * U, "y": 2 * U}
+            more = {"controller": controller, "outline": {"width": 8 * U, "height": 4 * U}}
+            found = self.update([key(0), key(1)], interfaces=[place], **more)
+            self.assertLessEqual({socket, diode, tag}, set(found["PART_ADDED"]))
+            with Project(self.path) as project:
+                placed = project.footprints()
+                self.assertEqual({t: placed[t].nets for t in nets}, nets)
+                self.assertEqual(placed[tag].nets, {"12": "ROW0", "17": "COL0", "18": "COL1", "6": "PS2_CLOCK", "5": "PS2_DATA", "3": "GND", "16": "+5V"})
+                pads = {t: {p.number: p.position for p in placed[t]._item.definition.pads} for t in nets}
+            # the diode is level with the middle of the socket, and clear of it
+            middle = (pads[diode]["1"].x + pads[diode]["2"].x) // 2
+            self.assertEqual((middle, pads[diode]["1"].y), (placed[socket].x, placed[socket].y + 11000000))
+            for kind, file, extra in (("sch", ".kicad_sch", []), ("pcb", ".kicad_pcb", ["--schematic-parity"])):
+                found = self.check(kind, file, *extra)
+                self.assertEqual([v for v in found if any(ref in v for ref in ("J1 ", "D3 ", "Mini-DIN", "1N5817", "PS2_", "+5V"))], [])
+            self.assertEqual(set(self.update([key(0), key(1)], interfaces=[place], **more)), {"PINS_NOT_CONNECTED"})
+            self.assertEqual(self.update([key(0), key(1)], interfaces=[{**place, "x": 7 * U}], **more)["PART_MOVED"], [diode, socket])
+            found = self.update([key(0), key(1)], interfaces=[{"type": "ps2"}], **more)
+            self.assertEqual((found["PART_REMOVED"], found["NET_CHANGED"]), ([diode, socket], [tag]))
+            with Project(self.path) as project:
+                self.assertEqual(project.footprints()[tag].nets, {"12": "ROW0", "17": "COL0", "18": "COL1"})
+
+    def check(self, kind, suffix, *extra):
+        """What KiCad's own electrical (sch) or design rule (pcb) check finds, as text."""
+        report = self.folder / f"{kind}.json"
+        subprocess.run([find_kicad_cli(), kind, "erc" if kind == "sch" else "drc", *extra, "--format", "json", "-o", report, self.path.with_suffix(suffix)], check=True, stdout=subprocess.DEVNULL)
+        found = json.loads(report.read_text(encoding="utf-8"))
+        groups = [v for sheet in found["sheets"] for v in sheet["violations"]] if kind == "sch" else found["violations"] + found.get("schematic_parity", [])
+        return [f"{v['severity']} {v['description']}: {'; '.join(i['description'] for i in v['items'])}" for v in groups]
 
     def test_copies_on_the_board_are_removed(self):
         """Covers: PCB-014"""

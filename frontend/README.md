@@ -61,7 +61,8 @@ For development, run `npm install` and `npx playwright install chromium` once, t
 - **Project settings** (gear button):
   - units and grids;
   - number of rows and columns, diode scheme, direction, footprint and offset;
-  - controller module, USB only or USB and PS/2, and pin assignment, with invalid or duplicate pins flagged;
+  - controller module and pin assignment, with invalid or duplicate pins flagged;
+  - connections: USB only or USB and PS/2, the PS/2 pins, and whether a PS/2 socket goes on the board (5V controllers only);
   - the starting board outline, a rectangle (once the board is made, its own outline in KiCad wins: each Update KiCad reads it back and the board shows it, curves and cut-outs included, and keys outside it are flagged);
   - firmware layers.
 - **Reference image:**

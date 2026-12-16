@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from functools import cache
 
-from core.design import connected, diagnostic, key_name
+from core.design import FIVE_VOLT, PS2, connected, diagnostic, key_name, ps2_socket
 from core.legends import main_legend
 
 from . import models
@@ -46,6 +46,12 @@ MODULES = {
     "elite_c": ("PCM_marbastlib-promicroish:Elite-C", f"{PROMICRO}:Elite-C_AH_USBup"),
 }
 
+# PS/2's socket, and the diode beside it: symbol, footprint (PCB-056). KiCad has no footprint for the socket, so it's in our own library
+SOCKET = ("Connector:Mini-DIN-6", "VintageMatrix:CUI_MD-60SV")
+SOCKET_DIODE = ("Diode:1N5817", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal")
+SOCKET_DIODE_AT = (-5080000, 11000000)  # its pad 1, which is its footprint's origin, measured from the socket. The canvas draws it there too
+POWER = {"GND": "GND", "VCC": "+5V"}  # the controller's pin names, and their nets
+
 STABILISED = {cap for _, cap in STABILISERS}
 
 
@@ -60,7 +66,7 @@ class Part:
     rot: float
     back: bool = False      # on the back of the board
     nets: dict = field(default_factory=dict)  # pin number to net name; absent pins aren't connected
-    pins: dict = field(default_factory=dict)  # controllers only: QMK pin name to net name
+    pins: dict = field(default_factory=dict)  # controllers only: pin name, QMK's or one in POWER, to net name
     models: dict = field(default_factory=dict)  # 3D model file name to its contents, for parts whose library has none
     legend: str = ""        # switches only: the key's main legend
     ref: str = ""           # controllers only: the reference the design asks for
@@ -87,6 +93,7 @@ def plan(design):
         else:
             what = controller["mcu"] if controller["kind"] == "mcu" else controller.get("module")
             found.append(diagnostic("warning", "CONTROLLER_NOT_PLACED", "/controller", f"There is no footprint for the controller ({what or 'not chosen'}), so it wasn't put in KiCad. Add it to your own schematic, using the row and column names as global labels.", "PCB-020"))
+    parts += _socket(design)
     for n, key in enumerate(design["keys"]):
         if "x" not in key:
             found.append(diagnostic("error", "KEY_WITHOUT_POSITION", f"/keys/{n}", f"{key_name(key)} has no position, so it can't go on a board.", "KEY-013"))
@@ -111,10 +118,30 @@ def _controller(design, controller):
     symbol, footprint = MODULES[controller["module"]]
     lines = [*design["matrix"]["rows"], *design["matrix"]["cols"]]
     pins = {controller["pins"][name]: name for name in lines if controller["pins"].get(name)}
+    if _has_socket(design):
+        pins |= {controller["pins"][name]: name for name in PS2 if controller["pins"].get(name)} | POWER
     ref = controller.get("ref", "")
     if not re.fullmatch(r"[A-Za-z_]+[0-9]+", ref):  # KiCad needs letters, then a number
         ref = "U1"
     return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref)
+
+
+def _has_socket(design):
+    """core's check warns about a socket that can't be used (FW-043)."""
+    return ps2_socket(design) is not None and design["controller"]["kind"] == "module" and design["controller"].get("module") in FIVE_VOLT
+
+
+def _socket(design):
+    """The PS/2 socket and its diode, which keeps USB's 5V out of the computer's PS/2 port (PCB-056)."""
+    if not _has_socket(design):
+        return []
+    at = ps2_socket(design)
+    x, y, rot = at["x"], at["y"], at.get("rot", 0) % 360
+    dx, dy = turned(*SOCKET_DIODE_AT, rot)
+    return [
+        Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}),
+        Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, rot, nets={"1": "+5V", "2": "PS2_5V"}),  # pad 1 is the cathode
+    ]
 
 
 def outline(design):

@@ -625,27 +625,20 @@ VM.app = (function ()
 		}
 		S.commit("Rotate 90°", function (doc)
 		{
-			doc.keys.forEach(function (k)
+			ids.forEach(function (id)
 			{
-				if (ids.indexOf(k.id) >= 0)
+				const item = M.placed(doc, id);
+				if (item)
 				{
-					k.rot = (k.rot + 90) % 360;
+					item.rot = ((item.rot || 0) + 90) % 360;
 				}
 			});
-			if (ids.indexOf("controller") >= 0)
-			{
-				doc.controller.rot = (doc.controller.rot + 90) % 360;
-			}
-			if (ids.indexOf("reference") >= 0)
-			{
-				doc.reference.rot = (doc.reference.rot + 90) % 360;
-			}
 		});
 	}
 
 	function remove()
 	{
-		const ids = S.state.selection.filter(function (id) { return id !== "controller" && id !== "reference"; });
+		const ids = S.selectedKeys().map(function (k) { return k.id; });
 		if (!ids.length)
 		{
 			return;
@@ -678,24 +671,15 @@ VM.app = (function ()
 		}
 		S.commit("Nudge", function (doc)
 		{
-			doc.keys.forEach(function (k)
+			ids.forEach(function (id)
 			{
-				if (ids.indexOf(k.id) >= 0)
+				const item = M.placed(doc, id);
+				if (item)
 				{
-					k.x += mx;
-					k.y += my;
+					item.x += mx;
+					item.y += my;
 				}
 			});
-			if (ids.indexOf("controller") >= 0)
-			{
-				doc.controller.x += mx;
-				doc.controller.y += my;
-			}
-			if (ids.indexOf("reference") >= 0)
-			{
-				doc.reference.x += mx;
-				doc.reference.y += my;
-			}
 		});
 	}
 

@@ -30,7 +30,7 @@ from kipy.proto.common.types import DocumentSpecifier, DocumentType, HorizontalA
 from kipy.proto.common.types.base_types_pb2 import PageSettings
 from kipy.proto.common.types.jobs_pb2 import JobStatus, RunJobResponse
 from kipy.proto.schematic.schematic_types_pb2 import SchematicLabelSpinStyle, SchematicLineType, SchematicSymbolOrientation
-from kipy.schematic_types import GlobalLabel, Junction, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
+from kipy.schematic_types import GlobalLabel, Junction, NoConnectMarker, SchematicField, SchematicLine, SchematicPin, SchematicText, SheetSymbol
 
 TAG = "VintageMatrix"  # the field that marks our parts (PCB-007, PCB-008)
 SHEET = "VintageMatrix matrix"
@@ -197,6 +197,12 @@ class Sheet:
         dot = Junction()
         dot.position = Vector2.from_xy(*at)
         self._page.create_items(dot)
+
+    def unused(self, at):
+        """The cross that says a pin is left unconnected on purpose."""
+        cross = NoConnectMarker()
+        cross.position = Vector2.from_xy(*at)
+        self._page.create_items(cross)
 
     def label(self, net, at, side):
         """A global label, so the net has the same name on every sheet (PCB-016). side: left, right, up or bottom."""

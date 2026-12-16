@@ -300,6 +300,28 @@ VM.canvas = (function ()
 		t.textContent = c.ref;
 	}
 
+	// The PS/2 socket (FW-043): a CUI MD-60SV from above, 14 mm across, with its pins where the footprint has them.
+	function drawSocket(layer, selected)
+	{
+		const i = M.ps2Socket(S.state.doc);
+		if (!i)
+		{
+			return;
+		}
+		const g = s("g", { class: "socket", "data-id": "ps2", transform: "translate(" + mm(i.x) + " " + mm(i.y) + ") rotate(" + (-(i.rot || 0)) + ")" }, layer);
+		s("circle", { cx: 0, cy: 0, r: 7, fill: "#2A2F38", stroke: selected ? "#F5A524" : "#6B7484", "stroke-width": selected ? 2 : 1, "vector-effect": "non-scaling-stroke" }, g);
+		[[1, 2.7], [-1.3, 2.4], [2.8, 0.4], [-2.8, 0.4], [2.3, -1.6], [-2.3, -1.6]].forEach(function (p)
+		{
+			s("circle", { cx: p[0], cy: p[1], r: 0.6, fill: "#C9A227" }, g);
+		});
+		// its diode, where kicad/plan.py puts it (PCB-056), with the stripe on the left
+		s("path", { d: "M -5.08 11 H 5.08", fill: "none", stroke: "#6B7484", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
+		s("rect", { x: -2.6, y: 9.65, width: 5.2, height: 2.7, rx: 0.3, fill: "#2A2F38", stroke: "#6B7484", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
+		s("rect", { x: -2, y: 9.65, width: 0.6, height: 2.7, fill: "#C9CFD9" }, g);
+		s("text", { x: 0, y: -8.5, "text-anchor": "middle", "font-size": 3, fill: "#C9CFD9", "font-family": "JetBrains Mono, DejaVu Sans Mono, monospace" }, g).textContent = "PS/2";
+		s("title", null, g).textContent = "PS/2 socket, and its diode";
+	}
+
 	// A board-edge shape read back from KiCad (KEY-029), as SVG path data in mm.
 	function shapePath(sh)
 	{
@@ -555,6 +577,7 @@ VM.canvas = (function ()
 		});
 		const layer = s("g", null, fg);
 		drawController(layer, !!sel.controller);
+		drawSocket(layer, !!sel.ps2);
 		doc.keys.forEach(function (k)
 		{
 			drawKey(layer, k, !!sel[k.id]);
@@ -576,22 +599,14 @@ VM.canvas = (function ()
 
 	function hitId(e)
 	{
-		const g = e.target.closest ? e.target.closest(".key, .controller, .reference") : null;
+		const g = e.target.closest ? e.target.closest(".key, .controller, .socket, .reference") : null;
 		return g ? g.getAttribute("data-id") : null;
 	}
 
 	function positionOf(id)
 	{
-		if (id === "controller")
-		{
-			return { x: S.state.doc.controller.x, y: S.state.doc.controller.y };
-		}
-		if (id === "reference")
-		{
-			return { x: S.state.doc.reference.x, y: S.state.doc.reference.y };
-		}
-		const k = S.key(id);
-		return k ? { x: k.x, y: k.y } : null;
+		const item = M.placed(S.state.doc, id);
+		return item ? { x: item.x, y: item.y } : null;
 	}
 
 	function onDown(e)
@@ -630,7 +645,7 @@ VM.canvas = (function ()
 		{
 			// property mode: a click on a key moves the edit to that key (Shift adds it to the selection)
 			const pid = hitId(e);
-			if (!pid || pid === "controller" || pid === "reference")
+			if (!pid || !S.key(pid))
 			{
 				VM.app.exitModes(); // a click off the keys ends the mode
 				return;
@@ -655,7 +670,7 @@ VM.canvas = (function ()
 		const id = hitId(e);
 		if (S.state.alloc)
 		{
-			if (id && id !== "controller")
+			if (id && S.key(id))
 			{
 				VM.app.allocateKey(id, e.shiftKey);
 			}
@@ -756,7 +771,7 @@ VM.canvas = (function ()
 			Object.keys(drag.starts).forEach(function (sid)
 			{
 				const st = drag.starts[sid];
-				const target = sid === "controller" ? doc.controller : sid === "reference" ? doc.reference : doc.keys.find(function (k) { return k.id === sid; });
+				const target = M.placed(doc, sid);
 				if (target)
 				{
 					target.x = st.x + ddx;
@@ -808,11 +823,14 @@ VM.canvas = (function ()
 			{
 				return k.x >= x0 && k.x <= x1 && k.y >= y0 && k.y <= y1;
 			}).map(function (k) { return k.id; });
-			const c = S.state.doc.controller;
-			if (c.kind !== "none" && c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1)
+			["controller", "ps2"].forEach(function (id)
 			{
-				hit.push("controller");
-			}
+				const c = M.placed(S.state.doc, id);
+				if (c && c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1)
+				{
+					hit.push(id);
+				}
+			});
 			const merged = d.base.slice();
 			hit.forEach(function (id)
 			{

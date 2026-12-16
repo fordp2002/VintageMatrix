@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Deferred |
+| **Status** | Partly decided |
 | **Affects** | [09-pcb.md](../spec/09-pcb.md), [10-firmware.md](../spec/10-firmware.md), [03-matrix.md](../spec/03-matrix.md) |
-| **Decided** | — |
+| **Decided** | 2026-12-16, for PS/2 only |
 
 ## Context
 
-The generator only connects pins it knows about, which today means the matrix rows and columns (PCB-022). A controller placed on the canvas is drawn on a generated sheet, which the user can't edit (SCH-003), so their schematic cannot reach its other pins (power, USB, reset, interface pins such as PS/2 clock/data or serial TX/RX) the usual way.
+The generator only connects pins it knows about, which when this was raised meant the matrix rows and columns (PCB-022). A controller placed on the canvas is drawn on a generated sheet, which the user can't edit (SCH-003), so their schematic cannot reach its other pins (power, USB, reset, interface pins such as PS/2 clock/data or serial TX/RX) the usual way.
 
 For a module that carries its own USB and power, that is often fine (PCB-024). For a **discrete MCU** it is not: its support circuitry (supply, decoupling, crystal, USB, boot/reset) has to connect to pins the generator leaves unconnected.
 
@@ -32,4 +32,6 @@ These candidates are not exhaustive and are not recommendations.
 
 ## Decision
 
-**Deferred** (2026-11-19, confirmed 2026-12-07). Not needed to get going: a module with its own USB connector needs no power connection, and PS/2 comes after the firmware works. Until decided, the generator connects only rows and columns (PCB-022).
+**Option 3 for PS/2** (2026-12-16, [proposal 0009](../features/0009-ps2-socket.md)): when a design has a PS/2 socket, the generator also connects the controller's PS/2 pins, VCC and GND (PCB-022, PCB-056). Other kinds of pin can be added in the same way.
+
+**For every other pin, deferred** (2026-11-19, confirmed 2026-12-07). Not needed to get going: a module with its own USB connector needs no power connection, and PS/2 comes after the firmware works. Until decided, the generator leaves them alone.

@@ -21,7 +21,7 @@ The design canvas from the UI study (the mock-ups and the open issues sticky not
 
 The front end is complete for designing: it creates, opens, edits and saves a design file. **Update KiCad** works in the desktop program, with autorouting if its tick box is on. **Generate firmware** works there too, for USB keyboards.
 
-**Stopped here, 2026-12-09.** Last session added automatic scaling, straightening and cropping of the reference image (GUI-032 to GUI-035), settled Q20 so the PCB's own outline wins and is read back (KEY-029), moved the 6.25u space bar into the QWERTY section, and added the keycode picker (GUI-036). The user tried each in the desktop program and approved them. Proposal 0008 (work with an open KiCad) was built on 2026-12-15. Possible next steps: PS/2 on the Master 128 (Shift Lock over PS/2 not yet tried), switch footprints (Q21), the ISO Enter shape, standard PC layout presets.
+**Stopped here, 2026-12-09.** Last session added automatic scaling, straightening and cropping of the reference image (GUI-032 to GUI-035), settled Q20 so the PCB's own outline wins and is read back (KEY-029), moved the 6.25u space bar into the QWERTY section, and added the keycode picker (GUI-036). The user tried each in the desktop program and approved them. Proposal 0008 (work with an open KiCad) was built on 2026-12-15, and proposal 0009 (a PS/2 socket for 5V controllers, with the Connections page, GUI-038) on 2026-12-16; its footprint and circuit still have to be checked by hand. Possible next steps: PS/2 on the Master 128 (Shift Lock over PS/2 not yet tried), switch footprints (Q21), the ISO Enter shape, standard PC layout presets.
 
 | Area | State |
 |---|---|

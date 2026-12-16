@@ -414,6 +414,12 @@ VM.reference = (function ()
 				doc.controller.x -= x0;
 				doc.controller.y -= y0;
 			}
+			const socket = VM.model.ps2Socket(doc);
+			if (socket)
+			{
+				socket.x -= x0;
+				socket.y -= y0;
+			}
 			doc.reference.x -= x0;
 			doc.reference.y -= y0;
 		});

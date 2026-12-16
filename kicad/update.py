@@ -25,6 +25,7 @@ Sheets carrying a VintageMatrix provenance block are generated: do not edit thos
 # the generated sheet, in grid steps (SCH-013)
 LEFT, TOP = 10, 18              # clear of the frame, and of the note at the top
 CONTROLLER_Y, CONTROLLER_HALF = 54, 19
+INTERFACE_Y, INTERFACE_H = 92, 12  # the PS/2 socket, below the controller, and its diode below that (SCH-014)
 NODE, CELL_H = 12, 13           # a key: from its column line, past the switch, to where that meets the diode, and its height
 STABILISERS_ACROSS = 8
 
@@ -164,7 +165,8 @@ def _place_design(project, parts, size):
 def _update(project, parts, size, pitch, fingerprint):
     missing = project.missing_footprints({p.footprint for p in parts})
     if missing:
-        hint = " Install marbastlib in KiCad 11: kicad/README.md says how." if any("marbastlib" in m for m in missing) else ""
+        libraries = [name for name in ("marbastlib", "VintageMatrix") if any(name in m for m in missing)]
+        hint = f" Add {' and '.join(libraries)} to KiCad 11: kicad/README.md says how." if libraries else ""
         return [diagnostic("error", "FOOTPRINT_MISSING", "", f"KiCad doesn't have {', '.join(missing)}.{hint}", "PCB-047")]
     planned = {p.tag: p for p in parts}
     sheet = project.sheet()
@@ -264,25 +266,38 @@ def _name_diode_nets(footprints):
 def _pad_nets(part, pins):
     """A controller's nets by pad number, found by the pins' names, so no pinout is kept here (FW-002).
 
+    Of several pins with the same name, such as GND, only the lowest is used. They are joined on the
+    module, and KiCad's electrical check would complain about joining them again.
+
     KiCad's names start with QMK's, such as D3-TX and GPIO26_ADC0, but for GPIO instead of GP.
     """
     numbers = {}
-    for number, (name, _) in pins.items():
-        match = re.match(r"(?:([A-F]\d)|GPIO(\d+))(?![^-_])", name)
+    for number, (name, _) in sorted(pins.items(), key=lambda pin: (len(pin[0]), pin[0])):
+        match = re.match(r"(?:([A-F]\d|GND|VCC)|GPIO(\d+))(?![^-_])", name)
         if match:
-            numbers[match[1] or f"GP{match[2]}"] = number
+            numbers.setdefault(match[1] or f"GP{match[2]}", number)
     unknown = [pin for pin in part.pins if pin not in numbers]
     if unknown:
         raise KiCadError(f"{part.ref} has no pin {', '.join(unknown)}, so nothing was changed. Choose other pins in the controller settings.")
     return {numbers[pin]: net for pin, net in part.pins.items()}
 
 
+def _label(sheet, pins, nets, middle):
+    """Put a label on each pin that has a net, pointing away from the symbol. middle: its height on the sheet."""
+    first, last = min(x for _, (x, _) in pins.values()), max(x for _, (x, _) in pins.values())
+    for number, net in nets.items():
+        x, y = pins[number][1]
+        sheet.label(net, (x, y), "left" if x == first else "right" if x == last else "bottom" if y > middle else "up")
+
+
 def _draw(project, sheet, parts, symbols, pitch, fingerprint):
     """Draw the generated sheet: the controller, then the keys where they are on the keyboard (SCH-013). Returns diagnostics."""
-    found, keys = [], {}
+    found, keys, interfaces = [], {}, []
     controller = next((p for p in parts if p.ref), None)
     for part in parts:
-        if part is not controller:
+        if part.tag.startswith("interface:"):
+            interfaces.append(part)
+        elif part is not controller:
             keys.setdefault(part.tag.rsplit("/", 1)[0], {})[part.tag.rsplit("/", 1)[1]] = part
     nets = {}  # each key's row and column
     for tag, key in keys.items():
@@ -299,23 +314,25 @@ def _draw(project, sheet, parts, symbols, pitch, fingerprint):
     # One that has other keys on both sides has its label in the gap before it.
     inside = any(points[0] != ends[n][0] and points[-1] != ends[n][1] for n, line in rows.items() for _, points in line)
 
-    longest = max((len(net) for pair in (*nets.values(), controller.pins.values() if controller else ()) for net in pair if net), default=0)
+    longest = max((len(net) for pair in (*nets.values(), controller.pins.values() if controller else (), *(p.nets.values() for p in interfaces)) for net in pair if net), default=0)
     head = max(longest + (8 if inside else 4), 8)  # room for a label
     width = NODE + head
     middle = LEFT + head + CONTROLLER_HALF
-    left = (middle + CONTROLLER_HALF + head if controller else LEFT) + head
+    left = (middle + CONTROLLER_HALF + head if controller or interfaces else LEFT) + head
     top = TOP + head
     at = {tag: (left + place * width, top + line * CELL_H) for tag, (place, line) in places.items()}
     below = max((y for _, y in at.values()), default=top) + CELL_H + 4
     stabilisers = {tag: (left + n % STABILISERS_ACROSS * width, below + n // STABILISERS_ACROSS * CELL_H) for n, tag in enumerate(tag for tag, key in keys.items() if "stab" in key)}
     spots = [*at.values(), *stabilisers.values()]
     edge = max((x for x, _ in at.values()), default=left) + NODE + 8  # where the labels on the right are
-    start = LEFT if controller else left - 4 - longest
+    start = LEFT if controller or interfaces else left - 4 - longest
     right = max(edge + longest + 2, max((x for x, _ in stabilisers.values()), default=left) + NODE)
     above = top - 5 - longest  # the column labels
     bottom = max((y for _, y in spots), default=top) + 10  # a row's label ends 9 steps below its switch
     if controller:
         above, bottom = min(above, CONTROLLER_Y - 32), max(bottom, CONTROLLER_Y + 32)
+    if interfaces:
+        bottom = max(bottom, INTERFACE_Y + INTERFACE_H * len(interfaces))
 
     # the smallest paper that fits, leaving 10 mm for the frame, and 46 mm for that and the title block
     size = next((size for size, (w, h) in PAPER.items() if right * GRID <= (w - 10) * 1000000 and bottom * GRID <= (h - 46) * 1000000), "A0")
@@ -348,11 +365,8 @@ def _draw(project, sheet, parts, symbols, pitch, fingerprint):
             symbol = sheet.place(controller.symbol, ref, controller.footprint, controller.tag, *centre)
         pins = sheet.pins(symbol)
         controller.nets = _pad_nets(controller, pins)
-        first, last = min(x for _, (x, _) in pins.values()), max(x for _, (x, _) in pins.values())
-        for number, net in controller.nets.items():
-            x, y = pins[number][1]
-            sheet.label(net, (x, y), "left" if x == first else "right" if x == last else "bottom" if y > centre[1] else "up")
-        free = sorted({name for number, (name, _) in pins.items() if number not in controller.nets})
+        _label(sheet, pins, controller.nets, centre[1])
+        free = sorted({name for name, _ in pins.values()} - {pins[number][0] for number in controller.nets})
         found.append(diagnostic("info", "PINS_NOT_CONNECTED", "/controller", f"Pins of {ref} that VintageMatrix hasn't connected: {', '.join(free)}.", "PCB-025"))
 
     def put(part, x, y, names, rot=0):
@@ -396,6 +410,13 @@ def _draw(project, sheet, parts, symbols, pitch, fingerprint):
             wire((x + 10, y), (x + NODE, y), (x + NODE, y + 8))
         if "stab" in key:
             put(key["stab"], stabilisers[tag][0] + 6, stabilisers[tag][1], ((-4, -5), (-4, -3)))
+
+    for n, part in enumerate(interfaces):
+        y = INTERFACE_Y + dy + n * INTERFACE_H
+        pins = sheet.pins(put(part, middle, y, ((-2, -5), (-2, 5)) if n == 0 else ((-2, -2), (-2, 2))))
+        _label(sheet, pins, part.nets, y * GRID)
+        for number in pins.keys() - part.nets.keys():
+            sheet.unused(pins[number][1])
 
     # neighbours on the same row or column are joined by a line, which has one label. Where lines only cross, there is no dot.
     by_column = {}

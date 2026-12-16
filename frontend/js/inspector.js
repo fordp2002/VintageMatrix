@@ -487,6 +487,30 @@ VM.inspector = (function ()
 		]));
 	}
 
+	function renderSocket()
+	{
+		const i = M.ps2Socket(S.state.doc);
+		function setS(label, fn)
+		{
+			S.commit(label, function (d) { fn(M.ps2Socket(d)); });
+		}
+		root.appendChild(el("div", { class: "titlebar" }, [el("h2", { text: "PS/2 socket" })]));
+		root.appendChild(el("section", null, [
+			heading("PLACEMENT · CENTRE"),
+			el("div", { class: "grid2" }, [
+				ui.lengthField("X", i.x, function (v) { setS("Move PS/2 socket", function (s) { s.x = v; }); }),
+				ui.lengthField("Y", i.y, function (v) { setS("Move PS/2 socket", function (s) { s.y = v; }); }),
+				ui.field("Rotation (°)", rotationInput(i.rot || 0, function (v) { setS("Rotate PS/2 socket", function (s) { s.rot = v; }); }))
+			]),
+			ui.swapLine([i.x, i.y])
+		]));
+		root.appendChild(el("section", null, [
+			heading("PART"),
+			el("p", { class: "hint", text: "CUI MD-60SV, a 6-pin mini-DIN socket that stands upright on the board." }),
+			el("button", { type: "button", class: "btn", text: "Connections…", onclick: function () { VM.settings.open("connections"); } })
+		]));
+	}
+
 	function renderNothing()
 	{
 		const doc = S.state.doc;
@@ -541,6 +565,10 @@ VM.inspector = (function ()
 		if (sel.length === 1 && sel[0] === "controller")
 		{
 			renderController();
+		}
+		else if (sel.length === 1 && sel[0] === "ps2")
+		{
+			renderSocket();
 		}
 		else if (sel.length === 1 && sel[0] === "reference")
 		{

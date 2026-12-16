@@ -12,7 +12,7 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
 
 **If the project is open in KiCad**, the changes are made there, in front of you (KICAD-008). Have the **board** open; the schematic is opened for you. The KiCad API must be on, in KiCad's **Preferences > Plugins > Enable KiCad API**. Your open work is saved before the update and again after it, and if the update fails KiCad goes back to the first save (KICAD-020). If the project isn't open, a KiCad without a window does the work.
 
-**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). On a new board the design's outline rectangle is drawn too, in the middle of the paper. After that the outline is the board's: change it, add cut-outs or import a DXF in KiCad, and VintageMatrix leaves it alone (PCB-006, PCB-044). Each update reads it back for the design screen (KEY-029). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
+**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. A design with a PS/2 socket also gets the socket and its diode, connected to the controller (PCB-056). The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). On a new board the design's outline rectangle is drawn too, in the middle of the paper. After that the outline is the board's: change it, add cut-outs or import a DXF in KiCad, and VintageMatrix leaves it alone (PCB-006, PCB-044). Each update reads it back for the design screen (KEY-029). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
 
 **Autorouting:** if **Autoroute on update** is ticked in the design, [Freerouting](https://www.freerouting.app/) then adds the missing tracks. It runs on your own computer, and the board isn't sent anywhere (PCB-033). It never changes or removes tracks that are already there (PCB-053). To have it start again, delete the tracks in KiCad and save, then update. It stops after ten minutes and keeps what it has done. If the board has copper zones, refill them in KiCad afterwards (press B).
 
@@ -29,7 +29,7 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
    ```
 
 2. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads Freerouting into `.venv`.
-3. Open KiCad 11 once, and accept its default libraries.
+3. Open KiCad 11 once, and accept its default libraries. Do this **before** using Update KiCad or the tests, which otherwise leave an empty settings folder for it. On 2026-12-16 the nightly changed its version from 10.99 to 11.0, and its settings folder with it, so do steps 3 to 5 again after that update, or bring your 10.99 settings across if KiCad offers to.
 4. Install **marbastlib**, which has the switches and stabilisers (PCB-047). It isn't in KiCad's own list, so in the Plugin and Content Manager press **Manage…**, add this repository, then choose it from the drop-down list:
 
    ```
@@ -37,8 +37,9 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
    ```
 
    Or download `KiCAD-PCM-….zip` from [its releases](https://github.com/ebastler/marbastlib/releases) and use **Install from File…**.
-5. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
-6. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
+5. For a PS/2 socket, add **our own footprint library**. In KiCad's **Preferences > Manage Footprint Libraries**, on the **Global** tab, press the folder button and choose `kicad/library/VintageMatrix.pretty` in this repository. Its nickname must be `VintageMatrix`. Nothing else needs it.
+6. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
+7. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
 
 ## Tests
 
@@ -60,6 +61,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
 | `window.py` | Brings KiCad's board window to the front, on Linux |
+| `library/` | Our own KiCad footprints: [the PS/2 socket](library/README.md) |
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
 | `tests/` | Tests, including the KICAD-010 checks |
 

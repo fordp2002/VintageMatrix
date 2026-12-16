@@ -56,6 +56,20 @@ class DesignTest(unittest.TestCase):
         self.assertEqual(codes(matrix=matrix, controller={"kind": "module", "module": "pico", "pins": pins}), ["PIN_REPEATED", "NO_PIN"])
         self.assertEqual(codes(matrix=matrix, controller={"pins": pins}), [])
 
+    def test_ps2_socket(self):
+        """Covers: FW-043, FW-044"""
+        pins = {"PS2_CLOCK": "D0", "PS2_DATA": "D1"}
+        placed = [{"type": "usb-hid"}, {"type": "ps2", "x": 5, "y": 6}]
+        for controller, found in (({"module": "promicro"}, []), ({"module": "elite_c"}, []), ({"module": "pico"}, ["PS2_SOCKET_UNSUPPORTED"])):
+            self.assertEqual(codes(interfaces=placed, controller={"kind": "module", "pins": pins, **controller}), found)
+        self.assertEqual(design.ps2_socket({"interfaces": placed}), placed[1])
+        self.assertIsNone(design.ps2_socket({"interfaces": [{"type": "ps2"}]}))
+        keys = [{"id": f"k_{n}", "x": n * 19050000, "y": 0, "keycodes": [code]} for n, code in enumerate(("KC_A", "KC_MUTE", "KC_P1", "KC_VOLU", "MS_BTN1"))]
+        for interface, count in (("ps2", 1), ("usb-hid", 0)):
+            found = [d for d in load(keys=keys, interfaces=[{"type": interface}], controller={"kind": "module", "module": "promicro", "pins": pins})[2] if d["code"] == "NOT_ON_PS2"]
+            self.assertEqual(len(found), count)
+            self.assertTrue(all(d["message"].count(",") == 3 and d["severity"] == "warning" for d in found), found)
+
     def test_addressed_matrix(self):
         """Covers: MAT-003, MAT-006, MAT-024, MAT-025, FW-025, FW-026, FW-027, FW-029"""
         d, _, found = design.load(EXAMPLES / "bbc-micro.json")

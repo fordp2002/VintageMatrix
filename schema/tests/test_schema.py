@@ -29,6 +29,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(errors(BARE), [])
         self.assertEqual(errors(EXAMPLE), [])
         self.assertEqual(errors({**BARE, "keys": [{"row": "ROW0", "col": None}]}), [])
+        self.assertEqual(errors({**BARE, "interfaces": [{"type": "ps2"}, {"type": "ps2", "x": 5, "y": 6, "rot": 90}]}), [])
 
     def test_unknown_fields_are_allowed(self):
         """Covers: CON-005, CON-007"""
@@ -37,7 +38,7 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(errors(design), [])
 
     def test_mistakes_are_refused(self):
-        """Covers: CON-002, DIM-001, DIM-002, MAT-003, MAT-012, MAT-020, GUI-028, FW-033"""
+        """Covers: CON-002, DIM-001, DIM-002, MAT-003, MAT-012, MAT-020, GUI-028, FW-033, FW-043"""
         for change in (
             {"format": "other"},
             {"version": 2},
@@ -51,6 +52,8 @@ class SchemaTest(unittest.TestCase):
             {"matrix": {"cols": ["COL0", "COL0"]}},
             {"reference": {"name": "../photo.png"}},
             {"firmware": {"oldSwitches": "yes"}},
+            {"interfaces": [{"type": "ps2", "x": 5}]},
+            {"interfaces": [{"type": "ps2", "x": 5.5, "y": 6}]},
         ):
             with self.subTest(change):
                 self.assertNotEqual(errors({**BARE, **change}), [])

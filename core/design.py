@@ -20,6 +20,9 @@ PITCH = {"mx": (19050000, 19050000), "alps": (19050000, 19050000), "choc": (1800
 CAPS_LOCK, SHIFT_LOCK, SCROLL_LOCK = LIGHTS = ("CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK")  # their names in controller.pins (FW-025, FW-027, FW-029)
 PS2 = ("PS2_CLOCK", "PS2_DATA")  # its lines in controller.pins (FW-030)
 RESERVED = re.compile(rf"(COL|ROW)_BIT[0-9]+|CLOCK|DATA|{'|'.join(PS2 + LIGHTS)}")
+FIVE_VOLT = ("promicro", "elite_c")  # the modules that can have a PS/2 socket beside them (FW-043). A Pro Micro has to be the 5V version
+# QMK's media, system and mouse keycodes, by any of their names: PS/2 doesn't send them (FW-044)
+NOT_ON_PS2 = re.compile(r"MS_\w+|QK_MOUSE_\w+|KC_(MS_\w+|MUTE|AUDIO_\w+|VOL[UD]|MEDIA_\w+|M(NXT|PRV|STP|PLY|SEL|FFD|RWD|AIL|YCM|CTL)|EJCT|CALC(ULATOR)?|MY_COMPUTER|W(SCH|HOM|BAK|FWD|STP|REF|FAV)|WWW_\w+|BRI[UD]|BRIGHTNESS_\w+|CPNL|CONTROL_PANEL|ASST|ASSISTANT|MISSION_CONTROL|LPAD|LAUNCHPAD|PWR|SLEP|WAKE|SYSTEM_(POWER|SLEEP|WAKE))")
 SHIFT_LOCK_KEY = "VM_SHIFT_LOCK"  # the only keycode that isn't QMK's (FW-026)
 
 
@@ -40,6 +43,11 @@ def key_name(key):
 
 def has_ps2(design):
     return any(interface["type"] == "ps2" for interface in design.get("interfaces", []))
+
+
+def ps2_socket(design):
+    """PS/2's entry in interfaces if its socket goes on the board, otherwise None (FW-043)."""
+    return next((i for i in design.get("interfaces", []) if i["type"] == "ps2" and "x" in i and "y" in i), None)
 
 
 def needs_pins(design):
@@ -116,6 +124,12 @@ def check(design):
                 found.append(diagnostic("error", "PIN_REPEATED", f"/controller/pins/{name}", f"{name} and {used[pin]} are both on pin {pin}.", "MAT-006"))
             else:
                 used[pin] = name
+        if ps2_socket(design) and not (design["controller"]["kind"] == "module" and design["controller"].get("module") in FIVE_VOLT):
+            found.append(diagnostic("warning", "PS2_SOCKET_UNSUPPORTED", "/interfaces", "The PS/2 socket only works with a 5V Pro Micro or an Elite-C so far, so it is left off the board.", "FW-043"))
+        if has_ps2(design):
+            unsent = [key_name(key) for key in design["keys"] if any(NOT_ON_PS2.fullmatch(code.strip()) for code in key["keycodes"])]
+            if unsent:
+                found.append(diagnostic("warning", "NOT_ON_PS2", "/keys", f"These do nothing over PS/2, only over USB: {', '.join(unsent)}.", "FW-044"))
     ids, places = set(), {}
     layers = len(design["firmware"]["layers"])
     for n, key in enumerate(design["keys"]):

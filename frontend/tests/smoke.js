@@ -496,6 +496,41 @@ async function testFiles(page)
 	check("PS/2 can be turned on and off", ps2.on && ps2.off === "[{\"type\":\"usb-hid\"},{\"type\":\"serial\",\"baud\":9600}]", ps2);
 	check("PS/2 pins are checked", ps2.before === 0 && ps2.missing === 2 && ps2.repeated === 1 && ps2.reserved, ps2);
 
+	// The PS/2 socket. Covers: FW-043, FW-044, GUI-038, CON-005, CON-015, TEST-009
+	const socket = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const d = M.createExample();
+		const says = text => M.check(d).filter(w => w.message.includes(text)).length;
+		d.matrix.rows.length = 4;
+		d.controller.module = "promicro";
+		d.controller.pins = { ROW0: "D4" };
+		M.setPs2(d, true);
+		const pins = [d.controller.pins.PS2_CLOCK, d.controller.pins.PS2_DATA].join();
+		const none = M.ps2Socket(d) === null;
+		M.setPs2Socket(d, true);
+		d.interfaces[d.interfaces.length - 1].note = "mine";
+		const again = M.normalise(JSON.parse(M.serialise(d)));
+		const entry = again.interfaces.find(i => i.type === "ps2");
+		const file = JSON.parse(M.serialise(d)).interfaces.find(i => i.type === "ps2");
+		const clear = Math.abs(M.ps2Socket(again).x - again.controller.x) > 16000000 && M.ps2Socket(again).x + 7000000 <= again.outline.width;
+		const fine = says("The PS/2 socket only works") + says("do nothing over PS/2");
+		d.keys[0].keycodes[0] = "KC_AUDIO_VOL_UP";
+		const unsent = says("do nothing over PS/2");
+		d.controller.module = "pico";
+		const pico = M.ps2Socket(d) === null && says("The PS/2 socket only works") === 1;
+		const taken = M.createExample();
+		taken.controller.module = "promicro";
+		taken.controller.pins = { ROW0: "D0" };
+		M.setPs2(taken, true);
+		const wrong = VM.KEYCODES_DATA.filter(k => [k[0]].concat(k[3] ? k[3].split(" ") : []).some(n => M.NOT_ON_PS2.test(n) !== (["media", "system", "mouse"].indexOf(k[1]) >= 0))).map(k => k[0]);
+		return { pins, none, clear, note: entry.note, rot: "rot" in file, whole: Number.isInteger(file.x) && Number.isInteger(file.y), fine, unsent, pico, free: !taken.controller.pins.PS2_CLOCK && taken.controller.pins.PS2_DATA === "D1", wrong };
+	});
+	check("turning PS/2 on fills in its usual pins if they are free", socket.pins === "D0,D1" && socket.free, socket);
+	check("the PS/2 socket is kept in the file, without its defaults", socket.none && socket.clear && socket.note === "mine" && !socket.rot && socket.whole, socket);
+	check("the PS/2 socket is only for 5V modules", socket.pico, socket);
+	check("keys that PS/2 doesn't have are listed", socket.fine === 0 && socket.unsent === 1 && socket.wrong.length === 0, socket);
+
 	// Covers: FW-033, CON-015
 	const switches = await page.evaluate(() =>
 	{
@@ -699,6 +734,45 @@ async function testFiles(page)
 	await testBoardOutline(page);
 	await testKeycodePicker(page);
 	await testFiles(page);
+
+	// The same by hand. Covers: GUI-004, GUI-038
+	await page.evaluate(() =>
+	{
+		const d = VM.model.createExample();
+		d.controller.module = "promicro";
+		d.controller.pins = {};
+		VM.store.load(d);
+		VM.canvas.fit();
+		VM.settings.open("connections");
+	});
+	await page.click("#dlg-settings >> text=USB or PS/2");
+	await page.click("#dlg-settings >> text=Put the PS/2 socket on the board");
+	await page.keyboard.press("Escape");
+	const start = await page.evaluate(() => Object.assign({}, VM.model.ps2Socket(VM.store.state.doc)));
+	const at = await page.locator(".socket circle").first().boundingBox();
+	await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(at.x + at.width / 2 + 20, at.y + at.height / 2 + 60, { steps: 5 });
+	await page.mouse.up();
+	await page.keyboard.press("r");
+	const end = await page.evaluate(() => ({ at: Object.assign({}, VM.model.ps2Socket(VM.store.state.doc)), selection: VM.store.state.selection.slice(), title: document.querySelector("#inspector h2").textContent }));
+	if (process.env.SHOT)
+	{
+		await page.screenshot({ path: process.env.SHOT + "-canvas.png" });
+		await page.evaluate(() => VM.settings.open("connections"));
+		await page.screenshot({ path: process.env.SHOT + "-settings.png" });
+		await page.keyboard.press("Escape");
+	}
+	check("the PS/2 socket is moved, turned and edited like the controller", end.at.y > start.y && end.at.rot === 90 && end.selection.join() === "ps2" && end.title === "PS/2 socket", { start, end });
+	const undone = await page.evaluate(() =>
+	{
+		VM.store.undo();
+		VM.store.undo();
+		const moved = Object.assign({}, VM.model.ps2Socket(VM.store.state.doc));
+		VM.store.undo();
+		return { moved, gone: VM.model.ps2Socket(VM.store.state.doc) === null, selection: VM.store.state.selection.length };
+	});
+	check("each step with the PS/2 socket can be undone", undone.moved.x === start.x && undone.moved.y === start.y && undone.gone && undone.selection === 0, undone);
 
 	check("still no page errors", errors.length === 0, errors);
 	await browser.close();

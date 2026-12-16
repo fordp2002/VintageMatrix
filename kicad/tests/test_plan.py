@@ -87,6 +87,25 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((parts([], controller=off_board), codes([], controller=off_board)), ({}, []))
         self.assertIn(("warning", "CONTROLLER_NOT_PLACED"), codes([], controller={"kind": "mcu", "mcu": "RP2040", "x": 0, "y": 0}))
 
+    def test_ps2_socket(self):
+        """Covers: PCB-022, PCB-056, FW-043"""
+        controller = {"kind": "module", "module": "promicro", "x": U, "y": U, "pins": {"ROW0": "B5", "PS2_CLOCK": "D0", "PS2_DATA": "D1"}}
+        tag, matrix_only = "controller:promicro/module", {"B5": "ROW0"}
+        placed = {"type": "ps2", "x": 5 * U, "y": 2 * U}
+        found = parts([], controller=controller, interfaces=[placed])
+        self.assertEqual(sorted(found), [tag, "interface:ps2/diode", "interface:ps2/socket"])
+        socket, diode = found["interface:ps2/socket"], found["interface:ps2/diode"]
+        self.assertEqual((socket.x, socket.y, socket.rot), (5 * U, 2 * U, 0))
+        self.assertEqual(socket.nets, {"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"})
+        self.assertEqual(diode.nets, {"1": "+5V", "2": "PS2_5V"})  # its cathode is towards the controller
+        self.assertEqual(found[tag].pins, {**matrix_only, "D0": "PS2_CLOCK", "D1": "PS2_DATA", "GND": "GND", "VCC": "+5V"})
+        diode = parts([], controller=controller, interfaces=[{**placed, "rot": 90}])["interface:ps2/diode"]
+        self.assertEqual((diode.x - 5 * U, diode.y - 2 * U, diode.rot), (11000000, 5080000, 90))
+        # nothing is added without a position, or for a controller that can't have the socket
+        found = parts([], controller=controller, interfaces=[{"type": "ps2"}])
+        self.assertEqual((list(found), found[tag].pins), ([tag], matrix_only))
+        self.assertEqual(list(parts([], controller={**controller, "module": "pico"}, interfaces=[placed])), ["controller:pico/module"])
+
     def test_outline(self):
         """Covers: KEY-007"""
         self.assertEqual(outline(design([], outline={"width": 5, "height": 6})), (5, 6))
