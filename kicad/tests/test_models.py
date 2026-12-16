@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from kicad import models
+from kicad.plan import MODULES, SOCKET_DIODE, STABILISERS
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "schema" / "design.schema.json").read_text(encoding="utf-8"))
 KEY = SCHEMA["$defs"]["key"]["properties"]
@@ -39,6 +40,19 @@ class ModelsTest(unittest.TestCase):
                 with self.subTest(switch=switch, cap=cap):
                     for solid in models.keycap(switch, cap, PITCH):
                         self.check_solid(*solid[1:])
+
+    def test_every_other_part(self):
+        """Covers: PCB-051"""
+        made = {f"stabiliser {switch} {cap}": models.stabiliser(switch, cap) for switch, cap in STABILISERS}
+        made |= {module: models.controller(module) for module in MODULES}
+        made["socket"] = models.ps2_socket()
+        for footprint in ("Diode_SMD:D_SOD-123", "Diode_SMD:D_SOD-323_HandSoldering", "Diode_SMD:D_SMA", "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal", SOCKET_DIODE[1]):
+            made[footprint] = models.diode(footprint)[1]
+        for name, solids in made.items():
+            for n, solid in enumerate(solids):
+                with self.subTest(part=name, solid=n):
+                    self.check_solid(*solid[1:])
+        self.assertIsNone(models.diode("Diode_SMD:D_SOT-23"))
 
     def test_keycaps_follow_the_pitch(self):
         """Covers: PCB-051, DIM-012"""

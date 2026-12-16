@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from core.design import load
-from kicad.plan import outline, plan
+from kicad.plan import MODULES, outline, plan
 
 U = 19050000
 
@@ -105,6 +105,16 @@ class PlanTest(unittest.TestCase):
         found = parts([], controller=controller, interfaces=[{"type": "ps2"}])
         self.assertEqual((list(found), found[tag].pins), ([tag], matrix_only))
         self.assertEqual(list(parts([], controller={**controller, "module": "pico"}, interfaces=[placed])), ["controller:pico/module"])
+
+    def test_everything_has_a_3d_model(self):
+        """Covers: PCB-051"""
+        for module in MODULES:
+            controller = {"kind": "module", "module": module, "x": U, "y": U}
+            for switch in ("mx", "alps", "choc"):
+                keys = [key(n, id=f"k_{n}", col="COL0", switch=switch, keycap=cap) for n, cap in enumerate(("1u", "2u", "2u-v", "6.25u", "iso-enter"))]
+                for tag, part in parts(keys, controller=controller, interfaces=[{"type": "ps2", "x": 0, "y": 0}]).items():
+                    with self.subTest(tag=tag):
+                        self.assertTrue(part.models)
 
     def test_outline(self):
         """Covers: KEY-007"""

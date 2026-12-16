@@ -12,7 +12,7 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
 
 **If the project is open in KiCad**, the changes are made there, in front of you (KICAD-008). Have the **board** open; the schematic is opened for you. The KiCad API must be on, in KiCad's **Preferences > Plugins > Enable KiCad API**. Your open work is saved before the update and again after it, and if the update fails KiCad goes back to the first save (KICAD-020). If the project isn't open, a KiCad without a window does the work.
 
-**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. A design with a PS/2 socket also gets the socket and its diode, connected to the controller (PCB-056). The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). On a new board the design's outline rectangle is drawn too, in the middle of the paper. After that the outline is the board's: change it, add cut-outs or import a DXF in KiCad, and VintageMatrix leaves it alone (PCB-006, PCB-044). Each update reads it back for the design screen (KEY-029). Switches and keycaps have 3D models, for KiCad's 3D viewer and its STEP export.
+**What it does so far:** switches, a diode for each key (on the back of the board), stabilisers and the controller module (Pico, Pro Micro or Elite-C), drawn on their own schematic sheet, connected, and placed on the board. A design with a PS/2 socket also gets the socket and its diode, connected to the controller (PCB-056). The sheet is laid out as the keyboard, with each key's legend, and lines for the columns and rows (SCH-013). The date in its title block, and in the board's, is when the design was last saved (KICAD-017). On a new board the design's outline rectangle is drawn too, in the middle of the paper. After that the outline is the board's: change it, add cut-outs or import a DXF in KiCad, and VintageMatrix leaves it alone (PCB-006, PCB-044). Each update reads it back for the design screen (KEY-029). Every part has a 3D model, for KiCad's 3D viewer and its STEP export.
 
 **Autorouting:** if **Autoroute on update** is ticked in the design, [Freerouting](https://www.freerouting.app/) then adds the missing tracks. It runs on your own computer, and the board isn't sent anywhere (PCB-033). It never changes or removes tracks that are already there (PCB-053). To have it start again, delete the tracks in KiCad and save, then update. It stops after ten minutes and keeps what it has done. If the board has copper zones, refill them in KiCad afterwards (press B).
 
@@ -49,7 +49,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 |---|---|
 | `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
 | `arrange.py` | Where each key goes on the schematic. Doesn't use KiCad |
-| `models.py` | Makes the 3D models of switches and keycaps. Doesn't use KiCad |
+| `models.py` | Makes the 3D models of every part. Doesn't use KiCad |
 | `update.py` | Brings a KiCad project into line with the plan |
 | `route.py` | Autorouting: runs Freerouting |
 | `__main__.py` | The command above |
@@ -62,7 +62,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 
 ## Things to know about KiCad
 
-- **Diodes and the Pico use KiCad's own 3D models**, which some KiCad packages leave out. They only show if those models are installed. The Pro Micro and Elite-C have none.
+- **Some KiCad packages leave out KiCad's own 3D models**, such as Ubuntu's nightly. So VintageMatrix makes its own for every part, in the project's `vintagematrix.3dshapes` folder. Only a diode in a package it doesn't know uses its library's.
 - **The API only reaches open editors.** With just the project manager open, it can't see or open anything. The board editor can open the schematic, but not the other way round.
 - **Don't group changes into a commit** to make them one undo step. A symbol placed in a commit can't be changed in it, and moved footprints can be duplicated.
 - **KiCad gives the board's project folder without its final slash**, and then doesn't recognise it. The adapter adds the slash.

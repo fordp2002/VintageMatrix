@@ -67,7 +67,7 @@ class Part:
     back: bool = False      # on the back of the board
     nets: dict = field(default_factory=dict)  # pin number to net name; absent pins aren't connected
     pins: dict = field(default_factory=dict)  # controllers only: pin name, QMK's or one in POWER, to net name
-    models: dict = field(default_factory=dict)  # 3D model file name to its contents, for parts whose library has none
+    models: dict = field(default_factory=dict)  # 3D model file name to its contents, used instead of its library's
     legend: str = ""        # switches only: the key's main legend
     ref: str = ""           # controllers only: the reference the design asks for
 
@@ -114,6 +114,19 @@ def _cap_model(kind, cap, pitch_x, pitch_y):
     return models.step(f"cap-{kind}-{cap}", models.keycap(kind, cap, (pitch_x / 1e6, pitch_y / 1e6)))
 
 
+@cache
+def _model(name, make, *of):
+    """The 3D model of one of the other parts, as {file name: contents}."""
+    return {f"{name}.step": models.step(name, make(*of))}
+
+
+@cache
+def _diode_model(footprint):
+    """A diode's 3D model. One with a package we don't know keeps its library's."""
+    found = models.diode(footprint)
+    return {f"diode-{found[0]}.step": models.step(f"diode-{found[0]}", found[1])} if found else {}
+
+
 def _controller(design, controller):
     symbol, footprint = MODULES[controller["module"]]
     lines = [*design["matrix"]["rows"], *design["matrix"]["cols"]]
@@ -123,7 +136,7 @@ def _controller(design, controller):
     ref = controller.get("ref", "")
     if not re.fullmatch(r"[A-Za-z_]+[0-9]+", ref):  # KiCad needs letters, then a number
         ref = "U1"
-    return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref)
+    return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref, models=_model(f"controller-{controller['module']}", models.controller, controller["module"]))
 
 
 def _has_socket(design):
@@ -139,8 +152,8 @@ def _socket(design):
     x, y, rot = at["x"], at["y"], at.get("rot", 0) % 360
     dx, dy = turned(*SOCKET_DIODE_AT, rot)
     return [
-        Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}),
-        Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, (rot + SOCKET_DIODE_ROT) % 360, nets={"1": "+5V", "2": "PS2_5V"}),  # pad 1 is the cathode
+        Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}, models=_model("ps2-socket", models.ps2_socket)),
+        Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, (rot + SOCKET_DIODE_ROT) % 360, nets={"1": "+5V", "2": "PS2_5V"}, models=_diode_model(SOCKET_DIODE[1])),  # pad 1 is the cathode
     ]
 
 
@@ -169,7 +182,7 @@ def _key(design, key, diodes):
     if diodes and key["diode"] and "unconnected" not in (row, col):  # KEY-012, KEY-018
         offset = design["diode"]["offset"]
         dx, dy = turned(offset["x"], offset["y"], rot)
-        diode = Part(f"{tag}/diode", "Device:D", "D", design["diode"]["footprint"], x + dx, y + dy, (rot + offset["rot"]) % 360, back=True)
+        diode = Part(f"{tag}/diode", "Device:D", "D", design["diode"]["footprint"], x + dx, y + dy, (rot + offset["rot"]) % 360, back=True, models=_diode_model(design["diode"]["footprint"]))
         parts.append(diode)
         if connected(row) and connected(col):
             # column, switch, diode, row. Pad 1 of a diode is its cathode (PCB-036).
@@ -180,5 +193,5 @@ def _key(design, key, diodes):
         switch.nets["2"] = row
     if (key["switch"], key["keycap"]) in STABILISERS:
         footprint, turn = STABILISERS[key["switch"], key["keycap"]]
-        parts.append(Part(f"{tag}/stab", STABILISER_SYMBOLS[key["switch"]], "ST", footprint, x, y, (rot + turn) % 360))
+        parts.append(Part(f"{tag}/stab", STABILISER_SYMBOLS[key["switch"]], "ST", footprint, x, y, (rot + turn) % 360, models=_model(f"stabiliser-{key['switch']}-{key['keycap']}", models.stabiliser, key["switch"], key["keycap"])))
     return parts
