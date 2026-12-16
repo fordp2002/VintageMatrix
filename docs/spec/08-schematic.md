@@ -14,9 +14,9 @@ All KiCad interaction goes through KiCad's Python API ([14-kicad](14-kicad.md)).
 ## Requirements
 
 - **SCH-001** [Decided] Output is a **multi-sheet KiCad schematic**, one sheet per application/module (e.g. key matrix, controller, PS/2 interface, serial interface).
-- **SCH-002** [Decided] Each generated sheet is the file `vintagematrix-<module>.kicad_sch`, has the sheet name `VintageMatrix <module>` ([Q04](../decisions/Q04-sheet-naming.md)), and carries a provenance block ([11-provenance](11-provenance.md)).
+- **SCH-002** [Decided] The generated sheet is the file `<project>-auto.kicad_sch`, such as `zx81-auto.kicad_sch` beside the root sheet `zx81.kicad_sch`, has the sheet name `Auto-generated` ([Q04](../decisions/Q04-sheet-naming.md)), and carries a provenance block ([11-provenance](11-provenance.md)).
 - **SCH-003** [Decided] The tool MUST NOT modify, move, or delete any sheet it did not generate. The one exception is placing its sheet symbols on the root sheet (SCH-012).
-- **SCH-004** [Proposed] A sheet counts as generated only if **both** its file name matches the convention (SCH-002) **and** it carries a valid provenance block.
+- **SCH-004** [Proposed] The generated sheet is found by its file name (SCH-002), or by its old name `vintagematrix-matrix.kicad_sch` in projects made before 2026-12-16, which keep it. If neither is there, such as after the project was renamed, it is found by its provenance block. Either way it **must carry the provenance block** to be changed.
 - **SCH-005** [Proposed] If a sheet's file name matches but its provenance block is missing or altered, the generator MUST refuse to overwrite it and report a diagnostic. The same applies to a file with that name that isn't part of the schematic.
 - **SCH-006** [Decided] Generated sheets connect to user sheets only through **global labels** carrying the row and column net names (PCB-016) and those of the PS/2 socket (PCB-056), so users can wire their own sheets to them without editing them.
 - **SCH-007** [Decided] Connectivity comes from the matrix (MAT-001).

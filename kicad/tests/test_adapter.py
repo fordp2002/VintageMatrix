@@ -158,7 +158,7 @@ class AdapterTest(unittest.TestCase):
             if self.sheet.is_from(symbol, "Device:D"):
                 self.sheet.change(symbol, "Device:D", DIODE, symbol.position.x, symbol.position.y, rot=180)
         self.project.save()
-        text = (self.path.parent / "vintagematrix-matrix.kicad_sch").read_text(encoding="utf-8")
+        text = (self.path.parent / self.project.sheet_file).read_text(encoding="utf-8")
         self.assertEqual(text.count('(lib_id "Device:D")'), 2)
         self.assertEqual(text.count('(lib_id "Switch:SW_Push")'), 2)
 

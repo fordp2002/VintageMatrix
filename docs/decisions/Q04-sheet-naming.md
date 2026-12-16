@@ -30,4 +30,6 @@ These candidates are not exhaustive and are not recommendations.
 
 ## Decision
 
-**The file is `vintagematrix-<module>.kicad_sch` and the sheet name is `VintageMatrix <module>`**, for example `vintagematrix-matrix.kicad_sch` (SCH-002).
+**2026-12-16: the file is `<project>-auto.kicad_sch` and the sheet name is `Auto-generated`** (SCH-002), for example `zx81-auto.kicad_sch`. The first name, below, was the same in every project and said little about the sheet. The whole project is a keyboard, so the name only has to say that the sheet is generated. There is one generated sheet. If there are ever more, their names need deciding.
+
+**2026-12-07, replaced:** the file is `vintagematrix-<module>.kicad_sch` and the sheet name is `VintageMatrix <module>`, for example `vintagematrix-matrix.kicad_sch` (SCH-002).

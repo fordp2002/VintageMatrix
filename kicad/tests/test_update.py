@@ -18,7 +18,7 @@ from kipy.schematic_types import GlobalLabel
 from kicad import libraries
 from kicad import route as router
 from kicad import update as updater
-from kicad.adapter import KiCadError, Project, find_kicad_cli
+from kicad.adapter import OLD_SHEET_FILE, KiCadError, Project, find_kicad_cli
 from kicad.tests.test_plan import BASE, U, key, parts
 
 
@@ -362,22 +362,35 @@ class UpdateTest(unittest.TestCase):
         """Covers: SCH-012"""
         self.update([key(0)])
         root = self.path.with_suffix(".kicad_sch")
-        root.write_text(root.read_text(encoding="utf-8").replace("VintageMatrix matrix", "Keys"), encoding="utf-8")
+        root.write_text(root.read_text(encoding="utf-8").replace("Auto-generated", "Keys"), encoding="utf-8")
         self.assertEqual(self.update([key(0)]), {})
-        self.assertNotIn("VintageMatrix matrix", root.read_text(encoding="utf-8"))
+        self.assertNotIn("Auto-generated", root.read_text(encoding="utf-8"))
+
+    def test_sheets_with_other_file_names(self):
+        """Projects made before the name changed, and renamed ones. Covers: SCH-002, SCH-004"""
+        self.update([key(0)])
+        root, sheet = self.path.with_suffix(".kicad_sch"), self.path.parent / "design-auto.kicad_sch"
+        self.assertTrue(sheet.exists())
+        for name in (OLD_SHEET_FILE, "before-auto.kicad_sch"):
+            root.write_text(root.read_text(encoding="utf-8").replace(sheet.name, name), encoding="utf-8")
+            sheet = sheet.rename(sheet.with_name(name))
+            self.assertEqual(self.update([key(0)]), {})
+            self.assertEqual(self.update([key(0), key(1)])["PART_ADDED"], ["key:k_1/diode", "key:k_1/switch"])
+            self.assertEqual(set(self.update([key(0)])), {"PART_REMOVED"})
+            self.assertEqual([p.name for p in sorted(self.path.parent.glob("*.kicad_sch"))], sorted([root.name, name]))
 
     def test_a_sheet_that_is_not_ours(self):
         """Covers: SCH-005"""
         with Project(self.path) as project:
             project.add_sheet(50800000, 25400000)
             project.save()
-        before = (self.path.parent / updater.SHEET_FILE).read_bytes()
+        before = (self.path.parent / "design-auto.kicad_sch").read_bytes()
         self.assertEqual(self.update([key(0)]), {"SHEET_NOT_OURS": [""]})
-        self.assertEqual((self.path.parent / updater.SHEET_FILE).read_bytes(), before)
+        self.assertEqual((self.path.parent / "design-auto.kicad_sch").read_bytes(), before)
 
     def test_a_sheet_file_from_elsewhere(self):
         """Covers: SCH-005"""
-        other = self.path.parent / updater.SHEET_FILE
+        other = self.path.parent / "design-auto.kicad_sch"
         other.parent.mkdir()
         other.write_text("something else", encoding="utf-8")
         self.assertEqual(self.update([key(0)]), {"SHEET_NOT_IN_SCHEMATIC": [""]})

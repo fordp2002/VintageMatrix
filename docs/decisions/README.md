@@ -7,7 +7,7 @@ Each open question lives in its own file, so settling one is a small, reviewable
 | [Q01](Q01-positioning.md) | One-sentence positioning of the app | **Decided** |
 | [Q02](Q02-app-stack.md) | App stack and GUI choice | **Decided** (amended): desktop program in Python (pywebview) showing a plain HTML/JS front end |
 | [Q03](Q03-config-layout.md) | Config layout: single JSON vs. root + fragments | **Decided**: one minimal file |
-| [Q04](Q04-sheet-naming.md) | Sheet naming convention format | **Decided**: `vintagematrix-<module>.kicad_sch` |
+| [Q04](Q04-sheet-naming.md) | Sheet naming convention format | **Decided**: `<project>-auto.kicad_sch` |
 | [Q05](Q05-provenance-contents.md) | Provenance block contents | **Decided**: + design fingerprint, no timestamp |
 | [Q06](Q06-reference-image-calibration.md) | Reference-image calibration method | **Decided**: two points + known distance |
 | [Q07](Q07-rotation-z.md) | Rotation / z in the position model | **Decided**: rotation property, no z |
