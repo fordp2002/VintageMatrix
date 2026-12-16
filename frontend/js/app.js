@@ -415,7 +415,7 @@ VM.app = (function ()
 		return k ? { x: k.x, y: k.y } : { x: 0, y: 0 };
 	}
 
-	// Keycaps the scroll wheel steps through while adding keys.
+	// Keycaps the scroll wheel steps through, narrowest first.
 	const WHEEL_CAPS = ["1u", "1.25u", "1.5u", "1.75u", "2u", "2.25u", "2.75u", "6.25u"];
 
 	function addKeycap()
@@ -423,20 +423,44 @@ VM.app = (function ()
 		return addSession && addSession.keycap ? addSession.keycap : S.state.doc.defaults.keycap;
 	}
 
-	function stepAddWidth(dir)
+	// The next wider (dir 1) or narrower (dir -1) keycap, or the same one if there is none.
+	function steppedKeycap(id, dir)
 	{
-		if (!addSession)
+		const w = M.keycap(id).w;
+		const further = WHEEL_CAPS.filter(function (cap) { return (M.keycap(cap).w - w) * dir > 0; });
+		return (dir > 0 ? further[0] : further[further.length - 1]) || id;
+	}
+
+	// The one key whose width the wheel changes, or null. It is none while the wheel is needed for zooming in another mode.
+	function wheelKey()
+	{
+		const st = S.state;
+		return st.selection.length === 1 && !st.alloc && !st.calib && !st.presetMode ? S.key(st.selection[0]) || null : null;
+	}
+
+	// Whether the wheel changes a width now: the new key's while adding keys, otherwise the selected key's (GUI-039).
+	function wheelSetsWidth()
+	{
+		return !!addSession || !!wheelKey();
+	}
+
+	function stepWidth(dir)
+	{
+		if (addSession)
 		{
+			addSession.keycap = steppedKeycap(addKeycap(), dir);
+			S.notify("view");
 			return;
 		}
-		let i = WHEEL_CAPS.indexOf(addKeycap());
-		if (i < 0)
+		const key = wheelKey();
+		const cap = key ? steppedKeycap(key.keycap, dir) : null;
+		if (key && cap !== key.keycap)
 		{
-			i = 0;
+			S.commit("Set keycap", function (doc)
+			{
+				doc.keys.find(function (k) { return k.id === key.id; }).keycap = cap;
+			});
 		}
-		i = Math.max(0, Math.min(WHEEL_CAPS.length - 1, i + dir));
-		addSession.keycap = WHEEL_CAPS[i];
-		S.notify("view");
 	}
 
 	/*
@@ -1016,7 +1040,8 @@ VM.app = (function ()
 		gridOrigin: gridOrigin,
 		placement: placement,
 		addKeycap: addKeycap,
-		stepAddWidth: stepAddWidth,
+		wheelSetsWidth: wheelSetsWidth,
+		stepWidth: stepWidth,
 		exitModes: exitModes,
 		swapUnits: swapUnits,
 		setDisplay: setDisplay,

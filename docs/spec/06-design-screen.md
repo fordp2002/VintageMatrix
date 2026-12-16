@@ -21,6 +21,7 @@
 - **GUI-003** [Decided] The canvas shows the PCB outline (the board's own once it has been read back, KEY-029, otherwise the design's starting rectangle), the keys, any controllers placed on it (modules or discrete MCUs, GUI-014), row/column diodes (GUI-017), and an optional scaled reference image beneath them.
 - **GUI-004** [Decided] **Several objects can be selected**, by Shift+click or by dragging a box, and moved or edited together. In the properties panel, a field that differs between them shows "mixed", and setting it sets all of them.
 - **GUI-005** [Decided] A **properties panel** shows and edits the exact fields of the selected object, including arbitrary off-grid positions.
+- **GUI-039** [Decided] The **mouse wheel changes a key's width** while adding keys, and whenever exactly one key is selected. It steps through the standard widths, and the selected key's centre stays where it is. Otherwise, and always with Ctrl held, the wheel zooms. [Proposed] It also zooms while allocating rows and columns, placing a preset or measuring the reference image.
 
 - **GUI-024** [Proposed] Keys are drawn as vector graphics generated from the design data (keycap, legend, rotation), with no per-key image files. SVG is the natural fit for the web UI.
 

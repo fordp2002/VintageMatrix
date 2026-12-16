@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-16 | The mouse wheel changes the width of the only selected key, as it does while adding keys (GUI-039 decided). |
 | 0.6 | 2026-12-16 | A PS/2 socket on the board for 5V controllers, with its diode, already connected ([proposal 0009](../features/0009-ps2-socket.md); PCB-022 and SCH-006 changed; FW-043, FW-044, PCB-056 and GUI-038 decided; SCH-014 proposed; Q17 partly decided). |
 | 0.6 | 2026-12-15 | Update KiCad works in the KiCad the user has open ([proposal 0008](../features/0008-work-with-open-kicad.md); KICAD-008, KICAD-015, GUI-030 and KEY-029 changed; KICAD-019 and GUI-037 proposed; KICAD-020 decided; checks 10 to 12 added to KICAD-010). |
 | 0.6 | 2026-12-09 | The board's outline is read back from KiCad at each Update KiCad, kept in `outline.pcb`, drawn, and used for the keys-outside check (KEY-029 built). |

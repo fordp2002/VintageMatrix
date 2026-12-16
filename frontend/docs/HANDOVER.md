@@ -25,7 +25,7 @@ The front end is complete for designing: it creates, opens, edits and saves a de
 
 | Area | State |
 |---|---|
-| Keys | Add mode (A key), touch placement, drag with the same rules (Alt drags freely), nudge, duplicate, rotate, wheel steps the width while adding |
+| Keys | Add mode (A key), touch placement, drag with the same rules (Alt drags freely), nudge, duplicate, rotate, wheel steps the width while adding, or of the only selected key (GUI-039) |
 | Units | Exact nm storage; in, mm and keys systems; swap with Ctrl+U or by clicking the grey line; per-system grid lists |
 | Alignment | The last single-selected key becomes the reference key and the temporary grid origin |
 | Matrix | Row and column allocation mode, diodes, controller pins with checks |

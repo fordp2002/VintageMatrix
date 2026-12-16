@@ -11,7 +11,8 @@
  *
  * Mouse: click to select, Shift/Ctrl+click to add, drag to move (hold Alt
  * to move without snapping), drag on empty board to select an area,
- * middle-drag or Space+drag to pan, wheel to zoom.
+ * middle-drag or Space+drag to pan, wheel to zoom,
+ * or to change the width of a new key or the only selected one.
  */
 "use strict";
 
@@ -847,14 +848,14 @@ VM.canvas = (function ()
 	function onWheel(e)
 	{
 		e.preventDefault();
-		if (S.state.addMode && !e.ctrlKey && !e.metaKey)
+		if (!drag && !e.ctrlKey && !e.metaKey && VM.app.wheelSetsWidth())
 		{
-			// while adding keys the wheel changes the new key's width, one size per notch
+			// the wheel changes the new or selected key's width, one size per notch (GUI-039)
 			// (touchpads send many small events, so they're added up first)
 			wheelSum += e.deltaY;
 			if (Math.abs(wheelSum) >= 60 || e.deltaMode !== 0)
 			{
-				VM.app.stepAddWidth(wheelSum > 0 ? -1 : 1);
+				VM.app.stepWidth(wheelSum > 0 ? -1 : 1);
 				wheelSum = 0;
 			}
 			return;

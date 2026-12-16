@@ -774,6 +774,39 @@ async function testFiles(page)
 	});
 	check("each step with the PS/2 socket can be undone", undone.moved.x === start.x && undone.moved.y === start.y && undone.gone && undone.selection === 0, undone);
 
+	// The wheel and one selected key. Covers: GUI-039
+	const wheel = { x: at.x, y: at.y };
+	await page.mouse.move(wheel.x, wheel.y);
+	const before = await page.evaluate(() =>
+	{
+		const keys = VM.store.state.doc.keys;
+		keys[0].keycap = "1u";
+		keys[1].keycap = "iso-enter";
+		VM.store.select([keys[0].id]);
+		return { x: keys[0].x, box: document.querySelector("#canvas").getAttribute("viewBox") };
+	});
+	const look = () => page.evaluate(() => ({ cap: VM.store.state.doc.keys[0].keycap, iso: VM.store.state.doc.keys[1].keycap, x: VM.store.state.doc.keys[0].x, box: document.querySelector("#canvas").getAttribute("viewBox") }));
+	const scroll = async dy =>
+	{
+		await page.mouse.wheel(0, dy);
+		await page.waitForTimeout(80);
+		return look();
+	};
+	const wider = [await scroll(-100), await scroll(-100)];
+	const narrower = [await scroll(100), await scroll(100), await scroll(100)];
+	check("the wheel changes the selected key's width, and doesn't zoom", wider.map(w => w.cap).join() === "1.25u,1.5u" && narrower.map(w => w.cap).join() === "1.25u,1u,1u" && [...wider, ...narrower].every(w => w.x === before.x && w.box === before.box), { before, wider, narrower });
+	await page.evaluate(() => VM.store.undo());
+	check("a wheel step can be undone", (await look()).cap === "1.25u", await look());
+	await page.keyboard.down("Control");
+	const zoomed = await scroll(-100);
+	await page.keyboard.up("Control");
+	check("Ctrl and the wheel zoom with a key selected", zoomed.cap === "1.25u" && zoomed.box !== before.box, zoomed);
+	await page.evaluate(() => VM.store.select([VM.store.state.doc.keys[1].id]));
+	check("an ISO Enter steps to the next width", (await scroll(-100)).iso === "1.5u", await look());
+	await page.evaluate(() => VM.store.select(VM.store.state.doc.keys.slice(0, 2).map(k => k.id)));
+	const two = [await look(), await scroll(-100)];
+	check("with two keys selected the wheel zooms", two[0].cap === two[1].cap && two[0].iso === two[1].iso && two[0].box !== two[1].box, two);
+
 	check("still no page errors", errors.length === 0, errors);
 	await browser.close();
 	console.log(failures ? failures + " failed" : "All passed");
