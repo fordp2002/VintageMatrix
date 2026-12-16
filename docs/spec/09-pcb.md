@@ -12,7 +12,7 @@ All PCB reads and writes go through KiCad's Python API ([14-kicad](14-kicad.md))
 ## Placement
 
 - **PCB-001** [Decided] Switch footprints are placed at each key's stem centre (KEY-001), in nanometres (DIM-010).
-- **PCB-047** [Decided] Switch footprints come from **marbastlib**, which the user installs through KiCad's Plugin and Content Manager ([Q21](../decisions/Q21-switch-footprints.md)). If it is missing, the update is refused with a message saying how to install it.
+- **PCB-047** [Decided] Switch footprints come from **marbastlib**, which `kicad/setup.sh` downloads at a fixed version and each project is given (KICAD-021, [Q21](../decisions/Q21-switch-footprints.md)). If it is missing, the update is refused with a message saying what to do.
 - **PCB-051** [Decided] Switches and keycaps have **3D models** in KiCad. [Proposed] marbastlib has none, so VintageMatrix makes its own simple ones for every switch and keycap in the built-in lists (KEY-020), sized by the design's pitch (DIM-012). They are STEP files, so they also appear in KiCad's STEP export. They go in the project's `vintagematrix.3dshapes` folder, so the project can be moved or shared, and are generated files (PROV-001). Row angle, homing marks and legends are not shown (KEY-021).
 - **PCB-002** [Decided] Per-key modules are placed relative to the stem centre (KEY-002).
 - **PCB-003** [Decided] Connectivity of managed elements comes from the matrix (MAT-001). The PCB generator does not infer connectivity, and no netlist file is involved (PCB-016).

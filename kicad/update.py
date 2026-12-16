@@ -12,6 +12,7 @@ from pathlib import Path
 
 from core.design import VERSION, diagnostic, has_errors, load
 
+from . import libraries
 from .adapter import GRID, SHEET_FILE, ApiProblem, KiCadError, OpenBoard, Project
 from .arrange import arrange, runs
 from .plan import between, outline, plan
@@ -61,7 +62,11 @@ def update_and_read(design_path, project_path):
     if has_errors(found):
         return _failed(found)
     try:
+        new_libraries = libraries.add_to(Path(project_path).absolute().parent)  # before KiCad opens the project, as that is when it reads them
         with Project(project_path) as project:
+            missing = _missing(project, parts, new_libraries)
+            if missing:
+                return _failed([*found, missing])
             if project.is_users:
                 project.save()  # the user's work so far, so that a failed update can go back to it (KICAD-020)
             try:
@@ -69,7 +74,7 @@ def update_and_read(design_path, project_path):
             except BaseException as e:
                 _go_back(project, e)
                 raise
-    except KiCadError as e:
+    except (KiCadError, libraries.LibraryListError) as e:
         return _failed([*found, diagnostic("error", "KICAD", "", str(e), "KICAD-009")])
     except ApiProblem as e:
         return _failed([*found, diagnostic("error", "KICAD", "", f"KiCad reported a problem, so nothing was changed: {e}", "KICAD-009")])
@@ -102,6 +107,20 @@ def _update_and_save(project, design, parts, fingerprint, found):
     if skipped:
         changes.append(diagnostic("warning", "OUTLINE_SHAPES_NOT_READ", "/outline", f"The board edge has shapes the design screen can't show ({', '.join(sorted(set(skipped)))}). They are still on the board.", "KEY-029"))
     return {"diagnostics": found + changes, "outline": _from_origin(shapes, project.origin()), "open": project.is_users}
+
+
+def _missing(project, parts, new_libraries):
+    """An error if KiCad can't find some of the footprints, otherwise None (PCB-047)."""
+    missing = project.missing_footprints({p.footprint for p in parts})
+    if not missing:
+        return None
+    if not any("marbastlib" in m or "VintageMatrix" in m for m in missing):
+        hint = "Open KiCad 11 once, accept its default libraries, and try again."
+    elif project.is_users and new_libraries:
+        hint = "VintageMatrix has just added its libraries to this project. Close the project in KiCad, open it again so that KiCad reads them, and try again."
+    else:
+        hint = "Run kicad/setup.sh, as kicad/README.md describes, and try again."
+    return diagnostic("error", "FOOTPRINT_MISSING", "", f"KiCad doesn't have {', '.join(missing)}. {hint}", "PCB-047")
 
 
 def read_outline(project_path):
@@ -163,11 +182,6 @@ def _place_design(project, parts, size):
 
 
 def _update(project, parts, size, pitch, fingerprint):
-    missing = project.missing_footprints({p.footprint for p in parts})
-    if missing:
-        libraries = [name for name in ("marbastlib", "VintageMatrix") if any(name in m for m in missing)]
-        hint = f" Add {' and '.join(libraries)} to KiCad 11: kicad/README.md says how." if libraries else ""
-        return [diagnostic("error", "FOOTPRINT_MISSING", "", f"KiCad doesn't have {', '.join(missing)}.{hint}", "PCB-047")]
     planned = {p.tag: p for p in parts}
     sheet = project.sheet()
     if sheet:

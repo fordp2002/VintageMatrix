@@ -15,10 +15,10 @@ from kipy.board_types import BoardArc, BoardCircle, BoardLayer, BoardPolygon, Bo
 from kipy.geometry import PolygonWithHoles, PolyLine, PolyLineNode, Vector2
 from kipy.schematic_types import GlobalLabel
 
+from kicad import libraries
 from kicad import route as router
 from kicad import update as updater
 from kicad.adapter import KiCadError, Project, find_kicad_cli
-from kicad.plan import SOCKET
 from kicad.tests.test_plan import BASE, U, key, parts
 
 
@@ -28,10 +28,11 @@ class UpdateTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         self.path = updater.project_for(self.folder / "design.json")
+        libraries.add_to(self.folder)
         try:
             with Project(self.folder / "check.kicad_pro") as project:
                 if project.missing_footprints({"PCM_marbastlib-mx:SW_MX_1u"}):
-                    self.skipTest("marbastlib isn't installed in KiCad")
+                    self.skipTest("marbastlib isn't there: run kicad/setup.sh")
         except KiCadError as e:
             self.skipTest(str(e))
 
@@ -306,9 +307,6 @@ class UpdateTest(unittest.TestCase):
 
     def test_ps2_socket(self):
         """Covers: PCB-022, PCB-023, PCB-056, SCH-006, SCH-014"""
-        with Project(self.folder / "check.kicad_pro") as project:
-            if project.missing_footprints({SOCKET[1]}):
-                self.skipTest("The VintageMatrix library isn't in KiCad")
         socket, diode = "interface:ps2/socket", "interface:ps2/diode"
         nets = {socket: {"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}, diode: {"1": "+5V", "2": "PS2_5V"}}
         for module in ("promicro", "elite_c"):

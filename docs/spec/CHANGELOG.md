@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-16 | Users no longer install libraries: each KiCad project is given marbastlib and our own (KICAD-021 decided; KICAD-001 gets its one exception; PCB-047 changed). |
 | 0.6 | 2026-12-16 | The PS/2 socket is a right-angle one, a CUI MD-60SM at the edge of the board, instead of the upright MD-60SV (PCB-056 and GUI-038 changed). |
 | 0.6 | 2026-12-16 | The mouse wheel changes the width of the only selected key, as it does while adding keys (GUI-039 decided). |
 | 0.6 | 2026-12-16 | A PS/2 socket on the board for 5V controllers, with its diode, already connected ([proposal 0009](../features/0009-ps2-socket.md); PCB-022 and SCH-006 changed; FW-043, FW-044, PCB-056 and GUI-038 decided; SCH-014 proposed; Q17 partly decided). |

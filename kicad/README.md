@@ -28,18 +28,12 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
    sudo apt install kicad-nightly
    ```
 
-2. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads Freerouting into `.venv`.
-3. Open KiCad 11 once, and accept its default libraries. Do this **before** using Update KiCad or the tests, which otherwise leave an empty settings folder for it. On 2026-12-16 the nightly changed its version from 10.99 to 11.0, and its settings folder with it, so do steps 3 to 5 again after that update, or bring your 10.99 settings across if KiCad offers to.
-4. Install **marbastlib**, which has the switches and stabilisers (PCB-047). It isn't in KiCad's own list, so in the Plugin and Content Manager press **Manage…**, add this repository, then choose it from the drop-down list:
+2. Open KiCad 11 once, and accept its default libraries.
+3. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads [marbastlib](https://github.com/ebastler/marbastlib), which has the switches, stabilisers and the Pro Micro and Elite-C (PCB-047), and Freerouting, into `.venv`. Run it again if an update adds something new.
+4. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
+5. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
 
-   ```
-   https://raw.githubusercontent.com/ebastler/ebastler-KiCad-repository/main/repository.json
-   ```
-
-   Or download `KiCAD-PCM-….zip` from [its releases](https://github.com/ebastler/marbastlib/releases) and use **Install from File…**.
-5. For a PS/2 socket, add **our own footprint library**. In KiCad's **Preferences > Manage Footprint Libraries**, on the **Global** tab, press the folder button and choose `kicad/library/VintageMatrix.pretty` in this repository. Its nickname must be `VintageMatrix`. Nothing else needs it.
-6. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
-7. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
+**You don't need to install any libraries in KiCad.** Update KiCad adds marbastlib and [our own library](library/README.md) to each project's list of libraries, and leaves your KiCad settings alone (KICAD-021). If the project is open in KiCad the first time, you are asked to close and reopen it. If you move a project to another computer, run Update KiCad there, so that KiCad finds the libraries again.
 
 ## Tests
 
@@ -61,6 +55,7 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | `__main__.py` | The command above |
 | `adapter.py` | Every call to KiCad (KICAD-005) |
 | `window.py` | Brings KiCad's board window to the front, on Linux |
+| `libraries.py` | Adds our libraries to a project's lists. The only KiCad files written directly (KICAD-021) |
 | `library/` | Our own KiCad footprints: [the PS/2 socket](library/README.md) |
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
 | `tests/` | Tests, including the KICAD-010 checks |

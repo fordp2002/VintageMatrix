@@ -34,4 +34,4 @@ Option 1 is recommended, because it keeps KEY-009's one simple rule. marbastlib 
 
 ## Decision
 
-**Option 1: stem-centred footprints, from marbastlib** (PCB-047). The user installs it through KiCad's Plugin and Content Manager, so nothing is copied into this repository (UP-001).
+**Option 1: stem-centred footprints, from marbastlib** (PCB-047). `kicad/setup.sh` downloads it, so nothing is copied into this repository (UP-001). Until 2026-12-16 the user installed it through KiCad's Plugin and Content Manager (KICAD-021).

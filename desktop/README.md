@@ -21,7 +21,7 @@ It uses your ordinary Python. KiCad's own Python isn't needed (KICAD-004).
 
 ## Update KiCad
 
-The **Update KiCad** button needs KiCad 11 and marbastlib, as described in the [KiCad back end](../kicad/README.md#setting-up), and the back end added to this program. Run the task **Desktop: set up KiCad** once, or from the top folder:
+The **Update KiCad** button needs KiCad 11, as described in the [KiCad back end](../kicad/README.md#setting-up), and the back end added to this program. Run the task **Desktop: set up KiCad** once, or from the top folder:
 
 ```sh
 kicad/setup.sh desktop/.venv

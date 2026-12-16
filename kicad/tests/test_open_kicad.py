@@ -21,7 +21,7 @@ from pathlib import Path
 from kipy.board_types import BoardLayer, BoardSegment
 from kipy.geometry import Vector2
 
-from kicad import adapter, update as updater
+from kicad import adapter, libraries, update as updater
 from kicad.adapter import KiCadError, OpenBoard, Project
 from kicad.update import read_outline, update, update_and_read
 from kicad.window import show_board
@@ -45,10 +45,11 @@ class OpenKiCadTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.design = self.root / "open test.json"
         self.path = updater.project_for(self.design)
+        libraries.add_to(self.root)
         try:
             with Project(self.root / "check.kicad_pro") as project:
                 if project.missing_footprints({"PCM_marbastlib-mx:SW_MX_1u"}):
-                    self.skipTest("marbastlib isn't installed in KiCad")
+                    self.skipTest("marbastlib isn't there: run kicad/setup.sh")
         except KiCadError as e:
             self.skipTest(str(e))
         self.write(2)
@@ -203,6 +204,19 @@ class OpenKiCadTest(unittest.TestCase):
             tracks = {t.id.value: t.locked for t in board._board.get_tracks()}
         self.assertIn(drawn[0], tracks)
         self.assertFalse(any(tracks.values()))
+
+    def test_libraries_added_to_an_open_project(self):
+        """Covers: KICAD-021, PCB-047"""
+        lists = [self.path.parent / name for name in ("fp-lib-table", "sym-lib-table")]
+        if "marbastlib" in (settings() / "fp-lib-table").read_text(encoding="utf-8"):
+            self.skipTest("This KiCad has marbastlib in its own settings")
+        for path in lists:
+            path.unlink()
+        self.open_kicad("kicad_pcb")
+        found = [d for d in update(self.design, self.path) if d["severity"] == "error"]
+        self.assertEqual([d["code"] for d in found], ["FOOTPRINT_MISSING"])
+        self.assertIn("open it again", found[0]["message"])
+        self.assertTrue(all(path.exists() for path in lists))
 
     def test_without_the_board(self):
         """Covers: KICAD-015"""

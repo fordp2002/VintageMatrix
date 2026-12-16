@@ -9,7 +9,7 @@
 
 ## How VintageMatrix talks to KiCad
 
-- **KICAD-001** [Decided] VintageMatrix **never reads or writes KiCad file formats directly**. All interaction with KiCad goes through KiCad's own Python API.
+- **KICAD-001** [Decided] VintageMatrix **never reads or writes KiCad file formats directly**. All interaction with KiCad goes through KiCad's own Python API. There is **one exception**: a project's lists of libraries (KICAD-021).
 - **KICAD-002** [Decided] Why:
   1. KiCad's file formats change between releases. The Python API is expected to be more stable, so the project doesn't have to track format changes.
   2. The scripts are meant to be first-class for both humans and AI. Scripts that act the way a human would in the editor are much easier to read, review, and extend.
@@ -28,6 +28,7 @@
 - **KICAD-018** [Decided] A design with an `addressed` matrix (MAT-024) is refused with the error `MATRIX_TYPE_UNSUPPORTED`. It describes a keyboard that already has its own board and chips.
 - **KICAD-019** [Proposed] After an update without errors in an open KiCad, the desktop program brings KiCad's **board window to the front**. Where that can't be done (so far it works on Linux only, with KiCad in English), the result says to switch to KiCad.
 - **KICAD-020** [Decided] An update in an open KiCad **saves the schematic and board before and after** it. If it fails partway, both go back to the first save, so the user's work is kept and the update leaves nothing behind. KiCad can't make the changes one undo step (KICAD-010, check 11), so undo isn't the way back.
+- **KICAD-021** [Decided] **Users don't install libraries.** Before it opens a project, Update KiCad puts the libraries our parts come from (marbastlib and our own) in the project's lists, `fp-lib-table` and `sym-lib-table`, by writing those two files itself. It is the only exception to KICAD-001, made because KiCad 11 defines an API command for this (`AddLibraryTableEntry`) but hasn't built it. Once KiCad has, VintageMatrix uses that instead and the exception ends. The user's own KiCad settings are never changed. Our rows are marked `Added by VintageMatrix` and only they are changed; the user's rows stay, and win if they have the same name. A list that can't be read is left alone and the update is refused. [Proposed] The lists hold paths on this computer, so on another one they are put right at the next update. KiCad reads them when it opens a project, so if it is already open, the first update asks the user to close and reopen it.
 - **KICAD-009** [Proposed] When KiCad is not reachable, KiCad-dependent operations fail with a clear diagnostic (CON-013) and never fall back to writing files.
 - **KICAD-010** [Decided] **Verify before building on it.** The KiCad behaviours the rules assume are tested against the real KiCad, in [`kicad/tests/`](../../kicad/README.md#tests). Results on KiCad 10.99.0-7253-g1849c92858 (the nightly of 2026-12-07), and for checks 10 to 12 on 10.99.0-f29c404733 (2026-12-14), where the others still pass:
 
