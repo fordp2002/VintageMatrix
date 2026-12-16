@@ -51,7 +51,7 @@ Pins 1, 3, 4 and 5 are connected this way on Simon's 2022 BBC keyboard board, wi
 
 There are no pull-up resistors, as the controller's own are used and the computer has its own (FW-030).
 
-The socket and diode are drawn on the generated sheet beside the controller. They are tagged `interface:ps2/socket` and `interface:ps2/diode`, and looked after like our other parts. The diode stays 11 mm below the socket, and turns with it. The socket's metal shell isn't connected.
+The socket and diode are drawn on the generated sheet beside the controller. They are tagged `interface:ps2/socket` and `interface:ps2/diode`, and looked after like our other parts. The diode stays beside the socket, and turns with it. The socket's metal shell isn't connected.
 
 ### Nets
 
@@ -59,7 +59,7 @@ Five more are connected: `PS2_CLOCK`, `PS2_DATA`, `GND`, `+5V` and `PS2_5V`, eac
 
 ### The socket's footprint
 
-KiCad 11 has a symbol (`Connector:Mini-DIN-6`), but no footprint, and nor does marbastlib. The part is the **CUI MD-60SV**, which Simon's 2022 board used. Its footprint there came from SnapEDA, whose terms may not allow us to pass it on, so ours is drawn new from CUI's data sheet, with KiCad's own tools. It goes in a small KiCad library, `VintageMatrix`, in this repository. The user adds it to KiCad once, as they do marbastlib. If it is missing, Update KiCad says so and changes nothing, as for any other missing footprint.
+KiCad 11 has a symbol (`Connector:Mini-DIN-6`), but no footprint, and nor does marbastlib. The part is the **CUI MD-60SM**, a right-angle socket whose metal shield has a leg on each side to hold it when a plug is pushed in. This was first the upright MD-60SV from Simon's 2022 board. That suited its adapter, which stood at right angles to the keyboard, but on the keyboard itself the plug would stick up (changed by Simon, 2026-12-16). Our footprint is drawn new from CUI's data sheet, with KiCad's own tools. It goes in a small KiCad library, `VintageMatrix`, in this repository. Update KiCad gives it to each project, with marbastlib, so the user has nothing to install (KICAD-021).
 
 ### Left out
 

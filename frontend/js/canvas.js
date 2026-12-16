@@ -301,7 +301,7 @@ VM.canvas = (function ()
 		t.textContent = c.ref;
 	}
 
-	// The PS/2 socket (FW-043): a CUI MD-60SV from above, 14 mm across, with its pins where the footprint has them.
+	// The PS/2 socket (FW-043): a CUI MD-60SM from above, with its pins where the footprint has them. Its position is the middle of its opening, at the top here.
 	function drawSocket(layer, selected)
 	{
 		const i = M.ps2Socket(S.state.doc);
@@ -309,17 +309,19 @@ VM.canvas = (function ()
 		{
 			return;
 		}
+		const line = "#6B7484";
 		const g = s("g", { class: "socket", "data-id": "ps2", transform: "translate(" + mm(i.x) + " " + mm(i.y) + ") rotate(" + (-(i.rot || 0)) + ")" }, layer);
-		s("circle", { cx: 0, cy: 0, r: 7, fill: "#2A2F38", stroke: selected ? "#F5A524" : "#6B7484", "stroke-width": selected ? 2 : 1, "vector-effect": "non-scaling-stroke" }, g);
-		[[1, 2.7], [-1.3, 2.4], [2.8, 0.4], [-2.8, 0.4], [2.3, -1.6], [-2.3, -1.6]].forEach(function (p)
+		s("rect", { x: -7, y: 0, width: 14, height: 13, rx: 0.5, fill: "#2A2F38", stroke: selected ? "#F5A524" : line, "stroke-width": selected ? 2 : 1, "vector-effect": "non-scaling-stroke" }, g);
+		s("rect", { x: -4, y: 0, width: 8, height: 3, fill: "#0E1014", stroke: line, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
+		[[-1.3, 8.5], [1.3, 8.5], [-3.4, 8.5], [3.4, 8.5], [-3.4, 11], [3.4, 11]].forEach(function (p)
 		{
 			s("circle", { cx: p[0], cy: p[1], r: 0.6, fill: "#C9A227" }, g);
 		});
-		// its diode, where kicad/plan.py puts it (PCB-056), with the stripe on the left
-		s("path", { d: "M -5.08 11 H 5.08", fill: "none", stroke: "#6B7484", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
-		s("rect", { x: -2.6, y: 9.65, width: 5.2, height: 2.7, rx: 0.3, fill: "#2A2F38", stroke: "#6B7484", "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
-		s("rect", { x: -2, y: 9.65, width: 0.6, height: 2.7, fill: "#C9CFD9" }, g);
-		s("text", { x: 0, y: -8.5, "text-anchor": "middle", "font-size": 3, fill: "#C9CFD9", "font-family": "JetBrains Mono, DejaVu Sans Mono, monospace" }, g).textContent = "PS/2";
+		// its diode, where kicad/plan.py puts it (PCB-056), with the stripe at the top
+		s("path", { d: "M 10 2.5 V 12.66", fill: "none", stroke: line, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
+		s("rect", { x: 8.65, y: 4.98, width: 2.7, height: 5.2, rx: 0.3, fill: "#2A2F38", stroke: line, "stroke-width": 1, "vector-effect": "non-scaling-stroke" }, g);
+		s("rect", { x: 8.65, y: 5.6, width: 2.7, height: 0.6, fill: "#C9CFD9" }, g);
+		s("text", { x: 0, y: 16.5, "text-anchor": "middle", "font-size": 3, fill: "#C9CFD9", "font-family": "JetBrains Mono, DejaVu Sans Mono, monospace" }, g).textContent = "PS/2";
 		s("title", null, g).textContent = "PS/2 socket, and its diode";
 	}
 

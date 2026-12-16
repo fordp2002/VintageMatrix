@@ -4,22 +4,25 @@
 
 A KiCad footprint library for parts that neither KiCad nor marbastlib has. To add it to KiCad, see [Setting up](../README.md#setting-up). Change it in KiCad's footprint editor, not by hand (KICAD-001).
 
-## CUI_MD-60SV
+## CUI_MD-60SM
 
-An upright 6-pin mini-DIN socket for PS/2 (PCB-056), drawn from the [MD-SV data sheet](https://www.sameskydevices.com/product/resource/md-sv.pdf) of 2024-09-12, page 3. CUI Devices is now called Same Sky.
+A right-angle 6-pin mini-DIN socket for PS/2, with a metal shield (PCB-056), drawn from the [MD-SM data sheet](https://www.sameskydevices.com/product/resource/md-sm.pdf) of 2024-09-12, page 3. CUI Devices is now called Same Sky.
 
 > **Not yet checked against a real socket.** Print the footprint at full size and try a socket in it before ordering a board.
 
-Seen from above the board, in mm from the middle of the socket, with y downwards. The data sheet draws it from below, so left and right are swapped.
+Seen from above the board, in mm from the middle of the socket's front face, with y going into the board. The front face goes on the board's edge. The data sheet draws it with the front at the bottom, so this is its drawing turned half round.
 
 | Pad | x | y | Hole |
 |---|---|---|---|
-| 1 | 1.0 | 2.7 | 0.9 |
-| 2 | -1.3 | 2.4 | 0.9 |
-| 3 | 2.8 | 0.4 | 0.9 |
-| 4 | -2.8 | 0.4 | 0.9 |
-| 5 | 2.3 | -1.6 | 0.9 |
-| 6 | -2.3 | -1.6 | 0.9 |
-| SH, the metal shell | ±4.7 | 0 | 0.8 × 1.3 slot |
+| 1 | -1.3 | 8.5 | 1.0 |
+| 2 | 1.3 | 8.5 | 1.0 |
+| 3 | -3.4 | 8.5 | 1.0 |
+| 4 | 3.4 | 8.5 | 1.0 |
+| 5 | -3.4 | 11.0 | 1.0 |
+| 6 | 3.4 | 11.0 | 1.0 |
+| SH, the shield's legs | ±6.75 | 5.5 | 0.8 × 2.3 slot |
+| SH, the earth tab | 0 | 4.7 | 2.3 × 0.8 slot |
 
-Sockets made before and after 2022-03-03 have their pins in the same places. The data sheet's slots are 0.8 mm wide for the older ones and 0.7 mm for the newer, so 0.8 mm fits both.
+- The holes are the largest the data sheet allows (0.9 mm +0.1, and 0.7 × 2.2 mm +0.1).
+- The data sheet doesn't give the size of the side slots. They are drawn the same size as the middle one, and the legs are 2.0 × 0.54 mm.
+- **Sockets with date codes before 2022-03-03 don't fit.** They need round 2.5 mm holes at the sides.

@@ -496,17 +496,18 @@ VM.inspector = (function ()
 		}
 		root.appendChild(el("div", { class: "titlebar" }, [el("h2", { text: "PS/2 socket" })]));
 		root.appendChild(el("section", null, [
-			heading("PLACEMENT · CENTRE"),
+			heading("PLACEMENT · MIDDLE OF ITS OPENING"),
 			el("div", { class: "grid2" }, [
 				ui.lengthField("X", i.x, function (v) { setS("Move PS/2 socket", function (s) { s.x = v; }); }),
 				ui.lengthField("Y", i.y, function (v) { setS("Move PS/2 socket", function (s) { s.y = v; }); }),
 				ui.field("Rotation (°)", rotationInput(i.rot || 0, function (v) { setS("Rotate PS/2 socket", function (s) { s.rot = v; }); }))
 			]),
-			ui.swapLine([i.x, i.y])
+			ui.swapLine([i.x, i.y]),
+			el("p", { class: "hint", text: "With no rotation the opening faces the back of the board, and Y = 0 makes it flush with the back edge." })
 		]));
 		root.appendChild(el("section", null, [
 			heading("PART"),
-			el("p", { class: "hint", text: "CUI MD-60SV, a 6-pin mini-DIN socket that stands upright on the board." }),
+			el("p", { class: "hint", text: "CUI MD-60SM, a right-angle 6-pin mini-DIN socket: the plug goes in level with the board." }),
 			el("button", { type: "button", class: "btn", text: "Connections…", onclick: function () { VM.settings.open("connections"); } })
 		]));
 	}

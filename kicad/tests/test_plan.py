@@ -100,7 +100,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(diode.nets, {"1": "+5V", "2": "PS2_5V"})  # its cathode is towards the controller
         self.assertEqual(found[tag].pins, {**matrix_only, "D0": "PS2_CLOCK", "D1": "PS2_DATA", "GND": "GND", "VCC": "+5V"})
         diode = parts([], controller=controller, interfaces=[{**placed, "rot": 90}])["interface:ps2/diode"]
-        self.assertEqual((diode.x - 5 * U, diode.y - 2 * U, diode.rot), (11000000, 5080000, 90))
+        self.assertEqual((diode.x - 5 * U, diode.y - 2 * U, diode.rot), (2500000, -10000000, 0))
         # nothing is added without a position, or for a controller that can't have the socket
         found = parts([], controller=controller, interfaces=[{"type": "ps2"}])
         self.assertEqual((list(found), found[tag].pins), ([tag], matrix_only))

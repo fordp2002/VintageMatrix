@@ -495,7 +495,7 @@ VM.settings = (function ()
 				el("span", { text: "Put the PS/2 socket on the board" })
 			]),
 			el("p", { class: "hint", text: able ?
-				"It goes beside the controller to start with. Drag it where you want it. Update KiCad adds it and connects it." :
+				"It starts at the back edge of the board, beside the controller. Drag it where you want it, with its opening at the edge. Update KiCad adds it and connects it." :
 				"PS/2 is 5V, and the socket needs a 5V Pro Micro or an Elite-C. Other controllers aren't supported yet: wire the socket yourself, through a level shifter if the controller is 3.3V." }),
 			able && doc.controller.module === "promicro" ? el("p", { class: "hint", text: "Use the 5V Pro Micro. The 3.3V one looks the same, and the socket's 5V could damage it." }) : null,
 			able && doc.matrix.type === "addressed" ? el("p", { class: "hint", text: "A keyboard with its own decoder chips can't be put in KiCad yet, so the socket is only drawn here." }) : null

@@ -314,7 +314,7 @@ class UpdateTest(unittest.TestCase):
         for module in ("promicro", "elite_c"):
             tag = f"controller:{module}/module"
             controller = {"kind": "module", "module": module, "ref": "U1", "x": 4 * U, "y": 2 * U, "pins": {"ROW0": "B5", "COL0": "F4", "COL1": "F5", "PS2_CLOCK": "D0", "PS2_DATA": "D1"}}
-            place = {"type": "ps2", "x": 6 * U, "y": 2 * U}
+            place = {"type": "ps2", "x": 6 * U, "y": 0}  # flush with the edge of the board
             more = {"controller": controller, "outline": {"width": 8 * U, "height": 4 * U}}
             found = self.update([key(0), key(1)], interfaces=[place], **more)
             self.assertLessEqual({socket, diode, tag}, set(found["PART_ADDED"]))
@@ -323,9 +323,11 @@ class UpdateTest(unittest.TestCase):
                 self.assertEqual({t: placed[t].nets for t in nets}, nets)
                 self.assertEqual(placed[tag].nets, {"12": "ROW0", "17": "COL0", "18": "COL1", "6": "PS2_CLOCK", "5": "PS2_DATA", "3": "GND", "16": "+5V"})
                 pads = {t: {p.number: p.position for p in placed[t]._item.definition.pads} for t in nets}
-            # the diode is level with the middle of the socket, and clear of it
-            middle = (pads[diode]["1"].x + pads[diode]["2"].x) // 2
-            self.assertEqual((middle, pads[diode]["1"].y), (placed[socket].x, placed[socket].y + 11000000))
+            # unrotated, the socket faces the back of the board, and the diode is beside it on the side of pin 4
+            self.assertEqual(pads[socket]["1"].y - placed[socket].y, 8500000)
+            self.assertGreater(pads[diode]["1"].x, pads[socket]["4"].x)
+            self.assertGreater(pads[socket]["4"].x, pads[socket]["3"].x)
+            self.assertEqual(pads[diode]["1"].x, pads[diode]["2"].x)
             for kind, file, extra in (("sch", ".kicad_sch", []), ("pcb", ".kicad_pcb", ["--schematic-parity"])):
                 found = self.check(kind, file, *extra)
                 self.assertEqual([v for v in found if any(ref in v for ref in ("J1 ", "D3 ", "Mini-DIN", "1N5817", "PS2_", "+5V"))], [])

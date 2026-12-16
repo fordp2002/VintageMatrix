@@ -1035,7 +1035,7 @@ VM.model = (function ()
 		return i && fiveVolt(doc) && Number.isFinite(i.x) && Number.isFinite(i.y) ? i : null;
 	}
 
-	// Put the PS/2 socket on the board, beside the controller, or take it off
+	// Put the PS/2 socket on the board, at its back edge and beside the controller, or take it off
 	function setPs2Socket(doc, on)
 	{
 		const i = doc.interfaces.find(isPs2);
@@ -1047,10 +1047,10 @@ VM.model = (function ()
 			return;
 		}
 		const size = controllerSize(doc);
-		const gap = Math.round(Math.max(size.w, size.h) / 2) + U.fromMm("12");
+		const gap = Math.round(Math.max(size.w, size.h) / 2) + U.fromMm("14");
 		// on the right, or on the left if that would hang over the edge of the board
-		i.x = doc.controller.x + (doc.controller.x + gap + U.fromMm("7") > doc.outline.width ? -gap : gap);
-		i.y = doc.controller.y;
+		i.x = doc.controller.x + (doc.controller.x + gap + U.fromMm("12") > doc.outline.width ? -gap : gap);
+		i.y = 0;
 		i.rot = 0;
 	}
 

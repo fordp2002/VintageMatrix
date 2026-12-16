@@ -47,9 +47,9 @@ MODULES = {
 }
 
 # PS/2's socket, and the diode beside it: symbol, footprint (PCB-056). KiCad has no footprint for the socket, so it's in our own library
-SOCKET = ("Connector:Mini-DIN-6", "VintageMatrix:CUI_MD-60SV")
+SOCKET = ("Connector:Mini-DIN-6", "VintageMatrix:CUI_MD-60SM")
 SOCKET_DIODE = ("Diode:1N5817", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal")
-SOCKET_DIODE_AT = (-5080000, 11000000)  # its pad 1, which is its footprint's origin, measured from the socket. The canvas draws it there too
+SOCKET_DIODE_AT, SOCKET_DIODE_ROT = (10000000, 2500000), 270  # its pad 1, which is its footprint's origin, measured from the middle of the socket's opening. The canvas draws it there too
 POWER = {"GND": "GND", "VCC": "+5V"}  # the controller's pin names, and their nets
 
 STABILISED = {cap for _, cap in STABILISERS}
@@ -140,7 +140,7 @@ def _socket(design):
     dx, dy = turned(*SOCKET_DIODE_AT, rot)
     return [
         Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}),
-        Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, rot, nets={"1": "+5V", "2": "PS2_5V"}),  # pad 1 is the cathode
+        Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, (rot + SOCKET_DIODE_ROT) % 360, nets={"1": "+5V", "2": "PS2_5V"}),  # pad 1 is the cathode
     ]
 
 

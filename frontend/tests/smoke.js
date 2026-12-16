@@ -513,7 +513,7 @@ async function testFiles(page)
 		const again = M.normalise(JSON.parse(M.serialise(d)));
 		const entry = again.interfaces.find(i => i.type === "ps2");
 		const file = JSON.parse(M.serialise(d)).interfaces.find(i => i.type === "ps2");
-		const clear = Math.abs(M.ps2Socket(again).x - again.controller.x) > 16000000 && M.ps2Socket(again).x + 7000000 <= again.outline.width;
+		const clear = Math.abs(M.ps2Socket(again).x - again.controller.x) > 16000000 && M.ps2Socket(again).x + 11600000 <= again.outline.width && M.ps2Socket(again).y === 0;
 		const fine = says("The PS/2 socket only works") + says("do nothing over PS/2");
 		d.keys[0].keycodes[0] = "KC_AUDIO_VOL_UP";
 		const unsent = says("do nothing over PS/2");
@@ -749,7 +749,7 @@ async function testFiles(page)
 	await page.click("#dlg-settings >> text=Put the PS/2 socket on the board");
 	await page.keyboard.press("Escape");
 	const start = await page.evaluate(() => Object.assign({}, VM.model.ps2Socket(VM.store.state.doc)));
-	const at = await page.locator(".socket circle").first().boundingBox();
+	const at = await page.locator(".socket rect").first().boundingBox();
 	await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(at.x + at.width / 2 + 20, at.y + at.height / 2 + 60, { steps: 5 });
