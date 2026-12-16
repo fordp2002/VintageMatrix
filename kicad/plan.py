@@ -31,7 +31,7 @@ STABILISERS = {
     ("mx", "2.75u"): (f"{MX}:STAB_MX_2.75u", 0),
     ("mx", "6.25u"): (f"{MX}:STAB_MX_6.25u", 0),
     ("mx", "2u-v"): (f"{MX}:STAB_MX_2u", 90),
-    ("mx", "iso-enter"): (f"{MX}:STAB_MX_ISO", 0),
+    ("mx", "iso-enter"): (f"{MX}:STAB_MX_2u", 90),  # marbastlib's own for it is the same one, turned
     ("choc", "2u"): (f"{CHOC_EXTRA}:STAB_choc_2u", 0),
     ("choc", "2u-v"): (f"{CHOC_EXTRA}:STAB_choc_2u", 90),
     ("choc", "6.25u"): (f"{CHOC_EXTRA}:STAB_choc_6.25u", 0),
@@ -67,7 +67,7 @@ class Part:
     back: bool = False      # on the back of the board
     nets: dict = field(default_factory=dict)  # pin number to net name; absent pins aren't connected
     pins: dict = field(default_factory=dict)  # controllers only: pin name, QMK's or one in POWER, to net name
-    models: dict = field(default_factory=dict)  # 3D model file name to its contents, used instead of its library's
+    models: dict = field(default_factory=dict)  # 3D model file name to its contents, or the file to copy, used instead of its library's
     legend: str = ""        # switches only: the key's main legend
     ref: str = ""           # controllers only: the reference the design asks for
 
@@ -105,26 +105,37 @@ def plan(design):
 
 
 @cache
-def _switch_model(kind):
-    return models.step(f"switch-{kind}", models.switch(kind))
-
-
-@cache
-def _cap_model(kind, cap, pitch_x, pitch_y):
-    return models.step(f"cap-{kind}-{cap}", models.keycap(kind, cap, (pitch_x / 1e6, pitch_y / 1e6)))
-
-
-@cache
-def _model(name, make, *of):
-    """The 3D model of one of the other parts, as {file name: contents}."""
+def _drawn(name, make, *of):
+    """A 3D model that we draw, as {file name: contents}."""
     return {f"{name}.step": models.step(name, make(*of))}
 
 
-@cache
+def _real(name):
+    """A 3D model that setup.sh downloaded, as {file name: file}."""
+    return {f"{name}.step": models.DOWNLOADED / f"{name}.step"}
+
+
+def _switch_models(kind, cap, pitch):
+    switch = _drawn("switch-alps", models.alps) if kind == "alps" else _real(f"switch-{kind}")
+    return switch | _drawn(f"cap-{kind}-{cap}", models.keycap, kind, cap, (pitch["x"] / 1e6, pitch["y"] / 1e6))
+
+
+def _stabiliser_model(switch, cap):
+    size = "6.25u" if cap == "6.25u" else "2u"  # 2.25u, 2.75u and ISO Enter have 2u's
+    if switch == "mx":
+        return _real(f"stabiliser-mx-{size}")
+    return _drawn(f"stabiliser-choc-{size}", models.choc_stabiliser, 38 if size == "6.25u" else 12)
+
+
+def _controller_model(module):
+    drawn = {"promicro": models.promicro, "elite_c": models.elite_c}
+    return _drawn(f"controller-{module}", drawn[module]) if module in drawn else _real(f"controller-{module}")
+
+
 def _diode_model(footprint):
-    """A diode's 3D model. One with a package we don't know keeps its library's."""
-    found = models.diode(footprint)
-    return {f"diode-{found[0]}.step": models.step(f"diode-{found[0]}", found[1])} if found else {}
+    """One with a package we don't know keeps its library's."""
+    name = models.diode(footprint)
+    return _real(f"diode-{name}") if name else {}
 
 
 def _controller(design, controller):
@@ -136,7 +147,7 @@ def _controller(design, controller):
     ref = controller.get("ref", "")
     if not re.fullmatch(r"[A-Za-z_]+[0-9]+", ref):  # KiCad needs letters, then a number
         ref = "U1"
-    return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref, models=_model(f"controller-{controller['module']}", models.controller, controller["module"]))
+    return Part(f"controller:{controller['module']}/module", symbol, ref.rstrip("0123456789"), footprint, controller["x"], controller["y"], controller["rot"] % 360, pins=pins, ref=ref, models=_controller_model(controller["module"]))
 
 
 def _has_socket(design):
@@ -152,7 +163,7 @@ def _socket(design):
     x, y, rot = at["x"], at["y"], at.get("rot", 0) % 360
     dx, dy = turned(*SOCKET_DIODE_AT, rot)
     return [
-        Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}, models=_model("ps2-socket", models.ps2_socket)),
+        Part("interface:ps2/socket", SOCKET[0], "J", SOCKET[1], x, y, rot, nets={"1": "PS2_DATA", "3": "GND", "4": "PS2_5V", "5": "PS2_CLOCK"}, models=_drawn("ps2-socket", models.ps2_socket)),
         Part("interface:ps2/diode", SOCKET_DIODE[0], "D", SOCKET_DIODE[1], x + dx, y + dy, (rot + SOCKET_DIODE_ROT) % 360, nets={"1": "+5V", "2": "PS2_5V"}, models=_diode_model(SOCKET_DIODE[1])),  # pad 1 is the cathode
     ]
 
@@ -175,7 +186,7 @@ def _key(design, key, diodes):
     tag, x, y, rot = f"key:{key['id']}", key["x"], key["y"], key["rot"]
     row, col = key["row"], key["col"]
     switch = Part(f"{tag}/switch", "Switch:SW_Push", "SW", SWITCHES[key["switch"]], x, y, rot, legend=main_legend(design, key))
-    switch.models = {f"switch-{key['switch']}.step": _switch_model(key["switch"]), f"cap-{key['switch']}-{key['keycap']}.step": _cap_model(key["switch"], key["keycap"], design["pitch"]["x"], design["pitch"]["y"])}
+    switch.models = _switch_models(key["switch"], key["keycap"], design["pitch"])
     parts = [switch]
     if connected(col):
         switch.nets["1"] = col
@@ -193,5 +204,5 @@ def _key(design, key, diodes):
         switch.nets["2"] = row
     if (key["switch"], key["keycap"]) in STABILISERS:
         footprint, turn = STABILISERS[key["switch"], key["keycap"]]
-        parts.append(Part(f"{tag}/stab", STABILISER_SYMBOLS[key["switch"]], "ST", footprint, x, y, (rot + turn) % 360, models=_model(f"stabiliser-{key['switch']}-{key['keycap']}", models.stabiliser, key["switch"], key["keycap"])))
+        parts.append(Part(f"{tag}/stab", STABILISER_SYMBOLS[key["switch"]], "ST", footprint, x, y, (rot + turn) % 360, models=_stabiliser_model(key["switch"], key["keycap"])))
     return parts

@@ -29,7 +29,7 @@ This is what the desktop program's **Update KiCad** button does. Run it from the
    ```
 
 2. Open KiCad 11 once, and accept its default libraries.
-3. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads [marbastlib](https://github.com/ebastler/marbastlib), which has the switches, stabilisers and the Pro Micro and Elite-C (PCB-047), and Freerouting, into `.venv`. Run it again if an update adds something new.
+3. Run `./setup.sh` to make `.venv` with KiCad's Python binding. It builds the binding from KiCad's source, because the KiCad 11 parts aren't in a release yet. It also downloads [marbastlib](https://github.com/ebastler/marbastlib), which has the switches, stabilisers and the Pro Micro and Elite-C (PCB-047), 3D models (PCB-051), and Freerouting, into `.venv`. Run it again if an update adds something new.
 4. For autorouting, install Java 25: `sudo apt install openjdk-25-jre-headless`. Everything else works without it.
 5. If KiCad 11's `kicad-cli` isn't found, set `KICAD_CLI` to its path.
 
@@ -49,7 +49,8 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 |---|---|
 | `plan.py` | Which parts a design needs, where they go and how they connect. Doesn't use KiCad |
 | `arrange.py` | Where each key goes on the schematic. Doesn't use KiCad |
-| `models.py` | Makes the 3D models of every part. Doesn't use KiCad |
+| `models.py` | Draws the 3D models that aren't downloaded. Doesn't use KiCad |
+| `models.sha256` | The 3D models that `setup.sh` downloads, with their checksums |
 | `update.py` | Brings a KiCad project into line with the plan |
 | `route.py` | Autorouting: runs Freerouting |
 | `__main__.py` | The command above |
@@ -60,9 +61,23 @@ Run them from the top folder. Most run the real KiCad on a throwaway project, an
 | `setup.sh` | Makes `.venv`, at fixed versions of the binding and KiCad's API |
 | `tests/` | Tests, including the KICAD-010 checks |
 
+## Where the 3D models come from
+
+| Part | Source | Licence |
+|---|---|---|
+| MX and Choc switches, MX stabilisers | [kiswitch](https://github.com/kiswitch/kiswitch) | MIT or CC-BY-SA 4.0 |
+| Pico, diodes | [KiCad's library](https://gitlab.com/kicad/libraries/kicad-packages3D) | CC-BY-SA 4.0, with an exception for designs that use it |
+| Pro Micro | Drawn from [SparkFun's board file](https://github.com/sparkfun/Pro_Micro), v13. Heights are typical for each kind of part | Ours. SparkFun's design is CC-BY-SA 4.0 |
+| Elite-C (v4) | Drawn from its sellers' sizes. Where its chip is, is an estimate | Ours |
+| PS/2 socket | Drawn from its [data sheet](https://www.sameskydevices.com/product/resource/md-sm.pdf) | Ours |
+| MX and Alps keycaps | Drawn in the DSA shape: 7.39 mm (0.291 in) high, with the sides and dish measured from [this model](https://github.com/anhthang/dsa-keycap) | Ours |
+| Alps switch, Choc stabilisers, Choc keycaps | Drawn, and **only approximate**. Measure real ones if a close fit matters | Ours |
+
+The downloaded ones are copied into each KiCad project. If you share a project, keep their licences in mind.
+
 ## Things to know about KiCad
 
-- **Some KiCad packages leave out KiCad's own 3D models**, such as Ubuntu's nightly. So VintageMatrix makes its own for every part, in the project's `vintagematrix.3dshapes` folder. Only a diode in a package it doesn't know uses its library's.
+- **Some KiCad packages leave out KiCad's own 3D models**, such as Ubuntu's nightly. So `setup.sh` downloads the ones we use, and Update KiCad copies them into the project's `vintagematrix.3dshapes` folder.
 - **The API only reaches open editors.** With just the project manager open, it can't see or open anything. The board editor can open the schematic, but not the other way round.
 - **Don't group changes into a commit** to make them one undo step. A symbol placed in a commit can't be changed in it, and moved footprints can be duplicated.
 - **KiCad gives the board's project folder without its final slash**, and then doesn't recognise it. The adapter adds the slash.

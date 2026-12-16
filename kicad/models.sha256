@@ -1,0 +1,18 @@
+# Real 3D models that setup.sh downloads for PCB-051: SHA-256, the name we give it, and where it comes from.
+# kiswitch is MIT or CC-BY-SA 4.0. KiCad's are CC-BY-SA 4.0, with an exception that lets designs use them freely.
+ddf0fb3a776faa6105303efb98e39645e044c43b3ac03cbfe75d8eda28e297f4 switch-mx.step https://raw.githubusercontent.com/kiswitch/kiswitch/aefcf65038d48d2666ff14530d482be3c350fa6e/library/3dmodels/3d-library.3dshapes/SW_Cherry_MX_PCB.stp
+669d72c083f226e1f9ee9e9dc8424c18e9641984223ba5422a1235d773a6a9a8 switch-choc.step https://raw.githubusercontent.com/kiswitch/kiswitch/aefcf65038d48d2666ff14530d482be3c350fa6e/library/3dmodels/3d-library.3dshapes/SW_Kailh_Choc_V1.stp
+1e7adf9cdea9a10258aa006d32602e403de2b8c63dee88f238b9c11677499d9c stabiliser-mx-2u.step https://raw.githubusercontent.com/kiswitch/kiswitch/aefcf65038d48d2666ff14530d482be3c350fa6e/library/3dmodels/3d-library.3dshapes/Stabilizer_Cherry_MX_2.00u.stp
+485a61f7da35a282389ecad2f72adc7f9e89424b0347934c3e664984ef612c66 stabiliser-mx-6.25u.step https://raw.githubusercontent.com/kiswitch/kiswitch/aefcf65038d48d2666ff14530d482be3c350fa6e/library/3dmodels/3d-library.3dshapes/Stabilizer_Cherry_MX_6.25u.stp
+8c8d6d42eaf05538fe501c6efbc1f8989a3b35f36f0def8db95875e0f304e069 controller-pico.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Module.3dshapes/RaspberryPi_Pico.step
+b3dc4065573abc72e3d5b4cca0e908f72a24205a41b6284b1f75ccacbe99adf8 diode-SOD-123.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_SMD.3dshapes/D_SOD-123.step
+132323445e3d1f9231e81c083cd88a33cd204dd8b96063bb2ed1f3ab4470c7e7 diode-SOD-123F.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_SMD.3dshapes/D_SOD-123F.step
+cd8619b2119cd95683a2c5e660ab4f2d4db674f696cd6f9e9756f221171a214d diode-SOD-323.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_SMD.3dshapes/D_SOD-323.step
+be5930ed2efe5eca953bd400465c68e8d6fe18bbed65f5a40cb96114f48e8ca0 diode-SOD-323F.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_SMD.3dshapes/D_SOD-323F.step
+1cfddd4e3b1bf22b8fc6ee3258c2aade882ed7b85b528e23b9db42437775a1db diode-SMA.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_SMD.3dshapes/D_SMA.step
+9704292191fcb13b3dfc88c1e572df18313ac20023bb230486c878d8dddfdb54 diode-DO-35_SOD27_P7.62mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-35_SOD27_P7.62mm_Horizontal.step
+947a3ca7b329d83acedea65f61ff014d4b9207b8091ec17c4cfc4a9fb2f64524 diode-DO-35_SOD27_P10.16mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-35_SOD27_P10.16mm_Horizontal.step
+4c7d809c5558d43cf869cea6dbfcec39205128c4919b36a58d434dd524db89b5 diode-DO-35_SOD27_P12.70mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-35_SOD27_P12.70mm_Horizontal.step
+54224b96794da2d3e883d00d93ec842070564fd9a2f30450e94bce120fa67b3d diode-DO-41_SOD81_P7.62mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-41_SOD81_P7.62mm_Horizontal.step
+c3e23d4b276811b74eecb329bd4480209ad3dbc8cf6e6e3f2a5b542c5ca343c1 diode-DO-41_SOD81_P10.16mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-41_SOD81_P10.16mm_Horizontal.step
+ada1be8764f44b45d2c3369b15ddc537d7da6e9f6f1510452de0566fea092764 diode-DO-41_SOD81_P12.70mm_Horizontal.step https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Diode_THT.3dshapes/D_DO-41_SOD81_P12.70mm_Horizontal.step

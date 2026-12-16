@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-16 | 3D models are accurate: real ones from kiswitch and KiCad where they exist, the rest drawn from the makers' sizes, and DSA keycaps. The few that are still approximate are listed (PCB-051 changed). |
 | 0.6 | 2026-12-16 | Every part on the board has a 3D model, made by VintageMatrix: stabilisers, diodes, controllers and the PS/2 socket as well as switches and keycaps (PCB-051 changed). |
 | 0.6 | 2026-12-16 | The generated sheet is `<project>-auto.kicad_sch`, named `Auto-generated`. Older projects keep the old name (Q04 and SCH-002 changed; SCH-004 reworded). |
 | 0.6 | 2026-12-16 | Users no longer install libraries: each KiCad project is given marbastlib and our own (KICAD-021 decided; KICAD-001 gets its one exception; PCB-047 changed). |

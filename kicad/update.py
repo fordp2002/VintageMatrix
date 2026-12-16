@@ -58,6 +58,8 @@ def update_and_read(design_path, project_path):
         return _failed(found)
     parts, more = plan(design)
     found += more
+    if any(isinstance(model, Path) and not model.exists() for p in parts for model in p.models.values()):
+        found.append(diagnostic("error", "MODEL_MISSING", "", "Some 3D models haven't been downloaded. Run kicad/setup.sh, as kicad/README.md describes, and try again.", "PCB-051"))
     if has_errors(found):
         return _failed(found)
     try:
@@ -153,9 +155,9 @@ def _saved(design):
 
 
 def _write_models(folder, parts):
-    for name, text in {name: text for p in parts for name, text in p.models.items()}.items():
+    for name, model in {name: model for p in parts for name, model in p.models.items()}.items():
         folder.mkdir(exist_ok=True)
-        (folder / name).write_text(text, encoding="ascii")
+        (folder / name).write_bytes(model.read_bytes() if isinstance(model, Path) else model.encode("ascii"))
 
 
 def _place_design(project, parts, size):

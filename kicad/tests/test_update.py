@@ -15,7 +15,7 @@ from kipy.board_types import BoardArc, BoardCircle, BoardLayer, BoardPolygon, Bo
 from kipy.geometry import PolygonWithHoles, PolyLine, PolyLineNode, Vector2
 from kipy.schematic_types import GlobalLabel
 
-from kicad import libraries
+from kicad import libraries, models
 from kicad import route as router
 from kicad import update as updater
 from kicad.adapter import OLD_SHEET_FILE, KiCadError, Project, find_kicad_cli
@@ -260,10 +260,13 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["cap-mx-1u.step", "diode-SOD-123.step", "switch-mx.step"])
         self.assertEqual(self.update([key(0), key(1, keycap="1.5u")]), {"PART_CHANGED": ["key:k_1/switch"]})
         with Project(self.path) as project:
-            models = project.footprints()["key:k_1/switch"].models
+            found = project.footprints()["key:k_1/switch"].models
             self.assertEqual(project.footprints()["key:k_1/diode"].models, [f"${{KIPRJMOD}}/{updater.MODELS}/diode-SOD-123.step"])  # instead of KiCad's own
-        self.assertEqual(models, [f"${{KIPRJMOD}}/{updater.MODELS}/{name}" for name in ("switch-mx.step", "cap-mx-1.5u.step")])
+        self.assertEqual(found, [f"${{KIPRJMOD}}/{updater.MODELS}/{name}" for name in ("switch-mx.step", "cap-mx-1.5u.step")])
         self.assertTrue((folder / "cap-mx-1.5u.step").exists())
+        self.assertEqual((folder / "switch-mx.step").read_bytes(), (models.DOWNLOADED / "switch-mx.step").read_bytes())
+        with mock.patch.object(models, "DOWNLOADED", self.folder / "none"):
+            self.assertEqual(self.update([key(0)]), {"MODEL_MISSING": [""]})
 
     def test_controller(self):
         """Covers: PCB-020, PCB-022, PCB-023, PCB-025, PCB-028, FW-002, FW-015"""

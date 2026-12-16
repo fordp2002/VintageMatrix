@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from core.design import load
+from kicad import models
 from kicad.plan import MODULES, outline, plan
 
 U = 19050000
@@ -107,7 +108,8 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(list(parts([], controller={**controller, "module": "pico"}, interfaces=[placed])), ["controller:pico/module"])
 
     def test_everything_has_a_3d_model(self):
-        """Covers: PCB-051"""
+        """Either drawn, or on the list of those that setup.sh downloads. Covers: PCB-051"""
+        downloads = (Path(models.__file__).parent / "models.sha256").read_text(encoding="utf-8")
         for module in MODULES:
             controller = {"kind": "module", "module": module, "x": U, "y": U}
             for switch in ("mx", "alps", "choc"):
@@ -115,6 +117,8 @@ class PlanTest(unittest.TestCase):
                 for tag, part in parts(keys, controller=controller, interfaces=[{"type": "ps2", "x": 0, "y": 0}]).items():
                     with self.subTest(tag=tag):
                         self.assertTrue(part.models)
+                        for name, model in part.models.items():
+                            self.assertTrue(isinstance(model, str) or f" {name} " in downloads, name)
 
     def test_outline(self):
         """Covers: KEY-007"""

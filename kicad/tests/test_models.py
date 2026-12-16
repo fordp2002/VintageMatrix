@@ -3,11 +3,12 @@
 """The 3D models' shapes. These tests don't need KiCad."""
 
 import json
+import re
 import unittest
 from pathlib import Path
 
 from kicad import models
-from kicad.plan import MODULES, SOCKET_DIODE, STABILISERS
+from kicad.plan import SOCKET_DIODE
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "schema" / "design.schema.json").read_text(encoding="utf-8"))
 KEY = SCHEMA["$defs"]["key"]["properties"]
@@ -31,28 +32,51 @@ class ModelsTest(unittest.TestCase):
             volume += heights[0] * size / 6
         self.assertGreater(volume, 0)
 
-    def test_every_switch_and_keycap(self):
+    def test_every_keycap(self):
         """Covers: PCB-051"""
         for switch in KEY["switch"]["enum"]:
-            for solid in models.switch(switch):
-                self.check_solid(*solid[1:])
             for cap in KEY["keycap"]["enum"]:
-                with self.subTest(switch=switch, cap=cap):
-                    for solid in models.keycap(switch, cap, PITCH):
+                for solid in models.keycap(switch, cap, PITCH):
+                    with self.subTest(switch=switch, cap=cap):
                         self.check_solid(*solid[1:])
 
     def test_every_other_part(self):
         """Covers: PCB-051"""
-        made = {f"stabiliser {switch} {cap}": models.stabiliser(switch, cap) for switch, cap in STABILISERS}
-        made |= {module: models.controller(module) for module in MODULES}
-        made["socket"] = models.ps2_socket()
-        for footprint in ("Diode_SMD:D_SOD-123", "Diode_SMD:D_SOD-323_HandSoldering", "Diode_SMD:D_SMA", "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal", SOCKET_DIODE[1]):
-            made[footprint] = models.diode(footprint)[1]
-        for name, solids in made.items():
-            for n, solid in enumerate(solids):
-                with self.subTest(part=name, solid=n):
+        for make, *of in ((models.alps,), (models.choc_stabiliser, 12), (models.promicro,), (models.elite_c,), (models.ps2_socket,)):
+            for n, solid in enumerate(make(*of)):
+                with self.subTest(part=make.__name__, solid=n):
                     self.check_solid(*solid[1:])
-        self.assertIsNone(models.diode("Diode_SMD:D_SOT-23"))
+
+    def size(self, solids):
+        points = [p for _, points, _ in solids for p in points]
+        return [(round(min(axis), 3), round(max(axis), 3)) for axis in zip(*points)]
+
+    def test_sizes(self):
+        """What the makers and sellers say. Covers: PCB-051"""
+        (left, right), (bottom, top), (low, high) = self.size(models.keycap("mx", "1u", PITCH))
+        self.assertEqual((right - left, top - bottom), (18.2, 18.2))
+        self.assertAlmostEqual(high - low, 7.39)
+        board, _, _, _, _, shell, *_ = models.elite_c()
+        (left, right), (bottom, top), (low, high) = self.size([board, shell])
+        self.assertAlmostEqual(right - left, 18.59)
+        self.assertAlmostEqual(top - bottom, 33.88)
+        self.assertAlmostEqual(high - low, 3.2)
+        (left, right), (back, front), (low, high) = self.size(models.ps2_socket())
+        self.assertAlmostEqual(right - left, 14.28)  # 13.2 between the legs, each 0.54 thick
+        self.assertEqual((back, front, low, high), (-13, 0, -3.5, 13))
+
+    def test_diodes(self):
+        """Covers: PCB-051"""
+        for footprint, name in ((SOCKET_DIODE[1], "DO-41_SOD81_P10.16mm_Horizontal"), ("Diode_SMD:D_SOD-123", "SOD-123"), ("Diode_SMD:D_SOD-123F", "SOD-123F"), ("Diode_SMD:D_SOD-323_HandSoldering", "SOD-323"), ("Diode_SMD:D_SOT-23", None)):
+            self.assertEqual(models.diode(footprint), name)
+
+    def test_downloads(self):
+        """setup.sh's list has every diode, each from a fixed version. Covers: PCB-051"""
+        lines = [line.split(" ") for line in (Path(models.__file__).parent / "models.sha256").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+        self.assertEqual({name for _, name, _ in lines if name.startswith("diode-")}, {f"diode-{name}.step" for name in models.DIODES})
+        for sha256, _, url in lines:
+            self.assertRegex(sha256, r"^[0-9a-f]{64}$")
+            self.assertTrue(re.search(r"/([0-9a-f]{40}|\d+\.\d+\.\d+)/", url), url)
 
     def test_keycaps_follow_the_pitch(self):
         """Covers: PCB-051, DIM-012"""
