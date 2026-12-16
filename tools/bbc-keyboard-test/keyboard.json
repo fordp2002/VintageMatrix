@@ -1,0 +1,4 @@
+{"keyboard_name":"bbc-test","manufacturer":"VintageMatrix","usb":{"vid":"0xFEED","pid":"0x0003","device_version":"1.0.0","no_startup_check":true},
+"development_board":"promicro","features":{"console":true,"extrakey":false,"mousekey":false},
+"matrix_pins":{"custom_lite":true},"matrix_size":{"rows":1,"cols":1},
+"layouts":{"LAYOUT":{"layout":[{"matrix":[0,0],"x":0,"y":0}]}}}
