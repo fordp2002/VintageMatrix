@@ -20,7 +20,17 @@ A photo is the quickest way to copy a real keyboard. VintageMatrix finds the key
 - stand back and zoom in, so the far keys don't look smaller than the near ones;
 - show at least 6 keys across and 3 rows.
 
-Keep the photo in the same folder as the design, because the design only stores its name. **Adjust…**, above the board, has the image's settings. If the keys weren't found, use **Scale from two points** there: click two points a known distance apart, and type the distance.
+This is an original ZX81 keyboard, with the top row of keys placed over the photo:
+
+![Keys placed over a photo of a ZX81 keyboard](images/photo.png)
+
+To try it yourself, use [the same photo](images/zx81-photo.jpg). The ribbon cables, the reflections and the slight tilt don't matter.
+
+**Photos from a phone often contain the place they were taken.** Remove that before you share one with your design.
+
+Keep the photo in the same folder as the design, because the design only stores its name. A photo with the space bar at the top is turned the right way up, but the ZX81 has no long space bar to go by, so start with its photo the right way up.
+
+**Adjust…**, above the board, has the image's settings. If the keys weren't found, use **Scale from two points** there: click two points a known distance apart, and type the distance.
 
 ## Add keys
 
@@ -30,7 +40,7 @@ Keep the photo in the same folder as the design, because the design only stores 
 
 Keys snap to the grid, which you choose at the bottom left. If you click where a new key would overlap another, it's placed touching that one instead. So for a row, keep clicking on the right-hand half of the last key.
 
-For the ZX81, set the grid to **keys** and **¼ key**. Place the row from 1 to 0, then start each row below at its own offset.
+For the ZX81, set the grid to **keys** and **¼ key**. Place the row from 1 to 0, then start each row below where the photo shows it. Hold **Alt** and drag if a row falls between two grid steps.
 
 ## Or start from a preset
 

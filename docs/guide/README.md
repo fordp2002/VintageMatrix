@@ -4,7 +4,7 @@
 
 VintageMatrix helps you make a keyboard for a vintage computer or terminal, or bring an original one back to life. You draw the keyboard and say how its keys are wired. It then makes the firmware, the circuit board, or both.
 
-This guide follows one keyboard, a Sinclair ZX81's, from start to finish. Its design comes with VintageMatrix, as `frontend/examples/zx81.json`, so you can open it and look at each step already done.
+This guide follows one keyboard, a Sinclair ZX81's, from start to finish. With 40 keys, all the same size, it's about as simple as a keyboard gets. Its design comes with VintageMatrix, as `frontend/examples/zx81.json`, so you can open it and look at each step already done.
 
 ![The design screen, with the ZX81 keyboard](images/design-screen.png)
 

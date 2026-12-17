@@ -45,6 +45,37 @@ async function main()
 	await shot("presets", "#dlg-presets");
 	await closeDialogs();
 
+	// the photo, found and scaled by the page itself, with the top row of keys placed over it
+	await page.evaluate(async (photo) =>
+	{
+		const bytes = Uint8Array.from(atob(photo), (c) => c.charCodeAt(0));
+		const doc = VM.model.createEmpty("mx");
+		doc.name = "ZX81 keyboard";
+		doc.controller.kind = "none";
+		VM.store.load(doc, "", null);
+		await VM.reference.loadFile(new File([bytes], "zx81-photo.jpg", { type: "image/jpeg" }), { scale: true, crop: true, outline: true });
+		VM.store.commit("Place the top row", function (d)
+		{
+			const r = d.reference;
+			const pitch = VM.units.pitch();
+			// where the 1 key is in the photo, from its centre, as a part of its width and height
+			const x = -0.368 * r.width;
+			const y = -0.108 * r.height;
+			const a = -r.rot * Math.PI / 180;
+			const left = Math.round(r.x + x * Math.cos(a) - y * Math.sin(a));
+			const top = Math.round(r.y + x * Math.sin(a) + y * Math.cos(a));
+			"1234567890".split("").forEach(function (n, i)
+			{
+				const key = VM.model.newKey(d, left + i * pitch.x, top);
+				key.keycodes[0] = "KC_" + n;
+				d.keys.push(key);
+			});
+		});
+	}, fs.readFileSync(path.join(OUT, "zx81-photo.jpg")).toString("base64"));
+	await page.click("#btn-fit");
+	await page.waitForTimeout(6000); // until the message has gone
+	await shot("photo");
+
 	await page.evaluate((text) =>
 	{
 		VM.store.load(VM.model.normalise(JSON.parse(text)), "zx81.json", null);
