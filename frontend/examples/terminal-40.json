@@ -1,0 +1,409 @@
+{
+	"format": "vintagematrix",
+	"version": 1,
+	"generator": "VintageMatrix front end 0.18.0",
+	"name": "terminal-40",
+	"created": "2026-11-23T12:00:00Z",
+	"modified": "2026-11-23T12:00:00Z",
+	"units": {
+		"display": "in",
+		"gridSystem": "keys",
+		"grid": {
+			"keys": "1k"
+		}
+	},
+	"matrix": {
+		"rows": [
+			"ROW0",
+			"ROW1",
+			"ROW2",
+			"ROW3"
+		],
+		"cols": [
+			"COL0",
+			"COL1",
+			"COL2",
+			"COL3",
+			"COL4",
+			"COL5",
+			"COL6",
+			"COL7",
+			"COL8",
+			"COL9"
+		]
+	},
+	"controller": {
+		"kind": "module",
+		"module": "pico",
+		"ref": "PICO1",
+		"x": 285750000,
+		"y": 47625000,
+		"pins": {
+			"ROW0": "GP2",
+			"ROW1": "GP3",
+			"ROW2": "GP4",
+			"ROW3": "GP5",
+			"COL0": "GP6",
+			"COL1": "GP7",
+			"COL2": "GP8",
+			"COL3": "GP9",
+			"COL4": "GP10",
+			"COL5": "GP11",
+			"COL6": "GP12",
+			"COL7": "GP13",
+			"COL8": "GP14",
+			"COL9": "GP15"
+		}
+	},
+	"outline": {
+		"width": 317500000,
+		"height": 127000000
+	},
+	"firmware": {
+		"layers": [
+			"Base",
+			"Layer 1"
+		]
+	},
+	"keys": [
+		{
+			"id": "k_1",
+			"x": 19050000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL0",
+			"keycodes": [
+				"KC_Q"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_2",
+			"x": 38100000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL1",
+			"keycodes": [
+				"KC_W"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_3",
+			"x": 57150000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL2",
+			"keycodes": [
+				"KC_E"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_4",
+			"x": 76200000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL3",
+			"keycodes": [
+				"KC_R"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_5",
+			"x": 95250000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL4",
+			"keycodes": [
+				"KC_T"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_6",
+			"x": 114300000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL5",
+			"keycodes": [
+				"KC_Y"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_7",
+			"x": 133350000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL6",
+			"keycodes": [
+				"KC_U"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_8",
+			"x": 152400000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL7",
+			"keycodes": [
+				"KC_I"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_9",
+			"x": 171450000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL8",
+			"keycodes": [
+				"KC_O"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_10",
+			"x": 190500000,
+			"y": 19050000,
+			"row": "ROW0",
+			"col": "COL9",
+			"keycodes": [
+				"KC_P"
+			],
+			"rowAngle": "R2"
+		},
+		{
+			"id": "k_11",
+			"x": 23812500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL0",
+			"keycodes": [
+				"KC_A"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_12",
+			"x": 42862500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL1",
+			"keycodes": [
+				"KC_S"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_13",
+			"x": 61912500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL2",
+			"keycodes": [
+				"KC_D"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_14",
+			"x": 80962500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL3",
+			"keycodes": [
+				"KC_F"
+			],
+			"rowAngle": "R3",
+			"homing": true
+		},
+		{
+			"id": "k_15",
+			"x": 100012500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL4",
+			"keycodes": [
+				"KC_G"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_16",
+			"x": 119062500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL5",
+			"keycodes": [
+				"KC_H"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_17",
+			"x": 138112500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL6",
+			"keycodes": [
+				"KC_J"
+			],
+			"rowAngle": "R3",
+			"homing": true
+		},
+		{
+			"id": "k_18",
+			"x": 157162500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL7",
+			"keycodes": [
+				"KC_K"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_19",
+			"x": 176212500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL8",
+			"keycodes": [
+				"KC_L"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_20",
+			"x": 195262500,
+			"y": 38100000,
+			"row": "ROW1",
+			"col": "COL9",
+			"keycodes": [
+				"KC_SCLN"
+			],
+			"rowAngle": "R3"
+		},
+		{
+			"id": "k_21",
+			"x": 33337500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL0",
+			"keycodes": [
+				"KC_Z"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_22",
+			"x": 52387500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL1",
+			"keycodes": [
+				"KC_X"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_23",
+			"x": 71437500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL2",
+			"keycodes": [
+				"KC_C"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_24",
+			"x": 90487500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL3",
+			"keycodes": [
+				"KC_V"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_25",
+			"x": 109537500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL4",
+			"keycodes": [
+				"KC_B"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_26",
+			"x": 128587500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL5",
+			"keycodes": [
+				"KC_N"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_27",
+			"x": 147637500,
+			"y": 57150000,
+			"row": "ROW2",
+			"col": "COL6",
+			"keycodes": [
+				"KC_M"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_28",
+			"x": 166687500,
+			"y": 57150000,
+			"keycodes": [
+				"KC_COMM"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_29",
+			"x": 185737500,
+			"y": 57150000,
+			"keycodes": [
+				"KC_DOT"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_30",
+			"x": 204787500,
+			"y": 57150000,
+			"keycodes": [
+				"KC_SLSH"
+			],
+			"rowAngle": "R4"
+		},
+		{
+			"id": "k_31",
+			"x": 104775000,
+			"y": 76200000,
+			"keycap": "6.25u",
+			"row": "ROW3",
+			"col": "COL4",
+			"keycodes": [
+				"KC_SPC"
+			],
+			"rowAngle": "R4"
+		}
+	],
+	"nextId": 32
+}
