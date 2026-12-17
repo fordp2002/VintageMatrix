@@ -15,13 +15,13 @@ This is what the desktop program's **Generate firmware** button does. Run it fro
 | `design.uf2` | The firmware. It's a `.hex` file for a Pro Micro or Elite-C. |
 | `keyboard.json`, `keymaps/default/keymap.json`, and sometimes `config.h`, `rules.mk`, `matrix.c`, `ps2_output.c` and `shift_lock.c` | What QMK built it from. They are generated, so change the design instead. |
 
-**What it does so far:** USB keyboards, with layers, on a Raspberry Pi Pico. A Pro Micro builds too, and other controllers can be named as QMK names them, but QMK may need more of its libraries for those than `setup.sh` gets. Keyboards can have PS/2 as well, which has only been tested in simulation so far.
+**What it does so far:** USB keyboards, with layers, on a Raspberry Pi Pico. A Pro Micro builds too, and other controllers can be named as QMK names them, but QMK may need more of its libraries for those than `setup.sh` gets. Keyboards can have PS/2 as well, which has worked on a real BBC Master 128 keyboard with a Pico, but hasn't been tried on a Pro Micro yet.
 
 **Not yet:** serial, lighting, and your own USB IDs (FW-024).
 
 ## Keyboards with their own decoder chips
 
-Some keyboards don't bring out their rows and columns. Choose **By number** under **Scanning** in the matrix settings for these (MAT-024). `frontend/examples/bbc-micro.json` is a BBC Micro keyboard on a Pro Micro. It needs the 5V version, and this wiring. It has been tested with a simulated keyboard, but not yet with a real one.
+Some keyboards don't bring out their rows and columns. Choose **By number** under **Scanning** in the matrix settings for these (MAT-024). `frontend/examples/bbc-micro.json` is a BBC Micro keyboard on a Pro Micro. It needs the 5V version, and this wiring. It works on a real keyboard over USB ([how it was tested](../docs/hardware/bbc-micro-keyboard.md)).
 
 | Keyboard connector | Signal in the design | Pin in the design | Printed on the Pro Micro |
 |---|---|---|---|

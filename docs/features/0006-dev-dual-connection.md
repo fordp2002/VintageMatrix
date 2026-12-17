@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted 2026-12-09, and built without the parts listed under **As built**. Tested in simulation, not yet on real hardware |
+| **Status** | Accepted 2026-12-09, and built without the parts listed under **As built**. Works on a real BBC Master 128 keyboard, with the [PS/2 to USB test adapter](../../tools/ps2-to-usb/README.md) |
 | **Author(s)** | Simon Ellwood, Claude Opus 5.5 |
 | **Spec areas** | 10-firmware |
 

@@ -12,6 +12,8 @@ This project is **early-stage and AI-coded**. Expect incomplete areas, and expec
 
 | Path | What lives there |
 |---|---|
+| [`docs/guide/`](docs/guide/README.md) | The user guide. Update it when you change what a user sees or does. |
+| [`docs/hardware/`](docs/hardware/README.md) | Wiring and test notes for real keyboards. |
 | [`docs/spec/`](docs/spec/README.md) | The specification, one file per area. **Start at its README.** |
 | [`docs/decisions/`](docs/decisions/README.md) | Open questions and decision records, one file each. |
 | [`docs/features/`](docs/features/README.md) | Feature proposals for changes too big for a single PR. |

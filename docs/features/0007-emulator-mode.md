@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Deferred |
 | **Author(s)** | Simon Ellwood, Claude Opus 5.5 |
 | **Spec areas** | 03-matrix, 10-firmware |
 

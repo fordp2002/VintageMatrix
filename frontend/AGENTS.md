@@ -39,9 +39,10 @@ npm test                    # headless smoke test (tests/smoke.js)
 npm run example             # regenerate examples/terminal-40.json
 npm run layouts             # rebuild js/layouts-data.js (needs xkb-data, x11-xkb-utils, x11proto-dev)
 npm run keycodes            # rebuild js/keycodes-data.js (needs the firmware back end set up: firmware/.qmk and desktop/.venv)
+npm run screenshots         # retake the user guide's pictures, after changing how the screen looks
 ```
 
-Run these from `frontend/`. Run `npm run check` and `npm test` before saying a change is finished. When behaviour changes on purpose, update the smoke test, README.md and docs/file-format.md in the same change.
+Run these from `frontend/`. Run `npm run check` and `npm test` before saying a change is finished. When behaviour changes on purpose, update the smoke test, README.md, docs/file-format.md and the [user guide](../docs/guide/README.md) in the same change.
 
 ## Target platform
 

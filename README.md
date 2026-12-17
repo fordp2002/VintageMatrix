@@ -36,6 +36,12 @@ This keeps the project coherent without making it hostile. Everything is welcome
 
 ---
 
+## Documentation
+
+New here? Start with the [user guide](docs/guide/README.md). Everything else is on the [documentation front page](docs/README.md).
+
+---
+
 ## Status
 
 | | |

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Partly decided |
 | **Affects** | [09-pcb.md](../spec/09-pcb.md), [10-firmware.md](../spec/10-firmware.md), [03-matrix.md](../spec/03-matrix.md) |
-| **Decided** | 2026-12-16, for PS/2 only |
+| **Decided** | 2026-12-16 for PS/2, 2026-12-17 for the user's own controller circuit |
 
 ## Context
 
@@ -34,4 +34,6 @@ These candidates are not exhaustive and are not recommendations.
 
 **Option 3 for PS/2** (2026-12-16, [proposal 0009](../features/0009-ps2-socket.md)): when a design has a PS/2 socket, the generator also connects the controller's PS/2 pins, VCC and GND (PCB-022, PCB-056). Other kinds of pin can be added in the same way.
 
-**For every other pin, deferred** (2026-11-19, confirmed 2026-12-07). Not needed to get going: a module with its own USB connector needs no power connection, and PS/2 comes after the firmware works. Until decided, the generator leaves them alone.
+**For the user's own controller circuit, out of scope** (2026-12-17). When the controller isn't a module, VintageMatrix designs the matrix, and everything else is the user's, on their own sheets. The row and column names are global labels, so their circuit joins the matrix by using the same names.
+
+**For every other pin of a module, deferred** (2026-11-19, confirmed 2026-12-07). Not needed to get going: a module with its own USB connector needs no power connection, and PS/2 comes after the firmware works. Until decided, the generator leaves them alone.

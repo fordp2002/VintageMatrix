@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft / Under discussion / Accepted / Rejected / Implemented |
+| **Status** | Draft / Under discussion / Deferred / Accepted / Rejected / Implemented |
 | **Author(s)** | <name>, <AI tool used, if any> |
 | **Spec areas** | <e.g. 03-matrix, 10-firmware> |
 

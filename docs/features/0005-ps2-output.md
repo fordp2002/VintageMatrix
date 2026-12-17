@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted 2026-12-08. Built and tested in simulation, but not yet on real hardware |
+| **Status** | Accepted 2026-12-08. Built. Typing and the lights work over PS/2 on a real BBC Master 128 keyboard; Shift Lock over PS/2 hasn't been tried |
 | **Author(s)** | Simon Ellwood, Claude Opus 5.5 |
 | **Spec areas** | 03-matrix, 10-firmware |
 
