@@ -998,8 +998,9 @@ input[type="range"]
 .settings
 {
 	display: flex;
-	min-height: 520px;
-	max-height: calc(100vh - 48px);
+	/* the dialog's height less its border, or the dialog gets a scrollbar of its own */
+	min-height: min(520px, calc(100vh - 50px));
+	max-height: calc(100vh - 50px);
 }
 
 .settings nav

@@ -901,6 +901,25 @@ async function testFiles(page)
 	await page.keyboard.press("Escape");
 	check("rows are named, added and removed in Project settings", tabled.rows === "ROW0,A10" && !!tabled.pins.A10 && !tabled.pins.ROW1, tabled);
 
+	// Only the page inside Project settings scrolls, not the window round it as well
+	const size = page.viewportSize();
+	const scrolls = [];
+	for (const height of [1000, 800, 500])
+	{
+		await page.setViewportSize({ width: 1400, height });
+		scrolls.push(await page.evaluate(() =>
+		{
+			VM.settings.open("matrix");
+			const dlg = document.querySelector("#dlg-settings");
+			const pane = dlg.querySelector(".pane");
+			const found = [dlg.scrollHeight > dlg.clientHeight, pane.scrollHeight > pane.clientHeight];
+			dlg.close();
+			return found.join();
+		}));
+	}
+	await page.setViewportSize(size);
+	check("Project settings has one scrollbar at most", scrolls.every(s => s.startsWith("false")) && scrolls.includes("false,true"), scrolls);
+
 	check("still no page errors", errors.length === 0, errors);
 	await browser.close();
 	console.log(failures ? failures + " failed" : "All passed");
