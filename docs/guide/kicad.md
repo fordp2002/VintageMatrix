@@ -6,11 +6,11 @@ A keyboard that is read by number, such as the BBC Micro's, can't have a board m
 
 ## Make the board
 
-1. Check that the controller is where you want it. It's on the design screen with the keys, and you drag it in the same way.
+1. If there's a controller, check that it's where you want it. It's on the design screen with the keys, and you drag it in the same way.
 2. Tick **Autoroute on update** if you want the tracks drawn for you.
 3. Click **Update KiCad**. It takes up to a minute, or several with autorouting.
 
-The first time, this makes a KiCad project in a folder beside your design, such as `zx81-kicad`. It has the switches, a diode for each key, the stabilisers for wide keys and the controller, all connected.
+The first time, this makes a KiCad project in a folder beside your design, such as `zx81-kicad`. It has the switches, a diode for each key, the stabilisers for wide keys and the controller, all connected. Diodes and the controller are left out if you chose none.
 
 ## Finish it in KiCad
 
@@ -33,6 +33,16 @@ Change it in VintageMatrix and click **Update KiCad** again. If the project is o
 | Tracks joined to a part that moves, which it removes | All other tracks |
 
 So move keys in VintageMatrix, not in KiCad, or the next update moves them back.
+
+## Connect a reproduction to the original computer
+
+With the controller set to **None**, the board has only the matrix. You add the connector that plugs in to the computer:
+
+1. In KiCad, make a new sheet in your schematic, and put the connector on it.
+2. Put a **global label** on each of its pins, with the name of the row or column that goes there, such as `ROW0`. KiCad joins wires with the same name.
+3. Use KiCad's **Update PCB from Schematic**, then place the connector where the computer needs it.
+
+Check the order of the pins against the computer's own circuit diagram, and measure the connector's position from the original. Anything else that was on the original board, such as lights, goes on your sheet too.
 
 ## Use your own controller circuit
 

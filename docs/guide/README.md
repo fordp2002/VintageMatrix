@@ -1,18 +1,57 @@
 # VintageMatrix user guide
 
-VintageMatrix helps you make a keyboard for a vintage computer or terminal, or bring an original one back to life. You draw the keyboard and say how its keys are wired. It then makes the firmware, the circuit board, or both.
+The keyboard is the part of a computer you touch, and on a vintage machine it's often the part that has worn out or gone missing. VintageMatrix helps you replace it, reuse it, or design a new one.
 
-This guide follows one keyboard, a Sinclair ZX81's, from start to finish. With 40 keys, all the same size, it's about as simple as a keyboard gets. Its design comes with VintageMatrix, as `frontend/examples/zx81.json`, so you can open it and look at each step already done.
+You draw the keyboard on screen, say how its keys are wired, and choose what each key types. From that one design, VintageMatrix makes the **firmware**, the **circuit board**, or both.
+
+## What it can help you do
+
+### Make a reproduction keyboard for a vintage computer
+
+The original is broken, missing or unpleasant to type on, and you want a new one that plugs in to the same machine. VintageMatrix lays out a board with modern switches, with its keys wired in the same matrix as the original's. You add the connector that fits your machine. There's no controller and no firmware, because the computer reads the keys itself.
+
+### Connect an original keyboard to USB or PS/2
+
+You have a real vintage keyboard, and want to type on it with a modern computer, an emulator or a modern recreation of the machine. VintageMatrix makes the firmware for a small controller, such as a Raspberry Pi Pico, which you wire to the keyboard's own connector. The keyboard itself isn't changed.
+
+### Design a complete new keyboard
+
+You want a keyboard with a vintage layout that works with today's computers. VintageMatrix makes everything on the board, with the switches, diodes and controller already connected, and the firmware to go with it.
+
+### Design the keys, and do the rest yourself
+
+You have your own controller circuit, or a bigger project that needs a keyboard. VintageMatrix makes the matrix of keys, and you join it to your own schematic in KiCad.
+
+## Which pages you need
+
+| You want to make | Circuit board | Firmware | Read |
+|---|---|---|---|
+| A reproduction for a vintage computer | Yes | No | Pages 1, 2, 3 and 6 |
+| A USB or PS/2 connection for an original keyboard | No | Yes | Pages 1 to 5, and 7 for PS/2 |
+| The same, for a BBC Micro, Master 128 or Electron | No | Yes | Page 1, then [its wiring notes](../hardware/README.md) and page 5 |
+| A complete new keyboard | Yes | Yes | All of them |
+| The keys for your own circuit | Yes | If you want it | Pages 1, 2, 3 and 6 |
+
+## What it doesn't do
+
+**Not part of VintageMatrix:**
+
+- **Cases, switch plates and printed keycaps.** It makes the electronics. KiCad can export the board in 3D for you to design a case round.
+- **Working out the wiring.** A photo shows it where the keys are, but not how they're connected. [Page 3](matrix.md#find-out-how-an-original-keyboard-is-wired) explains how to find out.
+- **Circuits beyond the matrix.** If your machine's keyboard has other chips on it, you draw those in KiCad.
+- **Repairs.** Firmware can make up for worn switches a little, but not for ones that make no contact.
+
+**Not yet:**
+
+- **Serial**, for terminals that expect characters from the keyboard instead of a matrix.
+- **A PS/2 socket on boards with a 3.3V controller**, such as the Pico. 5V controllers can have one.
+- **Switches other than Cherry MX style, Alps and Kailh Choc v1** on a new board.
+
+## The example in this guide
+
+The guide follows one keyboard, a Sinclair ZX81's, from start to finish. With 40 keys, all the same size, it's about as simple as a keyboard gets. Its design comes with VintageMatrix, as `frontend/examples/zx81.json`, so you can open it and look at each step already done.
 
 ![The design screen, with the ZX81 keyboard](images/design-screen.png)
-
-## What do you want to make?
-
-| You have… | You need | Read |
-|---|---|---|
-| An original keyboard, to use with a modern computer | Firmware, and a controller such as a Raspberry Pi Pico | Pages 1 to 5 |
-| A keyboard to build from new | Firmware and a circuit board | All of it |
-| A BBC Micro, Master 128 or Electron keyboard | A design that's already made | Page 1, then [its wiring notes](../hardware/README.md) and page 5 |
 
 ## Pages
 

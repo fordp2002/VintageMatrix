@@ -25,7 +25,8 @@ Then choose the diodes:
 
 | Keyboard | Diodes |
 |---|---|
-| A new board | **Per key**. Any number of keys can be held at once without false ones appearing |
+| A new board with its own controller | **Per key**. Any number of keys can be held at once without false ones appearing |
+| A reproduction for a vintage computer | The same as the original had, because the computer was designed for that |
 | An original with no diodes | **None** |
 | An original with a diode for each key | **Per key**, with the **Direction** its current flows: `COL2ROW` is from column to row |
 
@@ -40,11 +41,13 @@ Then choose the diodes:
 
 A dashed key isn't connected yet. The panel at the top left counts the keys that are done.
 
-For a new board you can choose any arrangement, as long as no two keys have the same row and column. Following the rows of keys is simplest.
+For a reproduction, every key has to be on the same row and column as it was on the original. For any other new board you can choose any arrangement, as long as no two keys have the same row and column. Following the rows of keys is simplest.
 
 ## Choose the controller
 
-In **Project settings > Controller**, choose the module you have.
+A reproduction for a vintage computer doesn't need one: choose **None** in **Project settings > Controller**, and go on to [Make the circuit board](kicad.md).
+
+Otherwise, in **Project settings > Controller**, choose the module you have.
 
 ![Controller settings](images/controller.png)
 
