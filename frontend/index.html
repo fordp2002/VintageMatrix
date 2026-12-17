@@ -58,14 +58,16 @@
 	<section class="panel">
 		<div class="eyebrow row-colour">ROWS</div>
 		<div id="row-list" class="netlist"></div>
+		<button type="button" class="btn" id="btn-row-add">Add row</button>
 		<button type="button" class="btn nc" id="btn-row-nc">Row: not connected</button>
 	</section>
 	<section class="panel">
 		<div class="eyebrow col-colour">COLUMNS</div>
 		<div id="col-list" class="netlist two"></div>
+		<button type="button" class="btn" id="btn-col-add">Add column</button>
 		<button type="button" class="btn nc" id="btn-col-nc">Column: not connected</button>
 	</section>
-	<p class="small muted">Pick a row or column, then click keys to put them on it. Dashed keys are not yet connected; a cross marks a side that is deliberately unconnected. Change row and column counts in Project settings.</p>
+	<p class="small muted">Pick a row or column, then click keys to put them on it. Dashed keys are not yet connected; a cross marks a side that is deliberately unconnected. A row or column's signal name and controller pin are in the panel on the right.</p>
 </nav>
 
 <main class="stage">
@@ -163,6 +165,7 @@
 <script src="js/keycodes.js"></script>
 <script src="js/presets.js"></script>
 <script src="js/canvas.js"></script>
+<script src="js/lines.js"></script>
 <script src="js/inspector.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/kicad.js"></script>

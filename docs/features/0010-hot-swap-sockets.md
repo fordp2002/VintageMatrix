@@ -69,7 +69,7 @@ marbastlib also has a Gateron socket for MX, KS-2P02B01-01. One kind is enough u
 | `PCB-057` (new) | Which socket each switch gets, that it goes on the back, and its models |
 | `PCB-047` (modified, Decided) | Switch footprints are the soldered or the socket ones, as `hotswap` says |
 | `PCB-049` (modified, Proposed) | Where the default diode offset is clear, with sockets |
-| `GUI-040` (new) | The tick box |
+| Next free `GUI` number (new) | The tick box |
 
 ## Schema changes
 
@@ -89,7 +89,7 @@ None. It follows [Q21](../decisions/Q21-switch-footprints.md), which chose marba
 
 ## Test plan
 
-- KEY-030, GUI-040: the setting is saved, left out when off, and reloaded.
+- KEY-030, and the tick box: the setting is saved, left out when off, and reloaded.
 - PCB-057: each switch gets the right footprint on the back, with its holes where the switch's pins are at every rotation, and an Alps key gives the warning.
 - PCB-057: the switch, keycap and socket are the right way up, checked in a 3D render.
 - PCB-049: KiCad's design rule check finds no clash between sockets, diodes and stabilisers.

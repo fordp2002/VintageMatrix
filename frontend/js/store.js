@@ -231,6 +231,11 @@ VM.store = (function ()
 			}
 			return ids[id];
 		});
+		const a = state.alloc;
+		if (a && a.value !== "unconnected" && VM.model.lines(state.doc, a.axis).indexOf(a.value) < 0)
+		{
+			state.alloc = null;
+		}
 		if (state.refKey && !ids[state.refKey])
 		{
 			state.refKey = null;

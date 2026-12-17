@@ -40,7 +40,10 @@
 - **GUI-020** [Decided] Clicking a key that already has a *different* row (in row mode) or column (in column mode), or that is marked unconnected, asks **"Are you sure?"** before replacing it. Clicking a key already on the active row/column does nothing.
 - **GUI-021** [Decided] The toolbar has a **Not connected** button for rows and one for columns. Each enters a mode where clicking a key marks that side **unconnected** (MAT-019), with the same "Are you sure?" if the side is already connected.
 - **GUI-022** [Decided] In the properties panel, a key's row and column can each be set, marked unconnected, or put back to **not yet connected**.
-- **GUI-026** [Open, deferred] Whether the matrix toolbar gets "+" buttons for adding rows and columns. Until decided, they are added in the matrix settings.
+- **GUI-026** [Decided] The matrix toolbar has an **Add row** and an **Add column** button, and so have the matrix settings. A new design starts with no rows or columns. [Proposed] Adding one enters allocation mode for it.
+- **GUI-040** [Decided] The user can choose each row's and column's **signal name** (its net name, MAT-011), its **controller pin**, both or neither. What they don't choose is allocated automatically: a new row or column gets the next free name (`ROW0`, `COL0`…) and, if there is a module, its next free pin. [Proposed] The module's usual PS/2 pins are given out last.
+- **GUI-041** [Proposed] The name and pin are edited in the properties panel while the row or column is the active one, and in one table in the matrix settings. Renaming one takes its keys and pin with it. A name that breaks MAT-011, MAT-012, MAT-020 or MAT-024 is refused, with the reason. With no controller, or an `addressed` matrix, rows and columns have no pins to choose.
+- **GUI-042** [Proposed] Changing the controller keeps the pins that the new one has too, and replaces the others with its free ones.
 - **GUI-023** [Decided] Escape, or choosing the active button again, leaves allocation mode.
 
 ## Snap-to-grid

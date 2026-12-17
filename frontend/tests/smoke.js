@@ -807,6 +807,98 @@ async function testFiles(page)
 	const two = [await look(), await scroll(-100)];
 	check("with two keys selected the wheel zooms", two[0].cap === two[1].cap && two[0].iso === two[1].iso && two[0].box !== two[1].box, two);
 
+	// Rows and columns. Covers: GUI-026, GUI-040, GUI-041, GUI-042, MAT-011, MAT-012, MAT-024
+	await page.evaluate(() =>
+	{
+		const d = VM.model.createEmpty("mx");
+		d.keys.push(VM.model.newKey(d, 19050000, 19050000), VM.model.newKey(d, 38100000, 19050000));
+		VM.store.load(d, "", null);
+	});
+	const lines = () => page.evaluate(() =>
+	{
+		const d = VM.store.state.doc;
+		return { rows: d.matrix.rows.join(), cols: d.matrix.cols.join(), pins: Object.assign({}, d.controller.pins), keyRow: d.keys[0].row, alloc: VM.store.state.alloc && VM.store.state.alloc.value, title: document.querySelector("#inspector h2").textContent };
+	});
+	const none = await lines();
+	for (const b of ["row", "row", "col"])
+	{
+		await page.click("#btn-" + b + "-add");
+	}
+	await page.waitForTimeout(80);
+	const added = await lines();
+	check("a new design has no rows or columns, and they are added with a name and a pin", none.rows === "" && none.cols === "" && added.rows === "ROW0,ROW1" && added.cols === "COL0" && added.alloc === "COL0" && added.title === "Column COL0" && added.pins.ROW0 === "D3" && added.pins.ROW1 === "D2" && added.pins.COL0 === "D4", { none, added });
+
+	await page.evaluate(() => VM.store.commit("test", d => { d.keys[0].row = "ROW0"; }));
+	await page.click("#row-list button >> nth=0");
+	const nameBox = page.locator("#inspector input[aria-label='Row 1 signal name']");
+	await nameBox.fill("A8");
+	await nameBox.press("Tab");
+	await page.waitForTimeout(80);
+	const renamed = await lines();
+	const focus = await page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+	check("renaming a row takes its keys and pin with it", renamed.rows === "A8,ROW1" && renamed.keyRow === "A8" && renamed.pins.A8 === "D3" && !renamed.pins.ROW0 && renamed.alloc === "A8" && renamed.title === "Row A8" && focus === "Row 1 pin", { renamed, focus });
+	const refused = [];
+	for (const bad of ["ROW1", "COL0", "8A", "A 8", "", "CLOCK", "unconnected", "k_1"])
+	{
+		await nameBox.fill(bad);
+		await nameBox.press("Enter");
+		await page.waitForTimeout(40);
+		refused.push((await lines()).rows === "A8,ROW1" && await nameBox.inputValue() === "A8");
+	}
+	check("names that can't be used are refused", refused.every(Boolean), refused);
+	await page.locator("#inspector select[aria-label='Row 1 pin']").selectOption("F4");
+	check("a row's pin can be chosen", (await lines()).pins.A8 === "F4", await lines());
+	await page.evaluate(() => { VM.store.undo(); VM.store.undo(); });
+	const back = await lines();
+	check("renaming can be undone", back.rows === "ROW0,ROW1" && back.keyRow === "ROW0" && back.pins.ROW0 === "D3" && back.alloc === null, back);
+
+	const other = await page.evaluate(() =>
+	{
+		const M = VM.model;
+		const d = VM.store.state.doc;
+		const copy = () => JSON.parse(JSON.stringify(d));
+		const pico = copy();
+		pico.controller.module = "pico";
+		M.refitPins(pico);
+		const elite = copy();
+		elite.controller.module = "elite_c";
+		M.refitPins(elite);
+		const bare = copy();
+		bare.controller = Object.assign(bare.controller, { kind: "none", pins: {} });
+		const name = M.addLine(bare, "row");
+		const left = Object.keys(bare.controller.pins).length;
+		bare.controller.kind = "module";
+		M.refitPins(bare);
+		const full = copy();
+		while (full.matrix.cols.length < 16)
+		{
+			M.addLine(full, "col");
+		}
+		const pins = Object.values(full.controller.pins);
+		M.removeLine(full, "row", "ROW0");
+		const decoder = copy();
+		decoder.matrix.type = "addressed";
+		decoder.controller.pins = {};
+		M.addLine(decoder, "row");
+		return { pico: pico.controller.pins, elite: elite.controller.pins, name, left, bare: bare.controller.pins, last: pins.slice(-2).join(), twice: pins.length !== new Set(pins).size, removed: [full.keys[0].row, full.controller.pins.ROW0, full.matrix.rows.join()], decoder: decoder.controller.pins };
+	});
+	check("a change of controller keeps the pins it has and replaces the rest", other.pico.ROW0 === "GP0" && other.pico.ROW1 === "GP1" && other.pico.COL0 === "GP2" && other.elite.ROW0 === "D3" && other.elite.COL0 === "D4", other);
+	check("without a controller there are no pins until one is chosen", other.name === "ROW2" && other.left === 0 && other.bare.ROW2 === "D4" && other.bare.COL0 === "C6", other);
+	check("the PS/2 pins are given out last, and none twice", other.last === "D0,D1" && !other.twice, other);
+	check("removing a row disconnects its keys", other.removed[0] === null && other.removed[1] === undefined && other.removed[2] === "ROW1", other.removed);
+	check("a keyboard read by number gets pins for its signals, not its rows", Object.keys(other.decoder).join() === "ROW_BIT1", other.decoder);
+
+	await page.evaluate(() => VM.settings.open("matrix"));
+	await page.locator("#dlg-settings").getByRole("button", { name: "Add row" }).click();
+	await page.locator("#dlg-settings input[aria-label='Row 3 signal name']").fill("A10");
+	await page.locator("#dlg-settings input[aria-label='Row 3 signal name']").press("Tab");
+	await page.waitForTimeout(80);
+	await page.locator("#dlg-settings button[aria-label='Row 2 remove']").click();
+	await page.waitForTimeout(80);
+	const tabled = await lines();
+	await page.keyboard.press("Escape");
+	check("rows are named, added and removed in Project settings", tabled.rows === "ROW0,A10" && !!tabled.pins.A10 && !tabled.pins.ROW1, tabled);
+
 	check("still no page errors", errors.length === 0, errors);
 	await browser.close();
 	console.log(failures ? failures + " failed" : "All passed");

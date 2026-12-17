@@ -17,11 +17,9 @@ Keys that share a pin are on the same row or column. Call one set the rows and t
 
 **If the keyboard has chips on it**, it may not bring out its rows and columns at all. VintageMatrix can work with the BBC Micro's kind, which is read by number: see [its notes](../hardware/bbc-micro-keyboard.md).
 
-## Set the size
+## Choose the diodes
 
-Open **Project settings** (the gear button) and go to **Matrix and diodes**. Set the number of rows and columns.
-
-Then choose the diodes:
+Open **Project settings** (the gear button) and go to **Matrix and diodes**:
 
 | Keyboard | Diodes |
 |---|---|
@@ -34,10 +32,12 @@ Then choose the diodes:
 
 ![Putting keys on row A11](images/matrix.png)
 
-1. Click a row in the list on the left.
+1. Click **Add row**, on the left.
 2. Click each key on that row.
-3. Press **Esc**, and go on to the next row.
-4. Do the same for the columns.
+3. Click **Add row** again for the next one, until every row is done.
+4. Do the same with **Add column**. Press **Esc** when you've finished.
+
+To go back to a row or column, click it in the list.
 
 A dashed key isn't connected yet. The panel at the top left counts the keys that are done.
 
@@ -59,9 +59,25 @@ Otherwise, in **Project settings > Controller**, choose the module you have.
 
 **Never connect a 5V keyboard to a Pico.** Its pins can only take 3.3V.
 
-Then give each row and column a pin, or click **Fill unassigned pins in order**. For an original keyboard, this is the list to wire it from. A pin's name here can differ from the one printed on the board: `D4` is printed as 4 on a Pro Micro.
-
 You can also use a controller circuit of your own. VintageMatrix designs the matrix, and you draw the rest in KiCad: see [Use your own controller circuit](kicad.md#use-your-own-controller-circuit).
+
+## Signal names and pins
+
+Each row and column has a **signal name**, and a **controller pin** if there's a controller. Both are filled in for you, with the next free ones, so you only need to change those that matter.
+
+| You are making | Change |
+|---|---|
+| A reproduction for a vintage computer | The signal names, to the ones in the computer's circuit diagram, such as `A8` and `KBD0` on the ZX81 |
+| A connection for an original keyboard | The pins, if it's already wired. If not, leave them, and wire it to match |
+| A new board | Nothing, unless other pins would make the tracks simpler |
+
+Click a row or column to change its name or pin in the panel on the right. To do them all together, use the table in **Project settings > Matrix and diodes**:
+
+![The table of rows and columns](images/signals.png)
+
+- **The signal name is the net's name in KiCad.** If you change it later, change it on your own KiCad sheets too.
+- **Pins have the controller chip's names**, which can differ from those printed on the board. On a Pro Micro, `D4` is printed as 4.
+- **If you change the controller**, any pins that the new one doesn't have are replaced. Check them before you wire anything.
 
 Next: [Choose what each key types](keycodes.md)
 

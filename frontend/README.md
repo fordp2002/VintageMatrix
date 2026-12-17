@@ -50,6 +50,8 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - The grey lines under the boxes and the status bar also show positions in keys.
   - Keycap sizes are multiples of the pitch, so a 2u Choc key is 36 mm wide.
 - **Matrix:**
+  - **Add row** and **Add column** are under the lists in the left panel. A new design has none. Each new one gets the next free signal name (`ROW0`, `COL0`…) and, if there's a module, its next free pin, and is ready for you to click its keys.
+  - **Signal name and controller pin:** click a row or column to change either in the properties panel, or use the table in Project settings › Matrix and diodes. The signal name is the net's name in KiCad. Renaming takes the keys and pin with it. If you change the controller, pins that the new one doesn't have are replaced.
   - Click a row or column in the left panel, then click keys to put them on it. Right-click, Esc or **Done** finishes.
   - Shift-click replaces an existing assignment without asking.
   - "Not connected" marks a side as deliberately unconnected.
@@ -60,8 +62,8 @@ For development, run `npm install` and `npx playwright install chromium` once, t
   - **Property mode:** going into any field, list or Yes/No control for a key starts editing that property key by key. Type or choose, then click the next key on the board: the same field is ready for it, with its text selected. Shift+click adds keys to the selection. Right-click on the board, Esc, **Done**, clicking empty board or moving to anything else (a toolbar button, the sidebar) finishes; Esc also drops whatever was being typed. Legends and keycodes appear on the key as you type, so you can watch either the panel or the board.
 - **Project settings** (gear button):
   - units and grids;
-  - number of rows and columns, diode scheme, direction, footprint and offset;
-  - controller module and pin assignment, with invalid or duplicate pins flagged;
+  - rows and columns, with their signal names and controller pins; diode scheme, direction, footprint and offset;
+  - controller module, and pins for its lights, with invalid or duplicate pins flagged;
   - connections: USB only or USB and PS/2, the PS/2 pins, and whether a PS/2 socket goes on the board (5V controllers only);
   - the starting board outline, a rectangle (once the board is made, its own outline in KiCad wins: each Update KiCad reads it back and the board shows it, curves and cut-outs included, and keys outside it are flagged);
   - firmware layers.
@@ -104,6 +106,7 @@ For development, run `npm install` and `npx playwright install chromium` once, t
 | `js/presets.js` | Preset blocks of keys (QWERTY section, numeric keypad) and placing them |
 | `js/autoscale.js` | Finds the keys in a reference image: their pitch across and down, and the image's tilt |
 | `js/reference.js` | The reference image: loading, sizing, and scaling automatically or from two points |
+| `js/lines.js` | Rows and columns: adding, removing, names and controller pins |
 | `js/inspector.js` | The properties panel |
 | `js/settings.js` | The Project settings dialog |
 | `js/app.js` | Wiring, the sidebar, the status bar and shortcuts |

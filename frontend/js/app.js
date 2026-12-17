@@ -175,6 +175,7 @@ VM.app = (function ()
 		$("matrix-meter").style.width = total ? Math.round(100 * done / total) + "%" : "0";
 		$("matrix-notyet").textContent = total - done ? (total - done) + (total - done === 1 ? " key" : " keys") + " not yet connected" : (total ? "Every key is connected" : "No keys yet");
 		const a = S.state.alloc;
+		const pins = VM.lines.havePins(doc);
 		function list(node, axis, names)
 		{
 			ui.clear(node);
@@ -185,11 +186,13 @@ VM.app = (function ()
 					type: "button", class: "netbtn" + (axis === "col" ? " col" : ""), "aria-pressed": on ? "true" : "false",
 					title: on ? "Stop allocating " + n : "Allocate keys to " + n,
 					onclick: function () { pickAlloc(axis, n); }
-				}, [el("span", { class: "swatch" }), el("span", { class: "name", text: n }), el("span", { class: "count", text: String(count(axis, n)) })]));
+				}, [el("span", { class: "swatch" }), el("span", { class: "name" }, [n, pins && doc.controller.pins[n] && doc.controller.pins[n] !== n ? el("span", { class: "pin", text: doc.controller.pins[n] }) : null]), el("span", { class: "count", text: String(count(axis, n)) })]));
 			});
 		}
 		list($("row-list"), "row", doc.matrix.rows);
 		list($("col-list"), "col", doc.matrix.cols);
+		$("btn-row-add").disabled = doc.matrix.rows.length >= M.MAX_LINES;
+		$("btn-col-add").disabled = doc.matrix.cols.length >= M.MAX_LINES;
 		$("btn-row-nc").setAttribute("aria-pressed", a && a.axis === "row" && a.value === "unconnected" ? "true" : "false");
 		$("btn-col-nc").setAttribute("aria-pressed", a && a.axis === "col" && a.value === "unconnected" ? "true" : "false");
 		const banner = $("alloc-banner");
@@ -315,9 +318,10 @@ VM.app = (function ()
 								VM.canvas.centreOn(k.x, k.y);
 							}
 						}
-						else if (/pin/.test(w.message))
+						else if (w.net)
 						{
-							VM.settings.open("controller");
+							const line = S.state.doc.matrix.rows.concat(S.state.doc.matrix.cols).indexOf(w.net) >= 0;
+							VM.settings.open(line ? "matrix" : M.PS2_PINS.indexOf(w.net) >= 0 ? "connections" : "controller");
 						}
 					}
 				}, [el("span", { class: "badge" + (w.level === "error" ? " error" : ""), text: w.level === "error" ? "ERROR" : "WARNING" }), el("span", { text: w.message })]));
@@ -996,6 +1000,8 @@ VM.app = (function ()
 		$("btn-calib-cancel").addEventListener("click", VM.reference.cancelCalibrate);
 		$("btn-row-nc").addEventListener("click", function () { pickAlloc("row", "unconnected"); });
 		$("btn-col-nc").addEventListener("click", function () { pickAlloc("col", "unconnected"); });
+		$("btn-row-add").addEventListener("click", function () { pickAlloc("row", VM.lines.add("row")); });
+		$("btn-col-add").addEventListener("click", function () { pickAlloc("col", VM.lines.add("col")); });
 		$("btn-alloc-done").addEventListener("click", function () { S.setView({ alloc: null }); });
 		$("grid-select").addEventListener("change", function (e) { setGrid(e.target.value); });
 		$("coords-swap").addEventListener("click", swapUnits);

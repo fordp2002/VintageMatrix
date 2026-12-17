@@ -88,6 +88,9 @@ async function main()
 	await shot("matrix");
 	await page.evaluate(() => VM.store.setView({ alloc: null }));
 
+	await page.evaluate(() => VM.settings.open("matrix"));
+	await shot("signals", "#dlg-settings");
+	await closeDialogs();
 	await page.evaluate(() => VM.settings.open("controller"));
 	await shot("controller", "#dlg-settings");
 	await closeDialogs();

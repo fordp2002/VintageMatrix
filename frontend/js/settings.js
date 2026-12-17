@@ -180,67 +180,6 @@ VM.settings = (function ()
 		]);
 	}
 
-	function namesEditor(kind, doc)
-	{
-		const names = kind === "row" ? doc.matrix.rows : doc.matrix.cols;
-		const prefix = kind === "row" ? "ROW" : "COL";
-		const count = el("input", { type: "number", min: "1", max: "32", value: String(names.length), "aria-label": kind === "row" ? "Number of rows" : "Number of columns", style: "width: 90px" });
-		count.addEventListener("change", async function ()
-		{
-			const n = Math.max(1, Math.min(32, Math.round(Number(count.value) || names.length)));
-			if (n === names.length)
-			{
-				return;
-			}
-			const removed = names.slice(n);
-			const affected = doc.keys.filter(function (k)
-			{
-				return removed.indexOf(kind === "row" ? k.row : k.col) >= 0;
-			}).length;
-			if (affected)
-			{
-				const ok = await ui.confirmBox("Remove " + removed.join(", ") + "?", affected + (affected === 1 ? " key is" : " keys are") + " on " + (removed.length === 1 ? "it" : "them") + " and will become not yet connected.", "Remove");
-				if (!ok)
-				{
-					count.value = String(names.length);
-					return;
-				}
-			}
-			set(kind === "row" ? "Change row count" : "Change column count", function (d)
-			{
-				const list = [];
-				for (let i = 0; i < n; i++)
-				{
-					list.push(i < names.length ? names[i] : prefix + i);
-				}
-				if (kind === "row")
-				{
-					d.matrix.rows = list;
-				}
-				else
-				{
-					d.matrix.cols = list;
-				}
-				d.keys.forEach(function (k)
-				{
-					if (kind === "row" && removed.indexOf(k.row) >= 0)
-					{
-						k.row = null;
-					}
-					if (kind === "col" && removed.indexOf(k.col) >= 0)
-					{
-						k.col = null;
-					}
-				});
-				removed.forEach(function (r)
-				{
-					delete d.controller.pins[r];
-				});
-			});
-		});
-		return ui.field(kind === "row" ? "Rows" : "Columns", count);
-	}
-
 	function matrixPane(doc)
 	{
 		const m = doc.matrix;
@@ -272,8 +211,9 @@ VM.settings = (function ()
 					set("Scanning", function (d) { d.matrix.type = v; });
 				}, "accent", "Scanning")]),
 				m.type === "addressed" ? el("p", { class: "hint", text: "For a keyboard with its own decoder chips, such as a BBC Micro's. The controller puts out a column and a row number and reads one key at a time. Only firmware can be made for it, not a KiCad board." }) : null,
-				el("div", { class: "grid2" }, [namesEditor("row", doc), namesEditor("col", doc)]),
-				el("p", { class: "hint", text: "Rows are named ROW0, ROW1… and columns COL0, COL1…, the names the firmware and KiCad nets will use." })
+				el("div", { class: "grid2" }, [VM.lines.table("row"), VM.lines.table("col")]),
+				el("p", { class: "hint", text: "A new row or column gets the next free name" + (VM.lines.havePins(doc) ? " and controller pin" : "") + ". Change them if you need particular ones, such as the original computer's signal names. The signal name is the net's name in KiCad" + (VM.lines.havePins(doc) ? ", and pins are named exactly as QMK expects" : "") + "." }),
+				VM.lines.havePins(doc) ? fillButton() : null
 			]),
 			el("div", { class: "card" }, [
 				el("div", { class: "field" }, ["Diodes: one scheme per project", ui.seg(M.DIODE_SCHEMES, m.diodes, function (v)
@@ -297,11 +237,19 @@ VM.settings = (function ()
 		];
 	}
 
+	function fillButton()
+	{
+		return el("button", {
+			type: "button", class: "btn", text: "Fill unassigned pins in order", disabled: !M.controllerPins(S.state.doc), onclick: function ()
+			{
+				set("Fill pins", function (d) { M.fillPins(d, M.neededPins(d)); });
+			}
+		});
+	}
+
 	// A pin choice for each of the controller's connections that show(net) picks. Pins used twice are marked.
 	function pinRows(doc, show)
 	{
-		const c = doc.controller;
-		const pins = M.controllerPins(doc);
 		const lights = { CAPS_LOCK: "Caps Lock light", SHIFT_LOCK: "Shift Lock light", SCROLL_LOCK: "Scroll Lock light" };
 		const labels = {};
 		doc.keys.forEach(function (k)
@@ -313,68 +261,12 @@ VM.settings = (function ()
 			}
 		});
 		const nets = M.neededPins(doc).concat(Object.keys(labels), Object.keys(lights));
-		const used = {};
-		nets.forEach(function (n)
-		{
-			const p = c.pins[n];
-			if (p)
-			{
-				used[p] = (used[p] || 0) + 1;
-			}
-		});
 		return nets.filter(show).map(function (net)
 		{
-			const pin = c.pins[net] || "";
-			let control;
-			const bad = pin && ((pins && pins.indexOf(pin) < 0) || used[pin] > 1);
-			if (pins)
-			{
-				const opts = [{ id: "", label: "— not assigned —" }];
-				if (pin && pins.indexOf(pin) < 0)
-				{
-					opts.push({ id: pin, label: pin + " · not a pin on this controller" });
-				}
-				pins.forEach(function (p)
-				{
-					opts.push({ id: p, label: p + (used[p] && p !== pin ? " · in use" : "") });
-				});
-				control = ui.select(opts, pin, function (v)
-				{
-					set("Assign pin", function (d)
-					{
-						if (v)
-						{
-							d.controller.pins[net] = v;
-						}
-						else
-						{
-							delete d.controller.pins[net];
-						}
-					});
-				}, { class: "mono", "aria-label": "Pin for " + net });
-			}
-			else
-			{
-				control = el("input", { type: "text", class: "mono", value: pin, "aria-label": "Pin for " + net, placeholder: "pin name" });
-				control.addEventListener("change", function ()
-				{
-					const v = control.value.trim();
-					set("Assign pin", function (d)
-					{
-						if (v)
-						{
-							d.controller.pins[net] = v;
-						}
-						else
-						{
-							delete d.controller.pins[net];
-						}
-					});
-				});
-			}
+			const bad = VM.lines.badPin(doc, net);
 			return el("div", { class: "tr" + (bad ? " bad" : "") }, [
-				el("span", { class: "mono", style: "color: " + (net.indexOf("ROW") === 0 ? "var(--amber)" : "var(--blue)"), text: labels[net] || lights[net] || net }),
-				control
+				el("span", { class: "mono", style: "color: var(--blue)", text: labels[net] || lights[net] || net }),
+				VM.lines.pinControl(net, "Pin for " + net)
 			]);
 		});
 	}
@@ -383,13 +275,16 @@ VM.settings = (function ()
 	{
 		const c = doc.controller;
 		const mod = M.module(c.module);
-		const pins = M.controllerPins(doc);
 		const items = [
 			el("h3", { text: "Controller" }),
 			el("div", { class: "card" }, [
 				ui.seg([{ id: "none", label: "None" }, { id: "module", label: "Module" }, { id: "mcu", label: "Discrete MCU" }], c.kind, function (v)
 				{
-					set("Controller type", function (d) { d.controller.kind = v; });
+					set("Controller type", function (d)
+					{
+						d.controller.kind = v;
+						M.refitPins(d);
+					});
 				}, "", "Controller type"),
 				c.kind === "module" ? ui.field("Module", ui.select(M.MODULES.map(function (x) { return { id: x.id, label: x.label + (x.board ? " (QMK board: " + x.board + ")" : "") }; }), c.module, function (v)
 				{
@@ -401,6 +296,7 @@ VM.settings = (function ()
 						{
 							d.controller.ref = nm.ref;
 						}
+						M.refitPins(d);
 					});
 				})) : null,
 				c.kind === "mcu" ? (function ()
@@ -428,27 +324,11 @@ VM.settings = (function ()
 			]));
 			const needed = M.neededPins(doc);
 			items.push(el("div", { class: "card" }, [
-				el("div", { class: "small", text: "Pins: names exactly as QMK expects" }),
-				el("div", { class: "table" }, pinRows(doc, function (net) { return M.PS2_PINS.indexOf(net) < 0; })),
+				el("div", { class: "small", text: (VM.lines.havePins(doc) ? "Pins for lights" : "Pins") + ": names exactly as QMK expects" }),
+				el("div", { class: "table" }, pinRows(doc, function (net) { return M.PS2_PINS.indexOf(net) < 0 && (!VM.lines.havePins(doc) || needed.indexOf(net) < 0); })),
+				VM.lines.havePins(doc) ? el("button", { type: "button", class: "btn", text: "Row and column pins…", onclick: function () { open("matrix"); } }) : null,
 				M.hasPs2(doc) ? el("p", { class: "hint", text: "The PS/2 pins are under Connections." }) : null,
-				el("button", {
-					type: "button", class: "btn", text: "Fill unassigned pins in order", disabled: !pins, onclick: function ()
-					{
-						set("Fill pins", function (d)
-						{
-							const taken = {};
-							Object.keys(d.controller.pins).forEach(function (n) { taken[d.controller.pins[n]] = true; });
-							const free = pins.filter(function (p) { return !taken[p]; });
-							needed.forEach(function (n)
-							{
-								if (!d.controller.pins[n] && free.length)
-								{
-									d.controller.pins[n] = free.shift();
-								}
-							});
-						});
-					}
-				})
+				VM.lines.havePins(doc) ? null : fillButton()
 			]));
 		}
 		return items;

@@ -380,8 +380,8 @@ VM.model = (function ()
 			matrix:
 			{
 				type: "rowcol",
-				rows: ["ROW0", "ROW1", "ROW2", "ROW3"],
-				cols: range("COL", 0, 11),
+				rows: [],
+				cols: [],
 				diodes: "per_key",
 				direction: "COL2ROW"
 			},
@@ -452,6 +452,7 @@ VM.model = (function ()
 		doc.units.gridSystem = "keys";
 		doc.outline.width = U.fromIn("12.5");
 		doc.outline.height = U.fromIn("5");
+		doc.matrix.rows = range("ROW", 0, 3);
 		doc.matrix.cols = range("COL", 0, 9);
 		doc.controller.module = "pico";
 		doc.controller.ref = "PICO1";
@@ -1010,7 +1011,16 @@ VM.model = (function ()
 	{
 		const others = (Array.isArray(doc.interfaces) ? doc.interfaces : [{ type: "usb-hid" }]).filter(function (i) { return !isPs2(i); });
 		doc.interfaces = on ? others.concat({ type: "ps2" }) : others;
-		const usual = on && fiveVolt(doc) ? module(doc.controller.module).ps2 : {};
+		if (on)
+		{
+			usualPs2Pins(doc);
+		}
+	}
+
+	// Gives PS/2 the module's usual pins for it, if it has any and they are free.
+	function usualPs2Pins(doc)
+	{
+		const usual = fiveVolt(doc) ? module(doc.controller.module).ps2 : {};
 		const pins = doc.controller.pins;
 		Object.keys(usual).forEach(function (net)
 		{
@@ -1105,6 +1115,149 @@ VM.model = (function ()
 		return bits("COL_BIT", m.cols.length).concat(bits("ROW_BIT", m.rows.length), ["CLOCK", "DATA"], ps2);
 	}
 
+	// ---------------------------------------------------------------- rows and columns
+
+	const MAX_LINES = 32;
+
+	// names with a meaning of their own in controller.pins (MAT-024, FW-025, FW-027, FW-029, FW-030)
+	const RESERVED = /^((COL|ROW)_BIT[0-9]+|CLOCK|DATA|PS2_CLOCK|PS2_DATA|CAPS_LOCK|SHIFT_LOCK|SCROLL_LOCK)$/;
+
+	// The names of the rows ("row") or the columns ("col").
+	function lines(doc, axis)
+	{
+		return axis === "row" ? doc.matrix.rows : doc.matrix.cols;
+	}
+
+	// Why a row or column can't have this name, or "" if it can (MAT-011, MAT-012, MAT-020).
+	function lineProblem(doc, name)
+	{
+		if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
+		{
+			return "A signal name starts with a letter, and has only letters, digits and underscores.";
+		}
+		if (RESERVED.test(name) || name === "unconnected" || doc.keys.some(function (k) { return k.id === name; }))
+		{
+			return name + " is used for something else, so a row or column can't have it.";
+		}
+		if (doc.matrix.rows.indexOf(name) >= 0 || doc.matrix.cols.indexOf(name) >= 0)
+		{
+			return "There is already a row or column called " + name + ".";
+		}
+		return "";
+	}
+
+	// The pins in use. A pin left behind by a signal that has gone, such as PS/2's once it's off, doesn't count.
+	function usedPins(doc)
+	{
+		const own = doc.keys.filter(function (k) { return hasOwnPin(doc, k); }).map(function (k) { return k.id; });
+		return neededPins(doc).concat(own, ["CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK"]).map(function (net) { return doc.controller.pins[net]; }).filter(Boolean);
+	}
+
+	/*
+	 * Gives each of these signals that has no pin the controller's next
+	 * free one. The module's usual PS/2 pins go last, so that they are
+	 * still free if PS/2 is wanted.
+	 */
+	function fillPins(doc, nets)
+	{
+		const pins = doc.controller.pins;
+		const all = doc.controller.kind === "none" ? null : controllerPins(doc);
+		if (!all)
+		{
+			return;
+		}
+		const ps2 = Object.values((module(doc.controller.module) || {}).ps2 || {});
+		const taken = usedPins(doc);
+		const free = all.filter(function (p) { return ps2.indexOf(p) < 0; }).concat(ps2).filter(function (p) { return taken.indexOf(p) < 0; });
+		nets.forEach(function (net)
+		{
+			if (!pins[net] && free.length)
+			{
+				pins[net] = free.shift();
+			}
+		});
+	}
+
+	// After a change of controller: pins that it doesn't have are replaced with ones that it does.
+	function refitPins(doc)
+	{
+		const all = doc.controller.kind === "none" ? null : controllerPins(doc);
+		if (!all)
+		{
+			return;
+		}
+		const needed = neededPins(doc);
+		needed.forEach(function (net)
+		{
+			if (all.indexOf(doc.controller.pins[net]) < 0)
+			{
+				delete doc.controller.pins[net];
+			}
+		});
+		if (hasPs2(doc))
+		{
+			usualPs2Pins(doc);
+		}
+		fillPins(doc, needed);
+	}
+
+	// Adds a row or column with the next free name, and a pin if there is a controller. Returns its name.
+	function addLine(doc, axis)
+	{
+		const before = neededPins(doc);
+		const prefix = axis === "row" ? "ROW" : "COL";
+		let n = lines(doc, axis).length;
+		while (lineProblem(doc, prefix + n))
+		{
+			n++;
+		}
+		delete doc.controller.pins[prefix + n];
+		lines(doc, axis).push(prefix + n);
+		fillPins(doc, neededPins(doc).filter(function (net) { return before.indexOf(net) < 0; }));
+		return prefix + n;
+	}
+
+	// Renames a row or column, and everything that refers to it.
+	function renameLine(doc, axis, from, to)
+	{
+		const list = lines(doc, axis);
+		list[list.indexOf(from)] = to;
+		doc.keys.forEach(function (k)
+		{
+			if (k[axis] === from)
+			{
+				k[axis] = to;
+			}
+		});
+		const pins = {};
+		delete doc.controller.pins[to];
+		Object.keys(doc.controller.pins).forEach(function (net)
+		{
+			pins[net === from ? to : net] = doc.controller.pins[net];
+		});
+		doc.controller.pins = pins;
+	}
+
+	// Removes a row or column. Its keys become not yet connected.
+	function removeLine(doc, axis, name)
+	{
+		const before = neededPins(doc);
+		const list = lines(doc, axis);
+		list.splice(list.indexOf(name), 1);
+		doc.keys.forEach(function (k)
+		{
+			if (k[axis] === name)
+			{
+				k[axis] = null;
+			}
+		});
+		const needed = neededPins(doc);
+		before.filter(function (net) { return needed.indexOf(net) < 0; }).forEach(function (net)
+		{
+			delete doc.controller.pins[net];
+		});
+	}
+
 	// Whether a key is wired to a pin of its own instead of the matrix (MAT-025)
 	function hasOwnPin(doc, k)
 	{
@@ -1188,7 +1341,7 @@ VM.model = (function ()
 		// names with a meaning of their own in controller.pins (MAT-024, FW-025, FW-027, FW-029, FW-030)
 		doc.matrix.rows.concat(doc.matrix.cols).forEach(function (net)
 		{
-			if (/^((COL|ROW)_BIT[0-9]+|CLOCK|DATA|PS2_CLOCK|PS2_DATA|CAPS_LOCK|SHIFT_LOCK|SCROLL_LOCK)$/.test(net))
+			if (RESERVED.test(net))
 			{
 				out.push({ level: "error", message: "A row or column can't be called " + net + "." });
 			}
@@ -1221,17 +1374,17 @@ VM.model = (function ()
 				{
 					if (inUse)
 					{
-						out.push({ level: "warning", message: net + " has no controller pin." });
+						out.push({ level: "warning", net: net, message: net + " has no controller pin." });
 					}
 					return;
 				}
 				if (valid && valid.indexOf(pin) < 0)
 				{
-					out.push({ level: "error", message: net + " is on " + pin + ", which isn't a pin on this controller." });
+					out.push({ level: "error", net: net, message: net + " is on " + pin + ", which isn't a pin on this controller." });
 				}
 				if (used[pin])
 				{
-					out.push({ level: "error", message: net + " and " + used[pin] + " are both on pin " + pin + "." });
+					out.push({ level: "error", net: net, message: net + " and " + used[pin] + " are both on pin " + pin + "." });
 				}
 				used[pin] = net;
 			});
@@ -1284,6 +1437,15 @@ VM.model = (function ()
 		setPs2Socket: setPs2Socket,
 		placed: placed,
 		neededPins: neededPins,
+		MAX_LINES: MAX_LINES,
+		lines: lines,
+		lineProblem: lineProblem,
+		addLine: addLine,
+		renameLine: renameLine,
+		removeLine: removeLine,
+		fillPins: fillPins,
+		usedPins: usedPins,
+		refitPins: refitPins,
 		hasOwnPin: hasOwnPin,
 		keycap: keycap,
 		module: module,

@@ -512,6 +512,13 @@ VM.inspector = (function ()
 		]));
 	}
 
+	// A row or column, while keys are being put on it
+	function renderLine(axis, name)
+	{
+		root.appendChild(el("div", { class: "titlebar" }, [el("h2", { text: (axis === "row" ? "Row " : "Column ") + name })]));
+		root.appendChild(VM.lines.panel(axis, name));
+	}
+
 	function renderNothing()
 	{
 		const doc = S.state.doc;
@@ -579,9 +586,14 @@ VM.inspector = (function ()
 		else
 		{
 			const keys = S.selectedKeys();
+			const a = S.state.alloc;
 			if (keys.length)
 			{
 				renderKeys(keys);
+			}
+			else if (a && a.value !== "unconnected")
+			{
+				renderLine(a.axis, a.value);
 			}
 			else
 			{
