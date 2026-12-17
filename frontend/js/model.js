@@ -1119,8 +1119,11 @@ VM.model = (function ()
 
 	const MAX_LINES = 32;
 
-	// names with a meaning of their own in controller.pins (MAT-024, FW-025, FW-027, FW-029, FW-030)
-	const RESERVED = /^((COL|ROW)_BIT[0-9]+|CLOCK|DATA|PS2_CLOCK|PS2_DATA|CAPS_LOCK|SHIFT_LOCK|SCROLL_LOCK)$/;
+	// a row's or column's name, which can have ~{ } round it for a line over the top (MAT-012)
+	const LINE_NAME = /^(~\{[A-Za-z0-9_+/-]*[A-Za-z0-9][A-Za-z0-9_+/-]*\}|[A-Za-z0-9_+/-]*[A-Za-z0-9][A-Za-z0-9_+/-]*)$/;
+
+	// names with a meaning of their own in controller.pins (MAT-024, FW-025, FW-027, FW-029, FW-030), and the power nets (PCB-056)
+	const RESERVED = /^((COL|ROW)_BIT[0-9]+|CLOCK|DATA|PS2_CLOCK|PS2_DATA|CAPS_LOCK|SHIFT_LOCK|SCROLL_LOCK|GND|\+5V|PS2_5V)$/;
 
 	// The names of the rows ("row") or the columns ("col").
 	function lines(doc, axis)
@@ -1131,9 +1134,9 @@ VM.model = (function ()
 	// Why a row or column can't have this name, or "" if it can (MAT-011, MAT-012, MAT-020).
 	function lineProblem(doc, name)
 	{
-		if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
+		if (!LINE_NAME.test(name))
 		{
-			return "A signal name starts with a letter, and has only letters, digits and underscores.";
+			return "A signal name can only have letters, digits and _ + - /. Put ~{ } round all of it for a line over the top, as in ~{RESET}.";
 		}
 		if (RESERVED.test(name) || name === "unconnected" || doc.keys.some(function (k) { return k.id === name; }))
 		{

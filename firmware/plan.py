@@ -8,7 +8,7 @@ This only works things out. Writing and building the files is in generate.py.
 import re
 from pathlib import Path
 
-from core.design import CAPS_LOCK, LIGHTS, PS2, SCROLL_LOCK, SHIFT_LOCK, SHIFT_LOCK_KEY, VERSION, connected, diagnostic, has_own_pin, has_ps2, key_name, needs_pins
+from core.design import CAPS_LOCK, LIGHTS, PS2, SCROLL_LOCK, SHIFT_LOCK, SHIFT_LOCK_KEY, VERSION, connected, diagnostic, has_own_pin, has_ps2, key_name, needs_pins, pin_path
 
 # QMK's names for the controller modules (FW-003)
 MODULES = {
@@ -47,7 +47,7 @@ def plan(design, fingerprint, allow_missing_keycodes=False):
         if not pin:
             found.append(diagnostic("error", "PIN_MISSING", "/controller/pins", f"{name} needs a controller pin.", "FW-020"))
         elif not PIN.fullmatch(pin):
-            found.append(diagnostic("error", "PIN_UNKNOWN", f"/controller/pins/{name}", f"{name} is on {pin}, which isn't a pin name.", "FW-015"))
+            found.append(diagnostic("error", "PIN_UNKNOWN", pin_path(name), f"{name} is on {pin}, which isn't a pin name.", "FW-015"))
     for n, interface in enumerate(design.get("interfaces", [])):
         if interface["type"] not in ("usb-hid", "ps2"):
             found.append(diagnostic("warning", "INTERFACE_NOT_READY", f"/interfaces/{n}", f"The firmware can't use {interface['type']} yet, only USB and PS/2.", "FW-005"))
@@ -182,7 +182,7 @@ def _layout(design, keys):
 
 def blame(design, name):
     """The errors for a name in the design that QMK doesn't know."""
-    found = [diagnostic("error", "PIN_UNKNOWN", f"/controller/pins/{line}", f"{line} is on {pin}, which isn't a pin of this controller.", "FW-015")
+    found = [diagnostic("error", "PIN_UNKNOWN", pin_path(line), f"{line} is on {pin}, which isn't a pin of this controller.", "FW-015")
              for line, pin in design["controller"]["pins"].items() if pin == name]
     for n, key in enumerate(design["keys"]):
         for layer, code in enumerate(key["keycodes"]):

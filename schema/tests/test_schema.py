@@ -49,6 +49,7 @@ class SchemaTest(unittest.TestCase):
             {"matrix": {"type": "other"}},
             {"matrix": {"rows": ["ROW 0"]}},
             {"matrix": {"rows": ["unconnected"]}},
+            *({"matrix": {"rows": [name]}} for name in ("", "/", "~RESET", "~{}", "~{RESET", "D~{0}", "A[0..3]", "{X}", "A,B", "(Q)", "£")),
             {"matrix": {"cols": ["COL0", "COL0"]}},
             {"reference": {"name": "../photo.png"}},
             {"firmware": {"oldSwitches": "yes"}},
@@ -57,6 +58,10 @@ class SchemaTest(unittest.TestCase):
         ):
             with self.subTest(change):
                 self.assertNotEqual(errors({**BARE, **change}), [])
+
+    def test_signal_names(self):
+        """Covers: MAT-012"""
+        self.assertEqual(errors({**BARE, "matrix": {"rows": ["A8", "ROW_1", "5V", "D+", "KBD-0", "/RESET", "~{RESET}", "~{I/O-1}"]}}), [])
 
     def test_defaults_are_valid(self):
         """Every default is a value its own field accepts. Covers: CON-015"""

@@ -4,6 +4,7 @@ Newest first. One line per change, citing requirement IDs or question numbers.
 
 | Version | Date | Change |
 |---|---|---|
+| 0.6 | 2026-12-17 | Signal names can also have `+`, `-` and `/`, start with a digit, and have a line over the top (MAT-012 changed and decided). Those of the power nets are reserved (MAT-024 changed). |
 | 0.6 | 2026-12-17 | Rows and columns are added one at a time, and each one's signal name and controller pin can be chosen, or left to be allocated automatically (GUI-026 and GUI-040 decided; GUI-041 and GUI-042 proposed). |
 | 0.6 | 2026-12-17 | A controller that isn't a module is the user's own circuit, outside VintageMatrix, which designs its matrix (Q17 partly decided). |
 | 0.6 | 2026-12-16 | 3D models are accurate: real ones from kiswitch and KiCad where they exist, the rest drawn from the makers' sizes, and DSA keycaps. The few that are still approximate are listed (PCB-051 changed). |

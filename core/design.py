@@ -19,11 +19,16 @@ SCHEMA = json.loads((Path(__file__).resolve().parent.parent / "schema" / "design
 PITCH = {"mx": (19050000, 19050000), "alps": (19050000, 19050000), "choc": (18000000, 17000000)}
 CAPS_LOCK, SHIFT_LOCK, SCROLL_LOCK = LIGHTS = ("CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK")  # their names in controller.pins (FW-025, FW-027, FW-029)
 PS2 = ("PS2_CLOCK", "PS2_DATA")  # its lines in controller.pins (FW-030)
-RESERVED = re.compile(rf"(COL|ROW)_BIT[0-9]+|CLOCK|DATA|{'|'.join(PS2 + LIGHTS)}")
+RESERVED = re.compile(rf"(COL|ROW)_BIT[0-9]+|CLOCK|DATA|{'|'.join(PS2 + LIGHTS)}|GND|\+5V|PS2_5V")  # and the power nets (PCB-056)
 FIVE_VOLT = ("promicro", "elite_c")  # the modules that can have a PS/2 socket beside them (FW-043). A Pro Micro has to be the 5V version
 # QMK's media, system and mouse keycodes, by any of their names: PS/2 doesn't send them (FW-044)
 NOT_ON_PS2 = re.compile(r"MS_\w+|QK_MOUSE_\w+|KC_(MS_\w+|MUTE|AUDIO_\w+|VOL[UD]|MEDIA_\w+|M(NXT|PRV|STP|PLY|SEL|FFD|RWD|AIL|YCM|CTL)|EJCT|CALC(ULATOR)?|MY_COMPUTER|W(SCH|HOM|BAK|FWD|STP|REF|FAV)|WWW_\w+|BRI[UD]|BRIGHTNESS_\w+|CPNL|CONTROL_PANEL|ASST|ASSISTANT|MISSION_CONTROL|LPAD|LAUNCHPAD|PWR|SLEP|WAKE|SYSTEM_(POWER|SLEEP|WAKE))")
 SHIFT_LOCK_KEY = "VM_SHIFT_LOCK"  # the only keycode that isn't QMK's (FW-026)
+
+
+def pin_path(name):
+    """Where a signal's pin is in the design. A name can have / and ~, which mean something in a path."""
+    return "/controller/pins/" + name.replace("~", "~0").replace("/", "~1")
 
 
 def diagnostic(severity, code, path, message, requirement=None):
@@ -110,7 +115,7 @@ def check(design):
         found.append(diagnostic("error", "NET_NAME_REPEATED", "/matrix", f"{name} is both a row and a column.", "MAT-011"))
     for name in [*rows, *cols]:
         if RESERVED.fullmatch(name):
-            found.append(diagnostic("error", "NET_NAME_RESERVED", "/matrix", f"A row or column can't be called {name}, because that name has a meaning of its own in the controller's pins.", "MAT-024"))
+            found.append(diagnostic("error", "NET_NAME_RESERVED", "/matrix", f"A row or column can't be called {name}, because that name has a meaning of its own.", "MAT-024"))
     if design["controller"]["kind"] != "none":
         used = {}
         needed = needs_pins(design)
@@ -121,7 +126,7 @@ def check(design):
             if not pin:
                 found.append(diagnostic("warning", "NO_PIN", "/controller/pins", f"{name} has no controller pin.", "MAT-006"))
             elif pin in used:
-                found.append(diagnostic("error", "PIN_REPEATED", f"/controller/pins/{name}", f"{name} and {used[pin]} are both on pin {pin}.", "MAT-006"))
+                found.append(diagnostic("error", "PIN_REPEATED", pin_path(name), f"{name} and {used[pin]} are both on pin {pin}.", "MAT-006"))
             else:
                 used[pin] = name
         if ps2_socket(design) and not (design["controller"]["kind"] == "module" and design["controller"].get("module") in FIVE_VOLT):

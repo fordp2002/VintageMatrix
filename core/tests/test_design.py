@@ -92,7 +92,7 @@ class DesignTest(unittest.TestCase):
             self.assertEqual(check(key={"keycodes": [code]}), ["KEYCODE_UNKNOWN"])
         self.assertEqual(check(k="D0", key={"row": "R"}), ["KEY_PIN_AND_LINE"])
         self.assertEqual(check(k="D0", type="rowcol"), ["KEY_PIN_UNSUPPORTED"])
-        for name in ("DATA", "CLOCK", "COL_BIT0", "ROW_BIT12", "CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK", "PS2_CLOCK", "PS2_DATA"):
+        for name in ("DATA", "CLOCK", "COL_BIT0", "ROW_BIT12", "CAPS_LOCK", "SHIFT_LOCK", "SCROLL_LOCK", "PS2_CLOCK", "PS2_DATA", "GND", "+5V", "PS2_5V"):
             self.assertEqual(codes(matrix={"rows": [name]}), ["NET_NAME_RESERVED"])
 
     def test_ps2_pins(self):

@@ -838,7 +838,7 @@ async function testFiles(page)
 	const focus = await page.evaluate(() => document.activeElement.getAttribute("aria-label"));
 	check("renaming a row takes its keys and pin with it", renamed.rows === "A8,ROW1" && renamed.keyRow === "A8" && renamed.pins.A8 === "D3" && !renamed.pins.ROW0 && renamed.alloc === "A8" && renamed.title === "Row A8" && focus === "Row 1 pin", { renamed, focus });
 	const refused = [];
-	for (const bad of ["ROW1", "COL0", "8A", "A 8", "", "CLOCK", "unconnected", "k_1"])
+	for (const bad of ["ROW1", "COL0", "A 8", "", "/", "A[0..3]", "~RESET", "CLOCK", "+5V", "unconnected", "k_1"])
 	{
 		await nameBox.fill(bad);
 		await nameBox.press("Enter");
@@ -846,6 +846,8 @@ async function testFiles(page)
 		refused.push((await lines()).rows === "A8,ROW1" && await nameBox.inputValue() === "A8");
 	}
 	check("names that can't be used are refused", refused.every(Boolean), refused);
+	const allowed = await page.evaluate(() => ["5V", "D+", "KBD-0", "/RESET", "~{RESET}"].map(n => VM.model.lineProblem(VM.store.state.doc, n)));
+	check("names from vintage circuit diagrams are allowed", allowed.every(p => p === ""), allowed);
 	await page.locator("#inspector select[aria-label='Row 1 pin']").selectOption("F4");
 	check("a row's pin can be chosen", (await lines()).pins.A8 === "F4", await lines());
 	await page.evaluate(() => { VM.store.undo(); VM.store.undo(); });

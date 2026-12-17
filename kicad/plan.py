@@ -138,10 +138,15 @@ def _diode_model(footprint):
     return _real(f"diode-{name}") if name else {}
 
 
+def net_name(line):
+    """A row's or column's name as KiCad keeps it. A bare / would mean the net is on another sheet (MAT-012)."""
+    return line and line.replace("/", "{slash}")
+
+
 def _controller(design, controller):
     symbol, footprint = MODULES[controller["module"]]
     lines = [*design["matrix"]["rows"], *design["matrix"]["cols"]]
-    pins = {controller["pins"][name]: name for name in lines if controller["pins"].get(name)}
+    pins = {controller["pins"][name]: net_name(name) for name in lines if controller["pins"].get(name)}
     if _has_socket(design):
         pins |= {controller["pins"][name]: name for name in PS2 if controller["pins"].get(name)} | POWER
     ref = controller.get("ref", "")
@@ -185,11 +190,12 @@ def between(key_id):
 def _key(design, key, diodes):
     tag, x, y, rot = f"key:{key['id']}", key["x"], key["y"], key["rot"]
     row, col = key["row"], key["col"]
+    row_net, col_net = net_name(row), net_name(col)
     switch = Part(f"{tag}/switch", "Switch:SW_Push", "SW", SWITCHES[key["switch"]], x, y, rot, legend=main_legend(design, key))
     switch.models = _switch_models(key["switch"], key["keycap"], design["pitch"])
     parts = [switch]
     if connected(col):
-        switch.nets["1"] = col
+        switch.nets["1"] = col_net
     if diodes and key["diode"] and "unconnected" not in (row, col):  # KEY-012, KEY-018
         offset = design["diode"]["offset"]
         dx, dy = turned(offset["x"], offset["y"], rot)
@@ -199,9 +205,9 @@ def _key(design, key, diodes):
             # column, switch, diode, row. Pad 1 of a diode is its cathode (PCB-036).
             switch.nets["2"] = between(key["id"])
             row_pin, switch_pin = ("1", "2") if design["matrix"]["direction"] == "COL2ROW" else ("2", "1")
-            diode.nets = {row_pin: row, switch_pin: between(key["id"])}
+            diode.nets = {row_pin: row_net, switch_pin: between(key["id"])}
     elif connected(row):
-        switch.nets["2"] = row
+        switch.nets["2"] = row_net
     if (key["switch"], key["keycap"]) in STABILISERS:
         footprint, turn = STABILISERS[key["switch"], key["keycap"]]
         parts.append(Part(f"{tag}/stab", STABILISER_SYMBOLS[key["switch"]], "ST", footprint, x, y, (rot + turn) % 360, models=_stabiliser_model(key["switch"], key["keycap"])))

@@ -76,6 +76,7 @@ Click a row or column to change its name or pin in the panel on the right. To do
 ![The table of rows and columns](images/signals.png)
 
 - **The signal name is the net's name in KiCad.** If you change it later, change it on your own KiCad sheets too.
+- **A name can have** letters, digits and `_` `+` `-` `/`. For a signal with a line over its name in the circuit diagram, type `~{RESET}`. Capitals matter: `A8` and `a8` are different signals.
 - **Pins have the controller chip's names**, which can differ from those printed on the board. On a Pro Micro, `D4` is printed as 4.
 - **If you change the controller**, any pins that the new one doesn't have are replaced. Check them before you wire anything.
 

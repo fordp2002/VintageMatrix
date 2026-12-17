@@ -53,8 +53,8 @@ These fields only affect how the design is shown and how keys snap, never what t
 | Field | Values |
 |---|---|
 | `type` | `"rowcol"` (a controller pin for each row and column) or `"addressed"` (by number, through the keyboard's own decoder chips) |
-| `rows` | array of net names, normally `ROW0`, `ROW1`… |
-| `cols` | array of net names, normally `COL0`, `COL1`… |
+| `rows` | array of signal names (KiCad net names): `ROW0`, `ROW1`… unless the user chooses others, such as `A8` or `~{RESET}` (MAT-012) |
+| `cols` | the same for the columns: `COL0`, `COL1`… |
 | `diodes` | `"none"`, `"per_key"`, `"per_row"` or `"per_column"` |
 | `direction` | `"COL2ROW"` or `"ROW2COL"` (QMK's `diode_direction`) |
 

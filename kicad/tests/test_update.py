@@ -457,6 +457,31 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(found["unconnected_items"], [])
         self.assertEqual([v["description"] for v in found["violations"] if v["severity"] == "error"], [])
 
+    @unittest.skipUnless(router.JAR.exists() and shutil.which("java"), "Freerouting or Java isn't installed")
+    def test_signal_names(self):
+        """Names with more than letters and digits, on the sheet, on the board and through the router. Covers: MAT-012, PCB-016"""
+        rows, cols = ["/RESET", "~{KBD/EN}", "5V"], ["D+", "KBD-0"]
+        more = {
+            "matrix": {"rows": rows, "cols": cols},
+            "controller": {"kind": "module", "module": "pico", "x": 5 * U, "y": 2 * U, "pins": dict(zip(rows + cols, ("GP2", "GP9", "GP15", "GP5", "GP12")))},
+            "outline": {"width": 6 * U, "height": 4 * U},
+        }
+        keys = [key(n % 2, id=f"k_{n}", x=(1 + n % 2) * U, y=(1 + n // 2) * U, row=rows[n // 2], col=cols[n % 2]) for n in range(6)]
+        found = self.update(keys, output={"autoroute": True}, **more)
+        self.assertIn("BOARD_ROUTED", found)
+        self.assertNotIn("CONNECTIONS_LEFT", found)
+        names = {"{slash}RESET", "~{KBD{slash}EN}", "5V", "D+", "KBD-0"}
+        with Project(self.path) as project:
+            self.assertEqual(project.sheet().labels(), names)
+            self.assertLessEqual(names, {t.net.name for t in project._board.get_tracks()})
+        # nothing is left to change, so the names come back as they went in
+        self.assertNotIn("NET_CHANGED", self.update(keys, **more))
+        report = self.folder / "drc.json"
+        subprocess.run([find_kicad_cli(), "pcb", "drc", "--format", "json", "-o", report, self.path.with_suffix(".kicad_pcb")], check=True, stdout=subprocess.DEVNULL)
+        drc = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(drc["unconnected_items"], [])
+        self.assertEqual([v["description"] for v in drc["violations"] if v["severity"] == "error"], [])
+
     def test_autoroute_without_freerouting(self):
         """Covers: PCB-029, ARCH-006"""
         with mock.patch.object(router, "JAR", self.folder / "none.jar"):

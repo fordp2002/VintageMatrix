@@ -51,7 +51,7 @@ The matrix is the spine (PRIN-004). Schematic, PCB netlist, and firmware are all
 
 For a keyboard with its own decoder chips, such as a BBC Micro's ([proposal 0002](../features/0002-addressed-matrix.md)). The controller chooses a key by number and reads whether it is pressed.
 
-- **MAT-024** [Decided] An `addressed` matrix has these signals in `controller.pins`, all outputs except `DATA`. A row's or column's number is its place in the list, from 0 (MAT-004). The names, and those of the lights, `CAPS_LOCK` (FW-025), `SHIFT_LOCK` (FW-027) and `SCROLL_LOCK` (FW-029), and of PS/2's lines, `PS2_CLOCK` and `PS2_DATA` (FW-030), are reserved: no row or column in any design can have them.
+- **MAT-024** [Decided] An `addressed` matrix has these signals in `controller.pins`, all outputs except `DATA`. A row's or column's number is its place in the list, from 0 (MAT-004). The names, and those of the lights, `CAPS_LOCK` (FW-025), `SHIFT_LOCK` (FW-027) and `SCROLL_LOCK` (FW-029), and of PS/2's lines, `PS2_CLOCK` and `PS2_DATA` (FW-030), are reserved: no row or column in any design can have them. Nor can they have the names of the power nets, `GND`, `+5V` and `PS2_5V` (PCB-056).
 
 | Signal | Meaning |
 |---|---|
@@ -83,7 +83,7 @@ For a keyboard with its own decoder chips, such as a BBC Micro's ([proposal 0002
 ## Net names
 
 - **MAT-011** [Decided] Each entry in `rows` and `cols` is the **net name** used on the board and is the contract with the user's schematic (PCB-016). It is unique across all rows and columns, and is how keys and pins refer to the row or column (CON-011).
-- **MAT-012** [Proposed] Names use only letters, digits, and underscores (`^[A-Za-z][A-Za-z0-9_]*$`), so they are valid KiCad net names unchanged.
+- **MAT-012** [Decided] A name has only letters, digits and `_` `+` `-` `/`, with at least one letter or digit. It can have `~{` `}` round all of it, which is how KiCad writes a line over the name: `~{RESET}`. That covers the names in vintage circuit diagrams. KiCad would also take spaces and most other characters, but they are easy to mistype, and square or curly brackets would make the name a bus. In KiCad a `/` separates sheet names, so one in a name is stored as `{slash}`, as KiCad does with a label that the user types.
 
 ## Extension points
 
